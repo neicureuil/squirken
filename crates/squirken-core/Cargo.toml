@@ -1,0 +1,43 @@
+[package]
+name = "squirken-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Squirken core — UI-agnostic git layer, services and headless controller"
+
+[features]
+# Exposes `git::testutil::TestRepo` to other crates' tests (the FFI driver's).
+testutil = ["dep:tempfile"]
+
+[dependencies]
+# Git — libgit2 bindings. All git operations go through here; never shell out.
+# Since 0.21 the default feature set is empty: without `https`/`ssh` libgit2 has
+# no network transport ("there is no TLS stream available" on fetch/push).
+git2.workspace = true
+# SSH/credential callbacks for git2 (ssh-agent -> key files -> passphrase prompt).
+auth-git2.workspace = true
+# OS keychain for tokens, SSH passphrases and remembered git credentials.
+keyring.workspace = true
+# Hosting integrations: GitHub (octocrab), Gitea and Azure DevOps (REST via reqwest).
+octocrab.workspace = true
+reqwest.workspace = true
+# Async runtime: blocking pool for git work, channels for the transport bridge.
+tokio.workspace = true
+futures.workspace = true
+# Filesystem watcher for the open repository.
+notify.workspace = true
+# Settings persistence.
+directories.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# Header-only image dimension reads for diff previews.
+image.workspace = true
+# Syntax token classes for the diff view (colors come from each UI).
+syntect.workspace = true
+two-face.workspace = true
+tempfile = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true

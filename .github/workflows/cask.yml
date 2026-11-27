@@ -1,0 +1,93 @@
+name: Homebrew cask
+
+# Points Casks/squirken.rb at a release once it is published (the release workflow leaves it a draft, whose files
+# can't be downloaded yet). Run it by hand to point the cask at an earlier release again.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to point the cask at (e.g. v0.4.0)
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Two releases published together would race on the cask.
+concurrency: cask
+
+jobs:
+  bump:
+    # A pre-release isn't what `brew upgrade` should install.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Read the version
+        id: version
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$TAG' is not vX.Y.Z."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      # The checksum of the zip the cask downloads, read from the published release itself.
+      - name: Hash the macOS zip
+        id: hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          ZIP="Squirken-$VERSION-macos-arm64.zip"
+          gh release download "$TAG" --pattern "$ZIP" --dir dist
+          echo "sha256=$(sha256sum "dist/$ZIP" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Update the cask
+        id: cask
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA256: ${{ steps.hash.outputs.sha256 }}
+        run: |
+          sed -i -E \
+            -e "s/^  version \".*\"$/  version \"$VERSION\"/" \
+            -e "s/^  sha256 (:no_check|\"[0-9a-f]*\")$/  sha256 \"$SHA256\"/" \
+            Casks/squirken.rb
+          grep -q "^  version \"$VERSION\"$" Casks/squirken.rb
+          grep -q "^  sha256 \"$SHA256\"$" Casks/squirken.rb
+          if git diff --quiet Casks/squirken.rb; then
+            echo "The cask already points at $VERSION."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The default branch only takes pull requests, as for the version bump.
+      - name: Merge the cask update
+        if: steps.cask.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          BRANCH="cask/v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "Homebrew cask: Squirken $VERSION"
+          git push --force origin "$BRANCH"
+          gh pr create --base "$BASE" --head "$BRANCH" \
+            --title "Homebrew cask: Squirken $VERSION" \
+            --body "Points \`Casks/squirken.rb\` at the published $VERSION release."
+          gh pr merge "$BRANCH" --merge --delete-branch

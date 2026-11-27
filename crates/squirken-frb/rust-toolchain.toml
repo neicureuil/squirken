@@ -1,0 +1,14 @@
+# The Flutter app builds this crate through Dart native assets
+# (apps/flutter/hook/build.dart → native_toolchain_rust), which requires an
+# exact toolchain and the list of targets it may build. Only cargo commands run
+# from this folder pick it up; the rest of the workspace uses your default.
+[toolchain]
+channel = "1.95.0"
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-unknown-linux-gnu",
+  "aarch64-pc-windows-msvc",
+  "x86_64-pc-windows-msvc",
+]

@@ -1,0 +1,42 @@
+[workspace]
+members = ["crates/squirken-core", "crates/squirken-ffi", "crates/squirken-frb"]
+# Keep plain `cargo build` / `cargo test` on the core; the bridge crates are
+# built by the Flutter app's native-assets hook (`squirken-frb`).
+default-members = ["crates/squirken-core"]
+resolver = "3"
+
+# Shared by every crate.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/neicureuil/squirken"
+
+# Single version source for crates shared between the app and the core.
+[workspace.dependencies]
+git2 = { version = "0.21", features = ["https", "ssh"] }
+octocrab = "0.53"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+auth-git2 = "0.6"
+keyring = "4"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+notify = "8"
+directories = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico"] }
+syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-fancy"] }
+two-face = { version = "0.5.2", default-features = false, features = ["syntect-fancy"] }
+tempfile = "3"
+
+[profile.release]
+opt-level = "z"     # optimize for small binary
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev]
+opt-level = 1       # keep the UI responsive while developing

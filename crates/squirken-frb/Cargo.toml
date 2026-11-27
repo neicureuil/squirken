@@ -1,0 +1,34 @@
+[package]
+# Underscored (unlike the other crates): the Flutter build hook names the
+# library after it (`libsquirken_frb.dylib` / `.so` / `squirken_frb.dll`), and
+# flutter_rust_bridge loads it by that stem.
+name = "squirken_frb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "flutter_rust_bridge bindings of the Squirken core, for the Flutter front end"
+
+[lib]
+name = "squirken_frb"
+# `cdylib`: the dynamic library the app bundles (native assets, every
+# platform); `lib` for the tests.
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+# The driver and the records: this crate only adapts them to Dart.
+squirken-ffi = { path = "../squirken-ffi" }
+# Only to build an ephemeral core (in-memory settings) for tests.
+squirken-core = { path = "../squirken-core" }
+
+# Build OpenSSL from source where libgit2 uses it (everything but Windows,
+# which uses WinHTTP), so the Flutter app needs no system / Homebrew OpenSSL.
+[target.'cfg(not(windows))'.dependencies]
+git2 = { workspace = true, features = ["vendored-openssl", "vendored-libgit2"] }
+
+[dev-dependencies]
+squirken-core = { path = "../squirken-core", features = ["testutil"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

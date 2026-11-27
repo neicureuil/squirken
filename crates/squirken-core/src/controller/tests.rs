@@ -1,0 +1,832 @@
+//! End-to-end tests of the controller against throwaway repositories: commands
+//! go in, every effect is run to completion on a real tokio runtime, and the
+//! resulting state and events are checked — exactly what a front end sees.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use futures::StreamExt;
+use git2::Repository;
+
+use super::command::Finished;
+use super::*;
+use crate::git::testutil::TestRepo;
+use crate::settings::{Settings, Workspace};
+
+/// Settings with one workspace per entry (in memory only: never saved).
+fn settings(workspaces: &[(&str, &[&Path])]) -> Settings {
+    let mut s = Settings::default();
+    for (name, repos) in workspaces {
+        let mut ws = Workspace::new(*name);
+        for r in *repos {
+            ws.add(canonical(r));
+        }
+        s.workspaces.push(ws);
+    }
+    s.ensure_workspace();
+    s
+}
+
+fn canonical(p: &Path) -> PathBuf {
+    std::fs::canonicalize(p).unwrap()
+}
+
+/// Runs effects to quiescence, collecting every event.
+struct Driver {
+    rt: tokio::runtime::Runtime,
+    core: Core,
+    events: Vec<Event>,
+}
+
+impl Driver {
+    fn new(settings: Settings) -> Self {
+        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let (core, boot) = Core::with_settings(settings);
+        let mut d = Driver { rt, core, events: Vec::new() };
+        d.settle(boot);
+        d
+    }
+
+    /// Send a command and run everything it sets off; returns its events.
+    fn send(&mut self, command: Command) -> Vec<Event> {
+        let start = self.events.len();
+        let update = self.core.update(command);
+        self.settle(update);
+        self.events[start..].to_vec()
+    }
+
+    fn settle(&mut self, update: Update) {
+        let mut queue = vec![update];
+        while let Some(update) = queue.pop() {
+            self.events.extend(update.events);
+            for effect in update.effects {
+                let msgs: Vec<CoreMsg> = self.rt.block_on(effect.into_stream().collect());
+                for msg in msgs {
+                    queue.push(self.core.update(msg));
+                }
+            }
+        }
+    }
+
+    /// Open `repo` and wait for it to load.
+    fn open(&mut self, repo: &TestRepo) -> Vec<Event> {
+        self.send(Command::OpenRepo(repo.workdir()))
+    }
+}
+
+fn notices(events: &[Event], kind: NoticeKind) -> Vec<String> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Notify(k, text) if *k == kind => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn no_errors(events: &[Event]) {
+    let errors = notices(events, NoticeKind::Error);
+    assert!(errors.is_empty(), "unexpected errors: {errors:?}");
+}
+
+/// A bare `origin` for `t` in a tempdir, with HEAD's branch pushed upstream.
+fn with_origin(d: &mut Driver, t: &TestRepo) -> (Repository, tempfile::TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let bare = Repository::init_bare(dir.path()).unwrap();
+    t.repo.remote("origin", dir.path().to_str().unwrap()).unwrap();
+    let events = d.send(Command::Push);
+    no_errors(&events);
+    // Track the pushed branch, as `git push -u` would.
+    no_errors(&d.send(Command::Fetch));
+    let name = t.repo.head().unwrap().shorthand().unwrap().to_string();
+    let mut branch = t.repo.find_branch(&name, git2::BranchType::Local).unwrap();
+    branch.set_upstream(Some(&format!("origin/{name}"))).unwrap();
+    (bare, dir)
+}
+
+#[test]
+fn boot_opens_the_workspace_s_last_repo() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut s = settings(&[("W", &[t.path()])]);
+    s.recent_repos.push(canonical(t.path()));
+    let d = Driver::new(s);
+    assert_eq!(d.core.repo_path.as_deref(), Some(canonical(t.path()).as_path()));
+    assert!(matches!(d.events.first(), Some(Event::Navigate(View::History))));
+    assert!(d.core.summaries.contains_key(&canonical(t.path())));
+}
+
+#[test]
+fn opening_a_repo_loads_it_and_adds_it_to_the_workspace() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.commit_file("b", "2", "c2");
+    t.branch("feature");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    assert!(matches!(d.events.first(), Some(Event::Navigate(View::Overview))));
+
+    let graph_rev = d.core.graph_rev;
+    let events = d.open(&t);
+    no_errors(&events);
+    assert!(events.iter().any(|e| matches!(e, Event::Navigate(View::History))));
+    assert!(events.iter().any(|e| matches!(e, Event::RepoSwitched)));
+    assert_eq!(d.core.graph.nodes.len(), 2);
+    assert!(d.core.branches.iter().any(|b| b.name == "feature"));
+    assert!(d.core.graph_rev > graph_rev);
+    assert!(d.core.workspace().unwrap().contains(&canonical(t.path())));
+    assert_eq!(d.core.selection, Selection::None);
+}
+
+#[test]
+fn a_load_that_outlives_a_workspace_switch_is_dropped() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("A", &[]), ("B", &[])]));
+
+    // Start opening, but switch workspaces before the load lands.
+    let opening = d.core.update(Command::OpenRepo(t.workdir()));
+    d.send(Command::SelectWorkspace(1));
+    d.settle(opening);
+    assert_eq!(d.core.repo_path, None);
+    assert!(d.core.graph.nodes.is_empty());
+}
+
+#[test]
+fn a_dirtier_tree_updates_status_without_touching_the_graph() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.commit_file("b", "1", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    std::fs::write(t.path().join("a"), "2").unwrap();
+    d.send(Command::PollWorkingTree);
+    assert!(d.core.graph.nodes.iter().any(|n| n.is_wip));
+
+    // Still dirty, one more file: only `status` moves, the graph is not resent.
+    let (graph_rev, revision) = (d.core.graph_rev, d.core.revision);
+    std::fs::write(t.path().join("b"), "2").unwrap();
+    d.send(Command::PollWorkingTree);
+    assert_eq!(d.core.status.total_changes(), 2);
+    assert_eq!(d.core.graph_rev, graph_rev);
+    assert!(d.core.revision > revision);
+}
+
+#[test]
+fn stage_commit_and_amend_round_trip() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    d.send(Command::SaveIdentity(Identity { name: "Dana".into(), email: "dana@example.com".into() }));
+
+    std::fs::write(t.path().join("a"), "2").unwrap();
+    d.send(Command::PollWorkingTree);
+    assert_eq!(d.core.status.unstaged.len(), 1);
+    // Dirty tree: the graph grew its WIP row.
+    assert!(d.core.graph.nodes.iter().any(|n| n.is_wip));
+
+    d.send(Command::StageAll);
+    assert_eq!(d.core.status.staged.len(), 1);
+    assert!(d.core.status.unstaged.is_empty());
+
+    assert_eq!(notices(&d.send(Command::Commit("   ".into())), NoticeKind::Error).len(), 1);
+    let events = d.send(Command::Commit("second".into()));
+    no_errors(&events);
+    assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::Clear))));
+    assert!(notices(&events, NoticeKind::Success)[0].starts_with("Committed"));
+    assert!(d.core.status.is_clean());
+    assert_eq!(d.core.graph.nodes.len(), 2);
+
+    // Ticking amend prefills the composer with HEAD's message, once.
+    let events = d.send(Command::SetAmend(true));
+    assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::Prefill(m)) if m.trim() == "second")));
+    let events = d.send(Command::Commit("second, amended".into()));
+    assert!(notices(&events, NoticeKind::Success)[0].starts_with("Amended"));
+    assert!(!d.core.amend);
+    assert_eq!(d.core.graph.nodes.len(), 2);
+}
+
+#[test]
+fn selecting_a_commit_loads_its_details_and_first_diff() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1\n", "c1");
+    let c2 = t.commit_file("a", "1\n2\n", "c2").to_string();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    let events = d.send(Command::SelectCommit(c2.clone()));
+    no_errors(&events);
+    assert_eq!(d.core.selection, Selection::Commit(c2.clone()));
+    assert_eq!(d.core.commit_details.as_ref().unwrap().oid, c2);
+    assert_eq!(d.core.diff_request, Some(DiffRequest::Commit { oid: c2, path: "a".into() }));
+    assert!(!d.core.diff_rows.is_empty());
+
+    let diff_rev = d.core.diff_rev;
+    d.send(Command::CloseDrawer);
+    assert_eq!(d.core.selection, Selection::None);
+    assert!(d.core.diff_request.is_none());
+    assert!(d.core.diff_rev > diff_rev);
+}
+
+#[test]
+fn editing_a_working_tree_file_saves_it() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1\n", "c1");
+    std::fs::write(t.path().join("a"), "1\n2\n").unwrap();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    d.send(Command::ShowDiff(DiffRequest::Unstaged("a".into())));
+    assert!(d.core.diff_file.is_some());
+    d.send(Command::StartEdit);
+    assert_eq!(d.core.edit.as_ref().unwrap().file.on_disk, "1\n2\n");
+
+    // Not dirty: saving is a no-op.
+    d.send(Command::SaveEdit("ignored".into()));
+    assert_eq!(std::fs::read_to_string(t.path().join("a")).unwrap(), "1\n2\n");
+
+    d.send(Command::EditDirty(true));
+    let events = d.send(Command::SaveEdit("1\n2\n3\n".into()));
+    no_errors(&events);
+    assert_eq!(std::fs::read_to_string(t.path().join("a")).unwrap(), "1\n2\n3\n");
+    assert!(d.core.edit.is_none());
+    // The diff on screen was re-read.
+    assert!(d.core.diff_file.is_some());
+}
+
+#[test]
+fn a_blocked_switch_prompts_then_auto_stashes() {
+    let t = TestRepo::new();
+    t.commit_file("a", "base", "c1");
+    t.branch("other");
+    t.commit_file("a", "main", "c2");
+    std::fs::write(t.path().join("a"), "local edit").unwrap();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    let events = d.send(Command::SwitchBranch("other".into()));
+    let target = events.iter().find_map(|e| match e {
+        Event::Prompt(Prompt::AutoStash(target)) => Some(target.clone()),
+        _ => None,
+    });
+    assert_eq!(target, Some(AutoStashTarget::Branch("other".into())));
+    assert!(d.core.busy.is_none());
+
+    let events = d.send(Command::AutoStash(target.unwrap()));
+    assert_eq!(d.core.head_branch().unwrap().name, "other");
+    // Restoring "local edit" over "base" conflicts with nothing… or keeps the
+    // stash; either way the switch happened and was reported.
+    assert!(!notices(&events, NoticeKind::Success).is_empty() || !notices(&events, NoticeKind::Error).is_empty());
+}
+
+#[test]
+fn a_merge_conflict_lands_on_the_first_conflict_and_abort_clears_it() {
+    let t = TestRepo::new();
+    t.commit_file("a", "base\n", "c1");
+    t.branch("other");
+    t.commit_file("a", "ours\n", "ours");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    d.send(Command::SwitchBranch("other".into()));
+    t.commit_file("a", "theirs\n", "theirs");
+    let main = d.core.branches.iter().find(|b| b.name != "other" && b.kind == crate::git::branch::BranchKind::Local);
+    let main = main.unwrap().name.clone();
+    d.send(Command::SwitchBranch(main));
+
+    let events = d.send(Command::MergeInto("other".into()));
+    assert!(events.iter().any(|e| matches!(e, Event::Navigate(View::Changes))));
+    assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::Prefill(_)))));
+    assert_eq!(d.core.selection, Selection::WorkingTree);
+    assert!(d.core.merge.is_some());
+    assert_eq!(d.core.diff_request, Some(DiffRequest::Unstaged("a".into())));
+    assert_eq!(d.core.conflict.as_ref().unwrap().path, "a");
+
+    let events = d.send(Command::AbortMerge);
+    assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::ClearIf(_)))));
+    assert!(d.core.merge.is_none());
+    assert!(d.core.conflict.is_none());
+}
+
+#[test]
+fn sync_pushes_local_commits() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let (bare, _dir) = with_origin(&mut d, &t);
+
+    let c2 = t.commit_file("b", "2", "c2");
+    d.send(Command::Refresh);
+    assert_eq!(d.core.head_branch().unwrap().ahead, 1);
+    let events = d.send(Command::Sync);
+    no_errors(&events);
+    let branch = d.core.head_branch().unwrap().name.clone();
+    assert_eq!(bare.refname_to_id(&format!("refs/heads/{branch}")).unwrap(), c2);
+    assert!(notices(&events, NoticeKind::Success).iter().any(|n| n.starts_with("Pushed")));
+    assert!(d.core.transfer.is_none());
+}
+
+#[test]
+fn a_rejected_push_prompts_for_force() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.commit_file("b", "2", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let (bare, _dir) = with_origin(&mut d, &t);
+
+    // Rewrite the last commit: the remote now has history we dropped.
+    let head = t.repo.head().unwrap().peel_to_commit().unwrap();
+    t.repo.reset(head.parent(0).unwrap().as_object(), git2::ResetType::Hard, None).unwrap();
+    let rewritten = t.commit_file("b", "rewritten", "rewritten");
+    d.send(Command::Refresh);
+
+    let events = d.send(Command::Push);
+    assert!(events.iter().any(|e| matches!(e, Event::Prompt(Prompt::ForcePush { branch: Some(_) }))));
+    let events = d.send(Command::ForcePush);
+    no_errors(&events);
+    let branch = d.core.head_branch().unwrap().name.clone();
+    assert_eq!(bare.refname_to_id(&format!("refs/heads/{branch}")).unwrap(), rewritten);
+}
+
+#[test]
+fn stashing_picked_paths_and_popping_them_back() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.commit_file("b", "1", "c2");
+    std::fs::write(t.path().join("a"), "2").unwrap();
+    std::fs::write(t.path().join("b"), "2").unwrap();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    assert_eq!(d.core.stashable_paths().len(), 2);
+
+    let picked: BTreeSet<String> = ["a".to_string()].into();
+    no_errors(&d.send(Command::SaveStash { message: "wip".into(), picked }));
+    assert_eq!(d.core.stashes.len(), 1);
+    assert_eq!(d.core.stashable_paths().len(), 1, "only `a` was stashed");
+
+    let s = d.core.stashes[0].clone();
+    no_errors(&d.send(Command::DropStash { index: s.index, oid: s.oid }));
+    assert!(d.core.stashes.is_empty());
+}
+
+#[test]
+fn ref_filter_hides_branches_and_persists_per_repo() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.branch("side");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    d.send(Command::SetBranchesHidden { refs: vec!["refs/heads/side".into()], hidden: true });
+    assert!(d.core.ref_filter().hidden.contains("refs/heads/side"));
+    assert!(d.core.settings.ref_filters.contains_key(&canonical(t.path())));
+    d.send(Command::ClearRefFilter);
+    assert!(!d.core.ref_filter().is_active());
+    assert!(d.core.settings.ref_filters.is_empty());
+}
+
+#[test]
+fn workspaces_create_select_and_delete() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("A", &[])]));
+    d.open(&t);
+
+    let events = d.send(Command::CreateWorkspace("  B  ".into()));
+    assert!(events.iter().any(|e| matches!(e, Event::WorkspaceSelected { changed: true })));
+    assert!(events.iter().any(|e| matches!(e, Event::RepoClosed)));
+    assert_eq!(d.core.workspace().unwrap().name, "B");
+    assert_eq!(d.core.repo_path, None, "the repo isn't part of B");
+
+    d.send(Command::UpdateWorkspace { name: "Beta".into(), identity: None });
+    assert_eq!(d.core.workspace().unwrap().name, "Beta");
+
+    d.send(Command::DeleteWorkspace);
+    assert_eq!(d.core.settings.workspaces.len(), 1);
+    assert_eq!(d.core.workspace().unwrap().name, "A");
+    // The last workspace can't be deleted.
+    d.send(Command::DeleteWorkspace);
+    assert_eq!(d.core.settings.workspaces.len(), 1);
+}
+
+#[test]
+fn several_accounts_of_one_kind_coexist_and_disconnect_alone() {
+    use crate::forge::{ForgeAccount, ForgeKind};
+    let gitea = |host: &str| ForgeAccount {
+        kind: ForgeKind::Gitea,
+        url: Some(format!("https://{host}")),
+        login: "squirken-test".into(),
+    };
+    let mut s = settings(&[("W", &[])]);
+    s.add_forge(gitea("one.invalid"));
+    s.add_forge(gitea("two.invalid"));
+    let mut d = Driver::new(s);
+    assert_eq!(d.core.forges.len(), 2);
+
+    let first = gitea("one.invalid").id();
+    d.send(Command::DisconnectForge(first.clone()));
+    assert!(d.core.forge(&first).is_none());
+    assert_eq!(d.core.forges.len(), 1);
+    assert_eq!(d.core.settings.forge_accounts, vec![gitea("two.invalid")]);
+
+    // Searching a gone account says so instead of running anything.
+    let events = d.send(Command::ForgeSearch { account: first, query: String::new() });
+    assert_eq!(notices(&events, NoticeKind::Error), ["Connect an account in Settings first."]);
+}
+
+#[test]
+fn azure_devops_needs_an_organization_and_a_token() {
+    use crate::forge::ForgeKind;
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    for (url, token) in [(None, "pat"), (Some("  "), "pat"), (Some("my-org"), "  ")] {
+        let events = d.send(Command::ConnectForge {
+            kind: ForgeKind::AzureDevOps,
+            url: url.map(String::from),
+            token: token.into(),
+        });
+        assert_eq!(notices(&events, NoticeKind::Error), ["Enter both an Azure DevOps organization and a token."]);
+        assert!(!d.core.forge_connecting);
+    }
+}
+
+#[test]
+fn dropping_the_core_cancels_a_pending_credential_question() {
+    let (core, _) = Core::with_settings(settings(&[("W", &[])]));
+    let (tx, rx) = std::sync::mpsc::channel();
+    let ask = crate::transfer::CredentialAsk::new_for_test(
+        crate::git::remote::CredentialRequest::SshPassphrase { key: "/k".into() },
+        tx,
+    );
+    let mut core = core;
+    core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Credentials(ask))));
+    drop(core);
+    assert!(rx.recv().unwrap().is_none());
+}
+
+#[test]
+fn area_revisions_move_only_with_their_lists() {
+    let t = TestRepo::new();
+    let c1 = t.commit_file("a", "1\n", "c1").to_string();
+    t.commit_file("a", "1\n2\n", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    let (refs, status, details) = (d.core.refs_rev, d.core.status_rev, d.core.details_rev);
+    d.open(&t);
+    // A clean tree's status is the empty one already held: only refs moved.
+    assert!(d.core.refs_rev > refs);
+    assert_eq!(d.core.status_rev, status);
+
+    // Going dirty reloads everything (the WIP row joins the graph)…
+    let working_tree = || Command::RepoWatch(crate::watcher::WatchEvent::Changed(crate::watcher::RepoChange::WorkingTree));
+    std::fs::write(t.path().join("new.txt"), "x").unwrap();
+    d.send(working_tree());
+    assert_eq!(d.core.status.unstaged.len(), 1);
+    // …then a further working-tree change re-reads the status only.
+    let (refs, status, details_before) = (d.core.refs_rev, d.core.status_rev, d.core.details_rev);
+    std::fs::write(t.path().join("other.txt"), "y").unwrap();
+    d.send(working_tree());
+    assert_eq!(d.core.status.unstaged.len(), 2);
+    assert!(d.core.status_rev > status);
+    assert_eq!(d.core.refs_rev, refs);
+    assert_eq!(d.core.details_rev, details_before);
+
+    // Selecting a commit replaces the details only.
+    let (refs, status) = (d.core.refs_rev, d.core.status_rev);
+    d.send(Command::SelectCommit(c1));
+    assert!(d.core.details_rev > details_before && d.core.details_rev > details);
+    assert_eq!((d.core.refs_rev, d.core.status_rev), (refs, status));
+
+    // A branch is a refs change.
+    d.send(Command::CreateBranch { name: "topic".into(), target: None });
+    assert!(d.core.refs_rev > refs);
+}
+
+#[test]
+fn a_reload_reports_the_unchanged_graph_prefix() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1\n", "c1");
+    t.commit_file("a", "1\n2\n", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let rev = d.core.graph_rev;
+    let rows = d.core.graph.nodes.len();
+
+    // Nothing moved: the graph isn't even replaced (nothing to resend).
+    let (refs, status) = (d.core.refs_rev, d.core.status_rev);
+    d.send(Command::Refresh);
+    assert_eq!(d.core.graph_rev, rev);
+    assert_eq!((d.core.refs_rev, d.core.status_rev), (refs, status));
+
+    // A label on the older commit: the newer row (whose parent stayed put)
+    // is kept for a front end at `rev`…
+    let c1 = t.repo.revparse_single("HEAD~1").unwrap().peel_to_commit().unwrap();
+    t.repo.branch("side", &c1, false).unwrap();
+    d.send(Command::Refresh);
+    assert_eq!(d.core.graph_rev, rev + 1);
+    assert!(d.core.refs_rev > refs);
+    assert_eq!(rows, 2);
+    assert_eq!(d.core.graph_changed_from(rev), 1);
+    // …but one that missed a revision re-reads everything.
+    assert_eq!(d.core.graph_changed_from(rev - 1), 0);
+
+    // A new commit on top shifts every row: nothing is kept.
+    t.commit_file("a", "1\n2\n3\n", "c3");
+    d.send(Command::Refresh);
+    assert_eq!(d.core.graph_changed_from(d.core.graph_rev - 1), 0);
+}
+
+#[test]
+fn load_more_rebuilds_the_graph_alone_and_keeps_the_loaded_rows() {
+    let t = TestRepo::new();
+    t.commit_file("a", "0", "c0");
+    // More than a page of commits, cheaply: each one reuses HEAD's tree.
+    {
+        let repo = &t.repo;
+        let sig = git2::Signature::new("T", "t@x", &git2::Time::new(1_800_000_000, 0)).unwrap();
+        for i in 1..=PAGE + 4 {
+            let head = repo.head().unwrap().peel_to_commit().unwrap();
+            let when = git2::Signature::new("T", "t@x", &git2::Time::new(1_800_000_000 + i as i64, 0)).unwrap();
+            repo.commit(Some("HEAD"), &when, &sig, &format!("c{i}"), &head.tree().unwrap(), &[&head]).unwrap();
+        }
+    }
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    assert_eq!(d.core.graph.nodes.len(), PAGE);
+    assert!(d.core.graph.has_more);
+
+    let (refs, status, rev) = (d.core.refs_rev, d.core.status_rev, d.core.graph_rev);
+    let first: Vec<String> = d.core.graph.nodes.iter().map(|n| n.oid.clone()).collect();
+    let events = d.send(Command::LoadMore);
+    no_errors(&events);
+    assert_eq!(d.core.graph.nodes.len(), PAGE + 5, "every commit loaded");
+    assert!(!d.core.graph.has_more);
+    // Only the graph moved: status and refs weren't re-read…
+    assert_eq!((d.core.refs_rev, d.core.status_rev), (refs, status));
+    assert_eq!(d.core.graph_rev, rev + 1);
+    // …and the rows already loaded are unchanged, so only the page is
+    // re-sent — plus the last row of the old page: its parent was past the
+    // page (an edge off the bottom) and is now a loaded row.
+    assert_eq!(d.core.graph_changed_from(rev), PAGE - 1);
+    let kept: Vec<String> = d.core.graph.nodes[..PAGE].iter().map(|n| n.oid.clone()).collect();
+    assert_eq!(kept, first);
+}
+
+#[test]
+fn workspace_changes_are_read_only_while_shown() {
+    let a = TestRepo::new();
+    a.commit_file("a.txt", "one\n", "first");
+    let b = TestRepo::new();
+    b.commit_file("b.txt", "one\n", "first");
+    std::fs::write(a.path().join("a.txt"), "one\ntwo\n").unwrap();
+
+    let mut d = Driver::new(settings(&[("ws", &[a.path(), b.path()])]));
+    assert!(d.core.changes.is_empty(), "not read until shown");
+
+    let rev = d.core.changes_rev;
+    no_errors(&d.send(Command::ShowWorkspaceChanges(true)));
+    assert!(d.core.changes_rev > rev);
+    let changes = |d: &Driver, p: &Path| (**d.core.changes.get(&canonical(p)).unwrap()).clone().unwrap();
+    let files = changes(&d, a.path()).files;
+    assert_eq!(files.len(), 1);
+    assert_eq!((files[0].path.as_str(), files[0].staged, files[0].additions), ("a.txt", false, 1));
+    assert!(changes(&d, b.path()).files.is_empty());
+
+    // A refresh picks up edits in any repository, open or not.
+    std::fs::write(b.path().join("b.txt"), "changed\n").unwrap();
+    d.send(Command::RefreshSummaries);
+    assert_eq!(changes(&d, b.path()).files.len(), 1);
+
+    // Hidden: dropped, and no longer read.
+    d.send(Command::ShowWorkspaceChanges(false));
+    assert!(d.core.changes.is_empty());
+    d.send(Command::RefreshSummaries);
+    assert!(d.core.changes.is_empty());
+}
+
+#[test]
+fn stage_all_takes_new_files_even_when_they_look_like_a_move() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.commit_file("old.txt", "line1\nline2\nline3\nline4\nline5\n", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    // A file moved by hand (deleted + a near-identical new file), a plain new
+    // file and one in a new folder: each is its own entry under its own path.
+    std::fs::remove_file(t.path().join("old.txt")).unwrap();
+    std::fs::write(t.path().join("moved.txt"), "line1\nline2\nline3\nline4\nline5\n").unwrap();
+    std::fs::write(t.path().join("new.txt"), "n").unwrap();
+    std::fs::create_dir(t.path().join("dir")).unwrap();
+    std::fs::write(t.path().join("dir/x.txt"), "x").unwrap();
+    d.send(Command::PollWorkingTree);
+    let paths = |l: &[crate::git::status::StatusEntry]| l.iter().map(|e| e.path.clone()).collect::<Vec<_>>();
+    assert_eq!(paths(&d.core.status.unstaged), ["dir/x.txt", "moved.txt", "new.txt", "old.txt"]);
+
+    d.send(Command::StageAll);
+    assert_eq!(paths(&d.core.status.staged), ["dir/x.txt", "moved.txt", "new.txt", "old.txt"]);
+    assert!(d.core.status.unstaged.is_empty());
+
+    d.send(Command::UnstageAll);
+    assert!(d.core.status.staged.is_empty());
+    assert_eq!(d.core.status.unstaged.len(), 4);
+}
+
+#[test]
+fn the_last_open_request_wins_over_loads_still_in_flight() {
+    let a = TestRepo::new();
+    a.commit_file("a", "1", "a1");
+    let b = TestRepo::new();
+    b.commit_file("b", "1", "b1");
+    let c = TestRepo::new();
+    c.commit_file("c", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&a);
+
+    // Two quick opens: the first lands last, but the second was asked last.
+    let to_b = d.core.update(Command::OpenRepo(b.workdir()));
+    let to_c = d.core.update(Command::OpenRepo(c.workdir()));
+    d.settle(to_c);
+    d.settle(to_b);
+    assert_eq!(d.core.repo_path.as_deref().map(canonical), Some(canonical(c.path())));
+
+    // A reload of the repo on screen landing after another was opened.
+    let reload = d.core.update(Command::Refresh);
+    let to_a = d.core.update(Command::OpenRepo(a.workdir()));
+    // While A is pending, a reload targets A, not C.
+    let again = d.core.update(Command::Refresh);
+    d.settle(to_a);
+    d.settle(again);
+    d.settle(reload);
+    assert_eq!(d.core.repo_path.as_deref().map(canonical), Some(canonical(a.path())));
+    assert_eq!(d.core.graph.nodes[0].summary, "a1");
+}
+
+#[test]
+fn a_late_diff_never_replaces_the_one_asked_for_last() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1\n", "c1");
+    t.commit_file("b", "1\n", "c2");
+    std::fs::write(t.path().join("a"), "1\n2\n").unwrap();
+    std::fs::write(t.path().join("b"), "1\n2\n").unwrap();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    // Click A, then B; A's diff lands last.
+    let show_a = d.core.update(Command::ShowDiff(DiffRequest::Unstaged("a".into())));
+    let show_b = d.core.update(Command::ShowDiff(DiffRequest::Unstaged("b".into())));
+    d.settle(show_b);
+    d.settle(show_a);
+    assert_eq!(d.core.diff_request, Some(DiffRequest::Unstaged("b".into())));
+    assert_eq!(d.core.diff_file.as_ref().unwrap().display_path(), "b");
+
+    // Closed while loading: the late diff doesn't reopen it.
+    let show_a = d.core.update(Command::ShowDiff(DiffRequest::Unstaged("a".into())));
+    d.send(Command::CloseDiff);
+    d.settle(show_a);
+    assert!(d.core.diff_request.is_none() && d.core.diff_file.is_none());
+
+    // An editor loading for a file left meanwhile doesn't open.
+    d.send(Command::ShowDiff(DiffRequest::Unstaged("a".into())));
+    let edit = d.core.update(Command::StartEdit);
+    d.send(Command::ShowDiff(DiffRequest::Unstaged("b".into())));
+    d.settle(edit);
+    assert!(d.core.edit.is_none());
+}
+
+#[test]
+fn a_failed_watcher_is_a_notice_and_the_next_repo_watches_again() {
+    let a = TestRepo::new();
+    a.commit_file("a", "1", "a1");
+    let b = TestRepo::new();
+    b.commit_file("b", "1", "b1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&a);
+
+    let events = d.send(Command::RepoWatch(crate::watcher::WatchEvent::Failed("boom".into())));
+    assert_eq!(notices(&events, NoticeKind::Info), ["Live refresh unavailable (boom) — polling instead"]);
+    assert!(d.core.busy.is_none());
+    assert!(!d.core.watcher_ok);
+    d.send(Command::Refresh);
+    assert!(!d.core.watcher_ok, "same repo: still polling");
+    d.open(&b);
+    assert!(d.core.watcher_ok);
+}
+
+#[test]
+fn staging_rereads_the_status_alone() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    std::fs::write(t.path().join("a"), "2").unwrap();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    d.send(Command::ShowDiff(DiffRequest::Unstaged("a".into())));
+
+    let (graph, refs, status) = (d.core.graph_rev, d.core.refs_rev, d.core.status_rev);
+    no_errors(&d.send(Command::StageFile("a".into())));
+    assert_eq!(d.core.status.staged.len(), 1);
+    assert!(d.core.status_rev > status);
+    assert_eq!((d.core.graph_rev, d.core.refs_rev), (graph, refs));
+    // The diff on screen followed the file to its staged side.
+    assert_eq!(d.core.diff_request, Some(DiffRequest::Staged("a".into())));
+
+    // Discarding the last change cleans the tree: the WIP row goes too.
+    d.send(Command::UnstageFile("a".into()));
+    d.send(Command::DiscardFile("a".into()));
+    assert!(d.core.status.is_clean());
+    assert!(!d.core.graph.nodes.iter().any(|n| n.is_wip));
+}
+
+#[test]
+fn a_selected_commit_that_left_the_graph_is_deselected() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1\n", "c1");
+    let c2 = t.commit_file("a", "1\n2\n", "c2").to_string();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    d.send(Command::SelectCommit(c2.clone()));
+    assert!(d.core.commit_details.is_some());
+
+    // Amended from elsewhere: c2 is gone.
+    d.send(Command::SetAmend(true));
+    d.send(Command::Commit("c2, amended".into()));
+    assert!(!d.core.graph.nodes.iter().any(|n| n.oid == c2));
+    assert_eq!(d.core.selection, Selection::None);
+    assert!(d.core.commit_details.is_none() && d.core.diff_request.is_none());
+}
+
+#[test]
+fn busy_lines_belong_to_their_own_op() {
+    let a = TestRepo::new();
+    a.commit_file("a", "1", "a1");
+    let b = TestRepo::new();
+    b.commit_file("b", "1", "b1");
+    let mut d = Driver::new(settings(&[("W", &[a.path()])]));
+
+    // A bulk fetch doesn't wipe a scan's line.
+    let dir = tempfile::tempdir().unwrap();
+    let scan = d.core.update(Command::ScanFolder(dir.path().to_path_buf()));
+    let busy = d.core.busy.clone();
+    assert!(busy.is_some());
+    let fetch = d.core.update(Command::FetchAll);
+    assert_eq!(d.core.busy, busy);
+    d.settle(fetch);
+    d.settle(scan);
+    assert!(d.core.busy.is_none());
+
+    // A cloned repo's open, overtaken by another open: its line goes with it.
+    let cloned = d.core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Done(Ok(
+        crate::transfer::TransferDone::Cloned(a.workdir()),
+    )))));
+    assert_eq!(d.core.busy.as_deref(), Some("Opening cloned repository…"));
+    d.send(Command::OpenRepo(b.workdir()));
+    d.settle(cloned);
+    assert!(d.core.busy.is_none());
+    assert_eq!(d.core.repo_path.as_deref().map(canonical), Some(canonical(b.path())));
+}
+
+#[test]
+fn a_transfer_ending_closes_its_unanswered_credentials_prompt() {
+    let (mut core, _) = Core::with_settings(settings(&[("W", &[])]));
+    let ask = |tx| {
+        crate::transfer::CredentialAsk::new_for_test(
+            crate::git::remote::CredentialRequest::SshPassphrase { key: "/k".into() },
+            tx,
+        )
+    };
+    let closed = |u: &Update| u.events.iter().any(|e| matches!(e, Event::PromptClosed(PromptKind::Credentials)));
+    let (tx1, rx1) = std::sync::mpsc::channel();
+    let first = core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Credentials(ask(tx1)))));
+    assert!(!closed(&first));
+    // Asked again: the first question is cancelled and its prompt closed.
+    let (tx2, _rx2) = std::sync::mpsc::channel();
+    let second = core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Credentials(ask(tx2)))));
+    assert!(rx1.recv().unwrap().is_none());
+    assert!(closed(&second));
+    assert!(second.events.iter().any(|e| matches!(e, Event::Prompt(Prompt::Credentials(_)))));
+    // The transport gave up: the open prompt closes.
+    let done = core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Done(Err(
+        crate::git::GitError::Message("nope".into()),
+    )))));
+    assert!(closed(&done));
+}
+
+#[test]
+fn stale_commit_details_errors_are_dropped() {
+    let (mut core, _) = Core::with_settings(settings(&[("W", &[])]));
+    let update = core.update(CoreMsg::from(Finished::CommitDetailsLoaded(
+        "abc".into(),
+        Err(crate::git::GitError::Message("gone".into())),
+    )));
+    assert!(notices(&update.events, NoticeKind::Error).is_empty());
+}
+
+#[test]
+fn bulk_tallies_have_a_singular_form() {
+    let a = TestRepo::new();
+    a.commit_file("a", "1", "a1");
+    let mut d = Driver::new(settings(&[("W", &[a.path()])]));
+    // No remote: the one fetch fails.
+    let events = d.send(Command::FetchAll);
+    let errors = notices(&events, NoticeKind::Error);
+    assert!(errors.iter().any(|e| e.starts_with("Fetched 0 of 1 repository — ")), "{errors:?}");
+}

@@ -1,0 +1,357 @@
+//! What the controller knows: the domain state a front end reads to draw
+//! (`State`), and the value types it is made of.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use crate::forge::{ForgeAccount, RepoEntry};
+use crate::git::branch::{BranchInfo, BranchKind};
+use crate::git::commit::CommitDetails;
+use crate::git::diff::{DiffRow, FileDiff, ImageKind};
+use crate::git::graph::{CommitGraph, RefFilter};
+use crate::git::repo::{Identity, RepoInfo};
+use crate::git::status::WorkingStatus;
+use crate::git::summary::RepoSummary;
+use crate::git::{self};
+use crate::settings::{Settings, Workspace};
+
+/// What the details panel and diff source key off.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Selection {
+    None,
+    WorkingTree,
+    Commit(String),
+}
+
+/// The top-level screens. The controller only *suggests* one (`Event::Navigate`)
+/// after an action that lands somewhere; which one is shown is the UI's call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    /// Every repository of the active workspace at a glance.
+    Overview,
+    /// The open repository's commit graph, with a details drawer.
+    History,
+    /// The open repository's working tree: file list, diff, commit composer.
+    Changes,
+}
+
+/// A fetch/pull fanned out over the workspace's repositories.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BulkKind {
+    Fetch,
+    Pull,
+}
+
+/// Progress of an in-flight bulk operation.
+#[derive(Debug, Clone)]
+pub struct BulkOp {
+    pub kind: BulkKind,
+    pub pending: usize,
+    pub done: usize,
+    pub failures: Vec<String>,
+}
+
+/// What the diff view is showing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiffRequest {
+    Unstaged(String),
+    Staged(String),
+    Commit { oid: String, path: String },
+}
+
+impl DiffRequest {
+    pub fn path(&self) -> &str {
+        match self {
+            DiffRequest::Unstaged(p) | DiffRequest::Staged(p) => p,
+            DiffRequest::Commit { path, .. } => path,
+        }
+    }
+}
+
+/// One side of an image diff: the raw file plus what a caption shows.
+#[derive(Debug, Clone)]
+pub struct ImageVersion {
+    pub data: Arc<[u8]>,
+    /// Pixel size, when the format can report it (raster images).
+    pub dims: Option<(u32, u32)>,
+}
+
+/// Both sides of a diffed image; `None` where the file doesn't exist (added /
+/// deleted).
+#[derive(Debug, Clone)]
+pub struct ImageDiff {
+    pub kind: ImageKind,
+    pub old: Option<ImageVersion>,
+    pub new: Option<ImageVersion>,
+}
+
+/// An unstaged file open for editing. The text buffer itself belongs to the
+/// UI, which reports whether it differs from `file.on_disk` (`EditDirty`).
+#[derive(Debug, Clone)]
+pub struct EditSession {
+    pub file: git::worktree::EditableFile,
+    pub dirty: bool,
+    pub saving: bool,
+}
+
+/// Live transfer progress for the status line.
+#[derive(Debug, Clone, Default)]
+pub struct Transfer {
+    pub label: String,
+    pub detail: String,
+    pub fraction: f32,
+    pub indeterminate: bool,
+}
+
+/// Everything a front end reads. Mutated only by `Core::update`.
+#[derive(Debug)]
+pub struct State {
+    pub settings: Settings,
+
+    // Workspace overview: per-repo summaries keyed by the workspace's path,
+    // and any fan-out fetch/pull in flight.
+    pub summaries: HashMap<PathBuf, Result<RepoSummary, String>>,
+    pub bulk: Option<BulkOp>,
+    /// Each workspace repository's changes in progress, read only while the
+    /// side-by-side changes view is shown (`changes_shown`).
+    /// Each value is shared (`Arc`) so a front end can take the map's
+    /// contents out of the lock cheaply and build its records outside it.
+    pub changes: HashMap<PathBuf, Arc<Result<git::changes::RepoChanges, String>>>,
+    pub changes_shown: bool,
+
+    // Open repository.
+    pub repo_path: Option<PathBuf>,
+    pub repo_info: Option<RepoInfo>,
+    /// Effective commit identity: the active workspace's override, else the
+    /// open repo's git config, else the saved default (see `refresh_identity`).
+    pub identity: Identity,
+    pub branches: Vec<BranchInfo>,
+    pub status: WorkingStatus,
+    /// Shared (`Arc`): a front end clones the handle under the lock and
+    /// builds its records from it outside. Replaced only through `set_graph`.
+    pub graph: Arc<CommitGraph>,
+    /// How many commits the graph lays out; grows with `LoadMore`.
+    pub graph_limit: usize,
+    /// All tags (name → commit oid), sorted by name.
+    pub tags: Vec<(String, String)>,
+    /// The stash stack, newest first.
+    pub stashes: Vec<git::stash::StashEntry>,
+    /// The merge in progress, if any (conflicts left, prepared message).
+    pub merge: Option<git::merge::MergeState>,
+    /// The conflicted file shown in the diff pane, parsed into blocks.
+    pub conflict: Option<git::merge::ConflictFile>,
+
+    // Selection & details.
+    pub selection: Selection,
+    pub commit_details: Option<CommitDetails>,
+
+    // Diff (shown in the history drawer or the changes view).
+    pub diff_request: Option<DiffRequest>,
+    pub diff_file: Option<FileDiff>,
+    pub diff_rows: Vec<DiffRow>,
+    pub diff_image: Option<ImageDiff>,
+    pub diff_highlight: Option<crate::syntax::DiffHighlight>,
+    pub edit: Option<EditSession>,
+
+    // Commit composer: "Amend last commit" ticked, and HEAD as read for it.
+    pub amend: bool,
+    pub amend_base: Option<git::commit::AmendBase>,
+
+    // Interactive rebase being edited, and whether it's running.
+    pub rebase: Option<git::rebase::RebasePlan>,
+    pub rebase_running: bool,
+
+    // Work in progress: a transport (one at a time) and the status line.
+    pub transfer: Option<Transfer>,
+    pub busy: Option<String>,
+
+    // Hosting integrations.
+    /// Connected accounts, mirroring `settings.forge_accounts`.
+    pub forges: Vec<ForgeConn>,
+    /// A token is being verified (the "add an account" form).
+    pub forge_connecting: bool,
+
+    /// Whether the window has focus (a regained focus reloads).
+    pub window_focused: bool,
+    /// False once the filesystem watcher failed: the UI polls instead.
+    pub watcher_ok: bool,
+
+    /// Bumped by every `update`, so a front end can tell anything changed.
+    pub revision: u64,
+    /// Bumped whenever the graph's nodes change (not the WIP row's file
+    /// count, which is `status`): front ends caching rendered graph geometry
+    /// drop it then.
+    pub graph_rev: u64,
+    /// Bumped whenever the diff on screen is replaced or cleared, for front
+    /// ends caching per-diff resources (decoded image handles).
+    pub diff_rev: u64,
+    /// Bumped whenever `branches`, `tags` or `stashes` are replaced, so a
+    /// front end re-reads those lists only then (they can be thousands long).
+    pub refs_rev: u64,
+    /// Bumped whenever `status` (staged / unstaged files) changes.
+    pub status_rev: u64,
+    /// Bumped whenever `commit_details` is set or cleared.
+    pub details_rev: u64,
+    /// Bumped whenever `changes` (the workspace's changes in progress) changes.
+    pub changes_rev: u64,
+    /// `(graph_rev, rows)`: when the graph became revision `graph_rev`, its
+    /// first `rows` nodes were identical to the previous revision's (see
+    /// `graph_changed_from`).
+    pub graph_prefix: (u64, usize),
+    /// The open repository's canonical path: the key of its ref filter,
+    /// computed once when it opens rather than on every `ref_filter()`.
+    pub(crate) repo_key: Option<PathBuf>,
+}
+
+impl State {
+    /// Replace the graph and bump `graph_rev`, remembering how many leading
+    /// rows are unchanged from the previous graph (`graph_prefix`) — a load
+    /// of one more page, or a reload where little moved, keeps most of them,
+    /// so a front end holding the previous graph re-reads only the rest.
+    /// An identical graph (same nodes, lanes and `has_more`) changes nothing
+    /// and bumps nothing; returns whether the graph changed.
+    ///
+    /// A row only counts as unchanged if what a front end derives from it
+    /// is too: each parent link carries the parent's row (`None` past the
+    /// page), so a node whose parent appeared, vanished or moved ends the
+    /// prefix even when the node itself is identical (a "load more" brings
+    /// the last row's parent into the page).
+    pub(crate) fn set_graph(&mut self, graph: CommitGraph) -> bool {
+        let old = &self.graph;
+        if old.nodes == graph.nodes && old.lane_count == graph.lane_count && old.has_more == graph.has_more {
+            return false;
+        }
+        fn rows(g: &CommitGraph) -> HashMap<&str, usize> {
+            g.nodes.iter().map(|n| (n.oid.as_str(), n.row)).collect()
+        }
+        let (old_rows, new_rows) = (rows(old), rows(&graph));
+        let prefix = old
+            .nodes
+            .iter()
+            .zip(&graph.nodes)
+            .take_while(|(a, b)| {
+                a == b && a.parents.iter().all(|p| old_rows.get(p.oid.as_str()) == new_rows.get(p.oid.as_str()))
+            })
+            .count();
+        self.graph = Arc::new(graph);
+        self.graph_rev += 1;
+        self.graph_prefix = (self.graph_rev, prefix);
+        true
+    }
+
+    /// The rows of the graph a front end holding revision `known_rev` must
+    /// re-read: from the unchanged prefix when `known_rev` is the revision
+    /// just before this one, else all of them (from 0).
+    pub fn graph_changed_from(&self, known_rev: u64) -> usize {
+        match self.graph_prefix {
+            (rev, prefix) if rev == self.graph_rev && known_rev + 1 == rev => prefix,
+            _ => 0,
+        }
+    }
+
+    /// `branches` / `tags` / `stashes` were replaced (see `refs_rev`).
+    pub(crate) fn touch_refs(&mut self) {
+        self.refs_rev += 1;
+    }
+
+    /// `status` changed (see `status_rev`).
+    pub(crate) fn touch_status(&mut self) {
+        self.status_rev += 1;
+    }
+
+    /// `changes` was edited (see `changes_rev`).
+    pub(crate) fn touch_changes(&mut self) {
+        self.changes_rev += 1;
+    }
+
+    /// Replace the selected commit's details (see `details_rev`).
+    pub(crate) fn set_details(&mut self, details: Option<CommitDetails>) {
+        self.commit_details = details;
+        self.details_rev += 1;
+    }
+}
+
+impl State {
+    /// The active workspace (always present after `ensure_workspace`).
+    pub fn workspace(&self) -> Option<&Workspace> {
+        self.settings.active()
+    }
+
+    /// The checked-out local branch, if any.
+    pub fn head_branch(&self) -> Option<&BranchInfo> {
+        self.branches
+            .iter()
+            .find(|b| b.is_head && b.kind == BranchKind::Local)
+    }
+
+    pub(crate) fn ref_filter_for(&self, path: &Path) -> RefFilter {
+        let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        self.settings.ref_filters.get(&key).cloned().unwrap_or_default()
+    }
+
+    /// The open repository's graph branch filter.
+    pub fn ref_filter(&self) -> RefFilter {
+        match (&self.repo_key, &self.repo_path) {
+            (Some(key), _) => self.settings.ref_filters.get(key).cloned().unwrap_or_default(),
+            (None, Some(path)) => self.ref_filter_for(path),
+            (None, None) => RefFilter::default(),
+        }
+    }
+
+    pub fn is_conflicted(&self, rel: &str) -> bool {
+        self.status
+            .unstaged
+            .iter()
+            .any(|e| e.path == rel && e.change == git::ChangeKind::Conflicted)
+    }
+
+    /// Every changed path once, sorted, with its change (the working-tree side wins).
+    pub fn stashable_paths(&self) -> Vec<(String, git::ChangeKind)> {
+        let mut out: std::collections::BTreeMap<String, git::ChangeKind> = Default::default();
+        for e in &self.status.staged {
+            out.insert(e.path.clone(), e.change);
+        }
+        for e in &self.status.unstaged {
+            out.insert(e.path.clone(), e.change);
+        }
+        out.into_iter().collect()
+    }
+
+    /// Whether "Pull all" should include the repo at `path`.
+    pub fn pullable(&self, path: &Path) -> bool {
+        matches!(
+            self.summaries.get(path),
+            Some(Ok(s)) if s.behind > 0 && s.ahead == 0 && s.changes == 0 && !s.is_blocked()
+        )
+    }
+}
+
+/// A repository's folder name, for lists and messages.
+pub fn repo_display_name(path: &Path) -> String {
+    path.file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string())
+}
+
+/// A connected hosting account and the repositories last listed from it.
+#[derive(Debug, Clone)]
+pub struct ForgeConn {
+    pub account: ForgeAccount,
+    pub repos: Vec<RepoEntry>,
+    /// A listing or search is running.
+    pub busy: bool,
+}
+
+impl ForgeConn {
+    pub fn new(account: ForgeAccount) -> Self {
+        ForgeConn { account, repos: Vec::new(), busy: false }
+    }
+}
+
+impl State {
+    /// The connected account with this id.
+    pub fn forge(&self, id: &str) -> Option<&ForgeConn> {
+        self.forges.iter().find(|f| f.account.id() == id)
+    }
+}

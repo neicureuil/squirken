@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Squirken
+GenericName=Git Client
+Comment=Graph-first Git client
+Exec=squirken
+Icon=squirken
+Terminal=false
+Categories=Development;RevisionControl;
+StartupWMClass=fr.neicureuil.squirken

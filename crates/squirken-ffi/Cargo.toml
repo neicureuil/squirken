@@ -1,0 +1,26 @@
+[package]
+name = "squirken-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The Squirken core driver and records, adapted to Dart by squirken-frb"
+
+[dependencies]
+squirken-core = { path = "../squirken-core" }
+tokio.workspace = true
+futures.workspace = true
+
+# Only while `squirken-frb`'s codegen expands this crate (`--cfg frb_expand`):
+# marks the enums non-opaque, see `#[cfg_attr(frb_expand, …)]` in the records.
+[target.'cfg(frb_expand)'.dependencies]
+flutter_rust_bridge = "=2.13.0"
+
+[dev-dependencies]
+squirken-core = { path = "../squirken-core", features = ["testutil"] }
+git2.workspace = true
+
+[lints.rust]
+# `squirken-frb`'s codegen expands this crate with `--cfg frb_expand` to read
+# the records.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

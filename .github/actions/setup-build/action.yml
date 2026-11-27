@@ -1,0 +1,59 @@
+name: Set up the build
+description: >
+  Flutter at the version pinned in apps/flutter/.fvmrc and the Rust toolchain pinned in
+  crates/squirken-frb/rust-toolchain.toml, for one target; with their caches.
+
+inputs:
+  rust-target:
+    description: The Rust target the app's native library is built for (e.g. aarch64-apple-darwin)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned versions
+      id: pins
+      shell: bash
+      run: |
+        echo "flutter=$(sed -n 's/.*"flutter": *"\([^"]*\)".*/\1/p' apps/flutter/.fvmrc)" >> "$GITHUB_OUTPUT"
+        echo "rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' crates/squirken-frb/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
+    # The build hook (native_toolchain_rust) needs this exact toolchain, with the target, through rustup.
+    - uses: dtolnay/rust-toolchain@master
+      with:
+        toolchain: ${{ steps.pins.outputs.rust }}
+        targets: ${{ inputs.rust-target }}
+
+    # The hook builds into the workspace's target/.
+    - uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ inputs.rust-target }}
+        workspaces: . -> target
+
+    # A git checkout of the tag rather than a release archive: it fetches the Dart SDK for the host's architecture,
+    # Windows on Arm included.
+    - uses: actions/cache@v4
+      id: flutter-cache
+      with:
+        path: ${{ runner.temp }}/flutter
+        key: flutter-${{ steps.pins.outputs.flutter }}-${{ runner.os }}-${{ runner.arch }}
+
+    - name: Install Flutter ${{ steps.pins.outputs.flutter }}
+      shell: bash
+      env:
+        FLUTTER_VERSION: ${{ steps.pins.outputs.flutter }}
+        FLUTTER_DIR: ${{ runner.temp }}/flutter
+        CACHED: ${{ steps.flutter-cache.outputs.cache-hit }}
+      run: |
+        if [ "$CACHED" != true ]; then
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+        fi
+        echo "$FLUTTER_DIR/bin" >> "$GITHUB_PATH"
+
+    - name: Get the packages
+      shell: bash
+      working-directory: apps/flutter
+      run: |
+        flutter --version
+        flutter config --no-analytics
+        flutter pub get

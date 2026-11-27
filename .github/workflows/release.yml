@@ -1,0 +1,199 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without the v (e.g. 0.4.0)
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Two releases at once would race on the version.
+concurrency: release
+
+jobs:
+  # Checks the version, then bumps it and tags (or reuses an existing tag).
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      created: ${{ steps.version.outputs.created }}
+    steps:
+      - name: Require the default branch
+        if: github.ref_name != github.event.repository.default_branch
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          echo "::error::Run this workflow from $DEFAULT."
+          exit 1
+
+      # Full history: the build number counts commits.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the version
+        id: version
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          VERSION="${INPUT#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version '$INPUT' is not X.Y.Z."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Two version sources: Cargo.toml's [workspace.package] (the crates; cargo update rewrites them in Cargo.lock)
+      # and the app's pubspec.yaml, X.Y.Z+N where N, the build number, is the commit count with the bump commit.
+      - name: Bump the version and tag
+        if: steps.version.outputs.created == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          BUILD=$(( $(git rev-list --count HEAD) + 1 ))
+          sed -i "/^\[workspace.package\]/,/^\[/s/^version = \".*\"/version = \"$VERSION\"/" Cargo.toml
+          sed -i "s/^version: .*/version: $VERSION+$BUILD/" apps/flutter/pubspec.yaml
+          cargo update --workspace
+          git switch -c "release/$TAG"
+          git add Cargo.toml Cargo.lock apps/flutter/pubspec.yaml
+          git commit -m "Bump version to $VERSION"
+          git tag "$TAG"
+          git push --atomic origin "release/$TAG" "refs/tags/$TAG"
+
+  # Apple Silicon only (pubspec.yaml: enable-macos-arm64-only). Signed ad hoc by the Xcode project (CODE_SIGN_IDENTITY "-").
+  macos:
+    needs: prepare
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+
+      - uses: ./.github/actions/setup-build
+        with:
+          rust-target: aarch64-apple-darwin
+
+      - name: Build Squirken.app
+        working-directory: apps/flutter
+        run: flutter build macos --release
+
+      - name: Check the app is arm64 only and signed ad hoc
+        run: |
+          APP=apps/flutter/build/macos/Build/Products/Release/Squirken.app
+          ARCHS=$(lipo -archs "$APP/Contents/MacOS/Squirken")
+          if [ "$ARCHS" != arm64 ]; then
+            echo "::error::Squirken is built for '$ARCHS', not arm64 alone."
+            exit 1
+          fi
+          codesign -dvv "$APP" 2>&1 | grep -q '^Signature=adhoc$'
+
+      - name: Package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          ditto -c -k --keepParent apps/flutter/build/macos/Build/Products/Release/Squirken.app \
+            "Squirken-$VERSION-macos-arm64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: Squirken-*-macos-arm64.zip
+          if-no-files-found: error
+
+  # Windows on Arm: Flutter only builds for the host's architecture, hence the arm64 runner.
+  windows:
+    needs: prepare
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+
+      - uses: ./.github/actions/setup-build
+        with:
+          rust-target: aarch64-pc-windows-msvc
+
+      - name: Build squirken.exe
+        working-directory: apps/flutter
+        run: flutter build windows --release
+
+      # The whole Release folder: the exe, the Flutter engine, the Rust library and the data folder.
+      - name: Package
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          $dir = "apps/flutter/build/windows/arm64/runner/Release"
+          if (-not (Test-Path "$dir/squirken.exe")) { throw "No arm64 build in $dir" }
+          Compress-Archive -Path "$dir/*" -DestinationPath "Squirken-$env:VERSION-windows-arm64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-arm64
+          path: Squirken-*-windows-arm64.zip
+          if-no-files-found: error
+
+  # A draft release with both zips, then the version bump merged back.
+  publish:
+    needs: [prepare, macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # The install notes, then GitHub's changelog since the previous tag (--generate-notes appends it). A release
+      # already there keeps its notes and gets the zips again.
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --clobber
+          else
+            sed "s/{{VERSION}}/$VERSION/g" .github/release-notes.md > notes.md
+            gh release create "$TAG" dist/*.zip \
+              --title "Squirken $VERSION" --notes-file notes.md --generate-notes --verify-tag --draft
+          fi
+
+      # The default branch only takes pull requests. A merge commit, not a rebase, keeps the tag on its history.
+      - name: Merge the version bump
+        if: needs.prepare.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          gh pr create --base "$BASE" --head "release/$TAG" \
+            --title "Release $VERSION" \
+            --body "Bumps the version to $VERSION (tagged $TAG, draft release created)."
+          gh pr merge "release/$TAG" --merge --delete-branch

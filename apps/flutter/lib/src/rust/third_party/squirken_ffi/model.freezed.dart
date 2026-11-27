@@ -1,0 +1,1699 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'model.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$FfiDiffRequest {
+
+ String get path;
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiDiffRequestCopyWith<FfiDiffRequest> get copyWith => _$FfiDiffRequestCopyWithImpl<FfiDiffRequest>(this as FfiDiffRequest, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as FfiDiffRequest;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiDiffRequest&&(identical(other.path, _this.path) || other.path == _this.path));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as FfiDiffRequest;
+  return Object.hash(runtimeType,_this.path);
+}
+
+@override
+String toString() {
+  final _this = this as FfiDiffRequest;
+  return 'FfiDiffRequest(path: ${_this.path})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiDiffRequestCopyWith<$Res>  {
+  factory $FfiDiffRequestCopyWith(FfiDiffRequest value, $Res Function(FfiDiffRequest) _then) = _$FfiDiffRequestCopyWithImpl;
+@useResult
+$Res call({
+ String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiDiffRequestCopyWithImpl<$Res>
+    implements $FfiDiffRequestCopyWith<$Res> {
+  _$FfiDiffRequestCopyWithImpl(this._self, this._then);
+
+  final FfiDiffRequest _self;
+  final $Res Function(FfiDiffRequest) _then;
+
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? path = null,}) {
+  return _then(_self.copyWith(
+path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [FfiDiffRequest].
+extension FfiDiffRequestPatterns on FfiDiffRequest {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiDiffRequest_Unstaged value)?  unstaged,TResult Function( FfiDiffRequest_Staged value)?  staged,TResult Function( FfiDiffRequest_Commit value)?  commit,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiDiffRequest_Unstaged() when unstaged != null:
+return unstaged(_that);case FfiDiffRequest_Staged() when staged != null:
+return staged(_that);case FfiDiffRequest_Commit() when commit != null:
+return commit(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiDiffRequest_Unstaged value)  unstaged,required TResult Function( FfiDiffRequest_Staged value)  staged,required TResult Function( FfiDiffRequest_Commit value)  commit,}){
+final _that = this;
+switch (_that) {
+case FfiDiffRequest_Unstaged():
+return unstaged(_that);case FfiDiffRequest_Staged():
+return staged(_that);case FfiDiffRequest_Commit():
+return commit(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiDiffRequest_Unstaged value)?  unstaged,TResult? Function( FfiDiffRequest_Staged value)?  staged,TResult? Function( FfiDiffRequest_Commit value)?  commit,}){
+final _that = this;
+switch (_that) {
+case FfiDiffRequest_Unstaged() when unstaged != null:
+return unstaged(_that);case FfiDiffRequest_Staged() when staged != null:
+return staged(_that);case FfiDiffRequest_Commit() when commit != null:
+return commit(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String path)?  unstaged,TResult Function( String path)?  staged,TResult Function( String oid,  String path)?  commit,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiDiffRequest_Unstaged() when unstaged != null:
+return unstaged(_that.path);case FfiDiffRequest_Staged() when staged != null:
+return staged(_that.path);case FfiDiffRequest_Commit() when commit != null:
+return commit(_that.oid,_that.path);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String path)  unstaged,required TResult Function( String path)  staged,required TResult Function( String oid,  String path)  commit,}) {final _that = this;
+switch (_that) {
+case FfiDiffRequest_Unstaged():
+return unstaged(_that.path);case FfiDiffRequest_Staged():
+return staged(_that.path);case FfiDiffRequest_Commit():
+return commit(_that.oid,_that.path);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String path)?  unstaged,TResult? Function( String path)?  staged,TResult? Function( String oid,  String path)?  commit,}) {final _that = this;
+switch (_that) {
+case FfiDiffRequest_Unstaged() when unstaged != null:
+return unstaged(_that.path);case FfiDiffRequest_Staged() when staged != null:
+return staged(_that.path);case FfiDiffRequest_Commit() when commit != null:
+return commit(_that.oid,_that.path);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiDiffRequest_Unstaged extends FfiDiffRequest {
+  const FfiDiffRequest_Unstaged({required this.path}): super._();
+  
+
+@override final  String path;
+
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiDiffRequest_UnstagedCopyWith<FfiDiffRequest_Unstaged> get copyWith => _$FfiDiffRequest_UnstagedCopyWithImpl<FfiDiffRequest_Unstaged>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiDiffRequest_Unstaged&&(identical(other.path, path) || other.path == path));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,path);
+}
+
+@override
+String toString() {
+    return 'FfiDiffRequest.unstaged(path: $path)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiDiffRequest_UnstagedCopyWith<$Res> implements $FfiDiffRequestCopyWith<$Res> {
+  factory $FfiDiffRequest_UnstagedCopyWith(FfiDiffRequest_Unstaged value, $Res Function(FfiDiffRequest_Unstaged) _then) = _$FfiDiffRequest_UnstagedCopyWithImpl;
+@override @useResult
+$Res call({
+ String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiDiffRequest_UnstagedCopyWithImpl<$Res>
+    implements $FfiDiffRequest_UnstagedCopyWith<$Res> {
+  _$FfiDiffRequest_UnstagedCopyWithImpl(this._self, this._then);
+
+  final FfiDiffRequest_Unstaged _self;
+  final $Res Function(FfiDiffRequest_Unstaged) _then;
+
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? path = null,}) {
+  return _then(FfiDiffRequest_Unstaged(
+path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiDiffRequest_Staged extends FfiDiffRequest {
+  const FfiDiffRequest_Staged({required this.path}): super._();
+  
+
+@override final  String path;
+
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiDiffRequest_StagedCopyWith<FfiDiffRequest_Staged> get copyWith => _$FfiDiffRequest_StagedCopyWithImpl<FfiDiffRequest_Staged>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiDiffRequest_Staged&&(identical(other.path, path) || other.path == path));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,path);
+}
+
+@override
+String toString() {
+    return 'FfiDiffRequest.staged(path: $path)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiDiffRequest_StagedCopyWith<$Res> implements $FfiDiffRequestCopyWith<$Res> {
+  factory $FfiDiffRequest_StagedCopyWith(FfiDiffRequest_Staged value, $Res Function(FfiDiffRequest_Staged) _then) = _$FfiDiffRequest_StagedCopyWithImpl;
+@override @useResult
+$Res call({
+ String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiDiffRequest_StagedCopyWithImpl<$Res>
+    implements $FfiDiffRequest_StagedCopyWith<$Res> {
+  _$FfiDiffRequest_StagedCopyWithImpl(this._self, this._then);
+
+  final FfiDiffRequest_Staged _self;
+  final $Res Function(FfiDiffRequest_Staged) _then;
+
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? path = null,}) {
+  return _then(FfiDiffRequest_Staged(
+path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiDiffRequest_Commit extends FfiDiffRequest {
+  const FfiDiffRequest_Commit({required this.oid, required this.path}): super._();
+  
+
+ final  String oid;
+@override final  String path;
+
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiDiffRequest_CommitCopyWith<FfiDiffRequest_Commit> get copyWith => _$FfiDiffRequest_CommitCopyWithImpl<FfiDiffRequest_Commit>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiDiffRequest_Commit&&(identical(other.oid, oid) || other.oid == oid)&&(identical(other.path, path) || other.path == path));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,oid,path);
+}
+
+@override
+String toString() {
+    return 'FfiDiffRequest.commit(oid: $oid, path: $path)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiDiffRequest_CommitCopyWith<$Res> implements $FfiDiffRequestCopyWith<$Res> {
+  factory $FfiDiffRequest_CommitCopyWith(FfiDiffRequest_Commit value, $Res Function(FfiDiffRequest_Commit) _then) = _$FfiDiffRequest_CommitCopyWithImpl;
+@override @useResult
+$Res call({
+ String oid, String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiDiffRequest_CommitCopyWithImpl<$Res>
+    implements $FfiDiffRequest_CommitCopyWith<$Res> {
+  _$FfiDiffRequest_CommitCopyWithImpl(this._self, this._then);
+
+  final FfiDiffRequest_Commit _self;
+  final $Res Function(FfiDiffRequest_Commit) _then;
+
+/// Create a copy of FfiDiffRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? oid = null,Object? path = null,}) {
+  return _then(FfiDiffRequest_Commit(
+oid: null == oid ? _self.oid : oid // ignore: cast_nullable_to_non_nullable
+as String,path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$FfiRebaseAction {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRebaseAction);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiRebaseAction()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiRebaseActionCopyWith<$Res>  {
+$FfiRebaseActionCopyWith(FfiRebaseAction _, $Res Function(FfiRebaseAction) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiRebaseAction].
+extension FfiRebaseActionPatterns on FfiRebaseAction {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiRebaseAction_Pick value)?  pick,TResult Function( FfiRebaseAction_Reword value)?  reword,TResult Function( FfiRebaseAction_Squash value)?  squash,TResult Function( FfiRebaseAction_Fixup value)?  fixup,TResult Function( FfiRebaseAction_Drop value)?  drop,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiRebaseAction_Pick() when pick != null:
+return pick(_that);case FfiRebaseAction_Reword() when reword != null:
+return reword(_that);case FfiRebaseAction_Squash() when squash != null:
+return squash(_that);case FfiRebaseAction_Fixup() when fixup != null:
+return fixup(_that);case FfiRebaseAction_Drop() when drop != null:
+return drop(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiRebaseAction_Pick value)  pick,required TResult Function( FfiRebaseAction_Reword value)  reword,required TResult Function( FfiRebaseAction_Squash value)  squash,required TResult Function( FfiRebaseAction_Fixup value)  fixup,required TResult Function( FfiRebaseAction_Drop value)  drop,}){
+final _that = this;
+switch (_that) {
+case FfiRebaseAction_Pick():
+return pick(_that);case FfiRebaseAction_Reword():
+return reword(_that);case FfiRebaseAction_Squash():
+return squash(_that);case FfiRebaseAction_Fixup():
+return fixup(_that);case FfiRebaseAction_Drop():
+return drop(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiRebaseAction_Pick value)?  pick,TResult? Function( FfiRebaseAction_Reword value)?  reword,TResult? Function( FfiRebaseAction_Squash value)?  squash,TResult? Function( FfiRebaseAction_Fixup value)?  fixup,TResult? Function( FfiRebaseAction_Drop value)?  drop,}){
+final _that = this;
+switch (_that) {
+case FfiRebaseAction_Pick() when pick != null:
+return pick(_that);case FfiRebaseAction_Reword() when reword != null:
+return reword(_that);case FfiRebaseAction_Squash() when squash != null:
+return squash(_that);case FfiRebaseAction_Fixup() when fixup != null:
+return fixup(_that);case FfiRebaseAction_Drop() when drop != null:
+return drop(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  pick,TResult Function( String subject)?  reword,TResult Function()?  squash,TResult Function()?  fixup,TResult Function()?  drop,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiRebaseAction_Pick() when pick != null:
+return pick();case FfiRebaseAction_Reword() when reword != null:
+return reword(_that.subject);case FfiRebaseAction_Squash() when squash != null:
+return squash();case FfiRebaseAction_Fixup() when fixup != null:
+return fixup();case FfiRebaseAction_Drop() when drop != null:
+return drop();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  pick,required TResult Function( String subject)  reword,required TResult Function()  squash,required TResult Function()  fixup,required TResult Function()  drop,}) {final _that = this;
+switch (_that) {
+case FfiRebaseAction_Pick():
+return pick();case FfiRebaseAction_Reword():
+return reword(_that.subject);case FfiRebaseAction_Squash():
+return squash();case FfiRebaseAction_Fixup():
+return fixup();case FfiRebaseAction_Drop():
+return drop();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  pick,TResult? Function( String subject)?  reword,TResult? Function()?  squash,TResult? Function()?  fixup,TResult? Function()?  drop,}) {final _that = this;
+switch (_that) {
+case FfiRebaseAction_Pick() when pick != null:
+return pick();case FfiRebaseAction_Reword() when reword != null:
+return reword(_that.subject);case FfiRebaseAction_Squash() when squash != null:
+return squash();case FfiRebaseAction_Fixup() when fixup != null:
+return fixup();case FfiRebaseAction_Drop() when drop != null:
+return drop();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiRebaseAction_Pick extends FfiRebaseAction {
+  const FfiRebaseAction_Pick(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRebaseAction_Pick);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiRebaseAction.pick()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiRebaseAction_Reword extends FfiRebaseAction {
+  const FfiRebaseAction_Reword({required this.subject}): super._();
+  
+
+ final  String subject;
+
+/// Create a copy of FfiRebaseAction
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiRebaseAction_RewordCopyWith<FfiRebaseAction_Reword> get copyWith => _$FfiRebaseAction_RewordCopyWithImpl<FfiRebaseAction_Reword>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRebaseAction_Reword&&(identical(other.subject, subject) || other.subject == subject));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,subject);
+}
+
+@override
+String toString() {
+    return 'FfiRebaseAction.reword(subject: $subject)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiRebaseAction_RewordCopyWith<$Res> implements $FfiRebaseActionCopyWith<$Res> {
+  factory $FfiRebaseAction_RewordCopyWith(FfiRebaseAction_Reword value, $Res Function(FfiRebaseAction_Reword) _then) = _$FfiRebaseAction_RewordCopyWithImpl;
+@useResult
+$Res call({
+ String subject
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiRebaseAction_RewordCopyWithImpl<$Res>
+    implements $FfiRebaseAction_RewordCopyWith<$Res> {
+  _$FfiRebaseAction_RewordCopyWithImpl(this._self, this._then);
+
+  final FfiRebaseAction_Reword _self;
+  final $Res Function(FfiRebaseAction_Reword) _then;
+
+/// Create a copy of FfiRebaseAction
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? subject = null,}) {
+  return _then(FfiRebaseAction_Reword(
+subject: null == subject ? _self.subject : subject // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiRebaseAction_Squash extends FfiRebaseAction {
+  const FfiRebaseAction_Squash(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRebaseAction_Squash);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiRebaseAction.squash()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiRebaseAction_Fixup extends FfiRebaseAction {
+  const FfiRebaseAction_Fixup(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRebaseAction_Fixup);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiRebaseAction.fixup()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiRebaseAction_Drop extends FfiRebaseAction {
+  const FfiRebaseAction_Drop(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRebaseAction_Drop);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiRebaseAction.drop()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+mixin _$FfiRegion {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRegion);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiRegion()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiRegionCopyWith<$Res>  {
+$FfiRegionCopyWith(FfiRegion _, $Res Function(FfiRegion) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiRegion].
+extension FfiRegionPatterns on FfiRegion {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiRegion_Common value)?  common,TResult Function( FfiRegion_Conflict value)?  conflict,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiRegion_Common() when common != null:
+return common(_that);case FfiRegion_Conflict() when conflict != null:
+return conflict(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiRegion_Common value)  common,required TResult Function( FfiRegion_Conflict value)  conflict,}){
+final _that = this;
+switch (_that) {
+case FfiRegion_Common():
+return common(_that);case FfiRegion_Conflict():
+return conflict(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiRegion_Common value)?  common,TResult? Function( FfiRegion_Conflict value)?  conflict,}){
+final _that = this;
+switch (_that) {
+case FfiRegion_Common() when common != null:
+return common(_that);case FfiRegion_Conflict() when conflict != null:
+return conflict(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String text)?  common,TResult Function( String oursLabel,  String theirsLabel,  String ours,  String? base,  String theirs)?  conflict,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiRegion_Common() when common != null:
+return common(_that.text);case FfiRegion_Conflict() when conflict != null:
+return conflict(_that.oursLabel,_that.theirsLabel,_that.ours,_that.base,_that.theirs);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String text)  common,required TResult Function( String oursLabel,  String theirsLabel,  String ours,  String? base,  String theirs)  conflict,}) {final _that = this;
+switch (_that) {
+case FfiRegion_Common():
+return common(_that.text);case FfiRegion_Conflict():
+return conflict(_that.oursLabel,_that.theirsLabel,_that.ours,_that.base,_that.theirs);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String text)?  common,TResult? Function( String oursLabel,  String theirsLabel,  String ours,  String? base,  String theirs)?  conflict,}) {final _that = this;
+switch (_that) {
+case FfiRegion_Common() when common != null:
+return common(_that.text);case FfiRegion_Conflict() when conflict != null:
+return conflict(_that.oursLabel,_that.theirsLabel,_that.ours,_that.base,_that.theirs);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiRegion_Common extends FfiRegion {
+  const FfiRegion_Common({required this.text}): super._();
+  
+
+ final  String text;
+
+/// Create a copy of FfiRegion
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiRegion_CommonCopyWith<FfiRegion_Common> get copyWith => _$FfiRegion_CommonCopyWithImpl<FfiRegion_Common>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRegion_Common&&(identical(other.text, text) || other.text == text));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,text);
+}
+
+@override
+String toString() {
+    return 'FfiRegion.common(text: $text)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiRegion_CommonCopyWith<$Res> implements $FfiRegionCopyWith<$Res> {
+  factory $FfiRegion_CommonCopyWith(FfiRegion_Common value, $Res Function(FfiRegion_Common) _then) = _$FfiRegion_CommonCopyWithImpl;
+@useResult
+$Res call({
+ String text
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiRegion_CommonCopyWithImpl<$Res>
+    implements $FfiRegion_CommonCopyWith<$Res> {
+  _$FfiRegion_CommonCopyWithImpl(this._self, this._then);
+
+  final FfiRegion_Common _self;
+  final $Res Function(FfiRegion_Common) _then;
+
+/// Create a copy of FfiRegion
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? text = null,}) {
+  return _then(FfiRegion_Common(
+text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiRegion_Conflict extends FfiRegion {
+  const FfiRegion_Conflict({required this.oursLabel, required this.theirsLabel, required this.ours, this.base, required this.theirs}): super._();
+  
+
+ final  String oursLabel;
+ final  String theirsLabel;
+ final  String ours;
+ final  String? base;
+ final  String theirs;
+
+/// Create a copy of FfiRegion
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiRegion_ConflictCopyWith<FfiRegion_Conflict> get copyWith => _$FfiRegion_ConflictCopyWithImpl<FfiRegion_Conflict>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiRegion_Conflict&&(identical(other.oursLabel, oursLabel) || other.oursLabel == oursLabel)&&(identical(other.theirsLabel, theirsLabel) || other.theirsLabel == theirsLabel)&&(identical(other.ours, ours) || other.ours == ours)&&(identical(other.base, base) || other.base == base)&&(identical(other.theirs, theirs) || other.theirs == theirs));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,oursLabel,theirsLabel,ours,base,theirs);
+}
+
+@override
+String toString() {
+    return 'FfiRegion.conflict(oursLabel: $oursLabel, theirsLabel: $theirsLabel, ours: $ours, base: $base, theirs: $theirs)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiRegion_ConflictCopyWith<$Res> implements $FfiRegionCopyWith<$Res> {
+  factory $FfiRegion_ConflictCopyWith(FfiRegion_Conflict value, $Res Function(FfiRegion_Conflict) _then) = _$FfiRegion_ConflictCopyWithImpl;
+@useResult
+$Res call({
+ String oursLabel, String theirsLabel, String ours, String? base, String theirs
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiRegion_ConflictCopyWithImpl<$Res>
+    implements $FfiRegion_ConflictCopyWith<$Res> {
+  _$FfiRegion_ConflictCopyWithImpl(this._self, this._then);
+
+  final FfiRegion_Conflict _self;
+  final $Res Function(FfiRegion_Conflict) _then;
+
+/// Create a copy of FfiRegion
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? oursLabel = null,Object? theirsLabel = null,Object? ours = null,Object? base = freezed,Object? theirs = null,}) {
+  return _then(FfiRegion_Conflict(
+oursLabel: null == oursLabel ? _self.oursLabel : oursLabel // ignore: cast_nullable_to_non_nullable
+as String,theirsLabel: null == theirsLabel ? _self.theirsLabel : theirsLabel // ignore: cast_nullable_to_non_nullable
+as String,ours: null == ours ? _self.ours : ours // ignore: cast_nullable_to_non_nullable
+as String,base: freezed == base ? _self.base : base // ignore: cast_nullable_to_non_nullable
+as String?,theirs: null == theirs ? _self.theirs : theirs // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$FfiSelection {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiSelection);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiSelection()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiSelectionCopyWith<$Res>  {
+$FfiSelectionCopyWith(FfiSelection _, $Res Function(FfiSelection) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiSelection].
+extension FfiSelectionPatterns on FfiSelection {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiSelection_None value)?  none,TResult Function( FfiSelection_WorkingTree value)?  workingTree,TResult Function( FfiSelection_Commit value)?  commit,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiSelection_None() when none != null:
+return none(_that);case FfiSelection_WorkingTree() when workingTree != null:
+return workingTree(_that);case FfiSelection_Commit() when commit != null:
+return commit(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiSelection_None value)  none,required TResult Function( FfiSelection_WorkingTree value)  workingTree,required TResult Function( FfiSelection_Commit value)  commit,}){
+final _that = this;
+switch (_that) {
+case FfiSelection_None():
+return none(_that);case FfiSelection_WorkingTree():
+return workingTree(_that);case FfiSelection_Commit():
+return commit(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiSelection_None value)?  none,TResult? Function( FfiSelection_WorkingTree value)?  workingTree,TResult? Function( FfiSelection_Commit value)?  commit,}){
+final _that = this;
+switch (_that) {
+case FfiSelection_None() when none != null:
+return none(_that);case FfiSelection_WorkingTree() when workingTree != null:
+return workingTree(_that);case FfiSelection_Commit() when commit != null:
+return commit(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  none,TResult Function()?  workingTree,TResult Function( String oid)?  commit,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiSelection_None() when none != null:
+return none();case FfiSelection_WorkingTree() when workingTree != null:
+return workingTree();case FfiSelection_Commit() when commit != null:
+return commit(_that.oid);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  none,required TResult Function()  workingTree,required TResult Function( String oid)  commit,}) {final _that = this;
+switch (_that) {
+case FfiSelection_None():
+return none();case FfiSelection_WorkingTree():
+return workingTree();case FfiSelection_Commit():
+return commit(_that.oid);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  none,TResult? Function()?  workingTree,TResult? Function( String oid)?  commit,}) {final _that = this;
+switch (_that) {
+case FfiSelection_None() when none != null:
+return none();case FfiSelection_WorkingTree() when workingTree != null:
+return workingTree();case FfiSelection_Commit() when commit != null:
+return commit(_that.oid);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiSelection_None extends FfiSelection {
+  const FfiSelection_None(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiSelection_None);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiSelection.none()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiSelection_WorkingTree extends FfiSelection {
+  const FfiSelection_WorkingTree(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiSelection_WorkingTree);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiSelection.workingTree()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiSelection_Commit extends FfiSelection {
+  const FfiSelection_Commit({required this.oid}): super._();
+  
+
+ final  String oid;
+
+/// Create a copy of FfiSelection
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiSelection_CommitCopyWith<FfiSelection_Commit> get copyWith => _$FfiSelection_CommitCopyWithImpl<FfiSelection_Commit>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiSelection_Commit&&(identical(other.oid, oid) || other.oid == oid));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,oid);
+}
+
+@override
+String toString() {
+    return 'FfiSelection.commit(oid: $oid)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiSelection_CommitCopyWith<$Res> implements $FfiSelectionCopyWith<$Res> {
+  factory $FfiSelection_CommitCopyWith(FfiSelection_Commit value, $Res Function(FfiSelection_Commit) _then) = _$FfiSelection_CommitCopyWithImpl;
+@useResult
+$Res call({
+ String oid
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiSelection_CommitCopyWithImpl<$Res>
+    implements $FfiSelection_CommitCopyWith<$Res> {
+  _$FfiSelection_CommitCopyWithImpl(this._self, this._then);
+
+  final FfiSelection_Commit _self;
+  final $Res Function(FfiSelection_Commit) _then;
+
+/// Create a copy of FfiSelection
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? oid = null,}) {
+  return _then(FfiSelection_Commit(
+oid: null == oid ? _self.oid : oid // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$FfiSideRow {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiSideRow);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiSideRow()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiSideRowCopyWith<$Res>  {
+$FfiSideRowCopyWith(FfiSideRow _, $Res Function(FfiSideRow) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiSideRow].
+extension FfiSideRowPatterns on FfiSideRow {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiSideRow_Header value)?  header,TResult Function( FfiSideRow_Pair value)?  pair,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiSideRow_Header() when header != null:
+return header(_that);case FfiSideRow_Pair() when pair != null:
+return pair(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiSideRow_Header value)  header,required TResult Function( FfiSideRow_Pair value)  pair,}){
+final _that = this;
+switch (_that) {
+case FfiSideRow_Header():
+return header(_that);case FfiSideRow_Pair():
+return pair(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiSideRow_Header value)?  header,TResult? Function( FfiSideRow_Pair value)?  pair,}){
+final _that = this;
+switch (_that) {
+case FfiSideRow_Header() when header != null:
+return header(_that);case FfiSideRow_Pair() when pair != null:
+return pair(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int hunk,  String text)?  header,TResult Function( FfiCell? left,  FfiCell? right)?  pair,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiSideRow_Header() when header != null:
+return header(_that.hunk,_that.text);case FfiSideRow_Pair() when pair != null:
+return pair(_that.left,_that.right);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int hunk,  String text)  header,required TResult Function( FfiCell? left,  FfiCell? right)  pair,}) {final _that = this;
+switch (_that) {
+case FfiSideRow_Header():
+return header(_that.hunk,_that.text);case FfiSideRow_Pair():
+return pair(_that.left,_that.right);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int hunk,  String text)?  header,TResult? Function( FfiCell? left,  FfiCell? right)?  pair,}) {final _that = this;
+switch (_that) {
+case FfiSideRow_Header() when header != null:
+return header(_that.hunk,_that.text);case FfiSideRow_Pair() when pair != null:
+return pair(_that.left,_that.right);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiSideRow_Header extends FfiSideRow {
+  const FfiSideRow_Header({required this.hunk, required this.text}): super._();
+  
+
+ final  int hunk;
+ final  String text;
+
+/// Create a copy of FfiSideRow
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiSideRow_HeaderCopyWith<FfiSideRow_Header> get copyWith => _$FfiSideRow_HeaderCopyWithImpl<FfiSideRow_Header>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiSideRow_Header&&(identical(other.hunk, hunk) || other.hunk == hunk)&&(identical(other.text, text) || other.text == text));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,hunk,text);
+}
+
+@override
+String toString() {
+    return 'FfiSideRow.header(hunk: $hunk, text: $text)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiSideRow_HeaderCopyWith<$Res> implements $FfiSideRowCopyWith<$Res> {
+  factory $FfiSideRow_HeaderCopyWith(FfiSideRow_Header value, $Res Function(FfiSideRow_Header) _then) = _$FfiSideRow_HeaderCopyWithImpl;
+@useResult
+$Res call({
+ int hunk, String text
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiSideRow_HeaderCopyWithImpl<$Res>
+    implements $FfiSideRow_HeaderCopyWith<$Res> {
+  _$FfiSideRow_HeaderCopyWithImpl(this._self, this._then);
+
+  final FfiSideRow_Header _self;
+  final $Res Function(FfiSideRow_Header) _then;
+
+/// Create a copy of FfiSideRow
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? hunk = null,Object? text = null,}) {
+  return _then(FfiSideRow_Header(
+hunk: null == hunk ? _self.hunk : hunk // ignore: cast_nullable_to_non_nullable
+as int,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiSideRow_Pair extends FfiSideRow {
+  const FfiSideRow_Pair({this.left, this.right}): super._();
+  
+
+ final  FfiCell? left;
+ final  FfiCell? right;
+
+/// Create a copy of FfiSideRow
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiSideRow_PairCopyWith<FfiSideRow_Pair> get copyWith => _$FfiSideRow_PairCopyWithImpl<FfiSideRow_Pair>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiSideRow_Pair&&(identical(other.left, left) || other.left == left)&&(identical(other.right, right) || other.right == right));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,left,right);
+}
+
+@override
+String toString() {
+    return 'FfiSideRow.pair(left: $left, right: $right)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiSideRow_PairCopyWith<$Res> implements $FfiSideRowCopyWith<$Res> {
+  factory $FfiSideRow_PairCopyWith(FfiSideRow_Pair value, $Res Function(FfiSideRow_Pair) _then) = _$FfiSideRow_PairCopyWithImpl;
+@useResult
+$Res call({
+ FfiCell? left, FfiCell? right
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiSideRow_PairCopyWithImpl<$Res>
+    implements $FfiSideRow_PairCopyWith<$Res> {
+  _$FfiSideRow_PairCopyWithImpl(this._self, this._then);
+
+  final FfiSideRow_Pair _self;
+  final $Res Function(FfiSideRow_Pair) _then;
+
+/// Create a copy of FfiSideRow
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? left = freezed,Object? right = freezed,}) {
+  return _then(FfiSideRow_Pair(
+left: freezed == left ? _self.left : left // ignore: cast_nullable_to_non_nullable
+as FfiCell?,right: freezed == right ? _self.right : right // ignore: cast_nullable_to_non_nullable
+as FfiCell?,
+  ));
+}
+
+
+}
+
+// dart format on

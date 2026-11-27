@@ -1,0 +1,288 @@
+//! What goes in and out of the controller: `Command`s a front end sends,
+//! `Event`s it reacts to, and the opaque completions of background work.
+
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use crate::forge::{ForgeKind, RepoEntry};
+use crate::git::branch::SwitchOutcome;
+use crate::git::commit::{AmendBase, CommitDetails};
+use crate::git::remote::{Credential, CredentialRequest};
+use crate::git::repo::Identity;
+use crate::git::stash::AutoStashOutcome;
+use crate::git::status::WorkingStatus;
+use crate::git::summary::RepoSummary;
+use crate::git::{self, GitError};
+use crate::transfer::TransferEvent;
+use crate::watcher::WatchEvent;
+
+use super::load::{LoadedDiff, RepoData};
+use super::state::{DiffRequest, View};
+
+/// A domain intent. Everything a confirmation form collected travels as an
+/// argument: the controller keeps no UI state.
+#[derive(Debug, Clone)]
+pub enum Command {
+    // Repository lifecycle
+    /// Open a repository (added to the active workspace once it loads).
+    OpenRepo(PathBuf),
+    /// Reload the open repository and the overview.
+    Refresh,
+    /// The window gained (true) or lost focus.
+    WindowFocused(bool),
+    /// Cheap check of the working tree (the UI polls when the watcher failed).
+    PollWorkingTree,
+    /// The filesystem watcher saw the open repository change (or failed).
+    RepoWatch(WatchEvent),
+
+    // Workspaces
+    SelectWorkspace(usize),
+    CreateWorkspace(String),
+    /// Rename the active workspace and set (or clear) its identity override.
+    UpdateWorkspace { name: String, identity: Option<Identity> },
+    DeleteWorkspace,
+    RemoveRepoFromWorkspace(PathBuf),
+    /// Add every repository found under this folder.
+    ScanFolder(PathBuf),
+    RefreshSummaries,
+    /// Show (true) or hide the workspace's side-by-side changes: while shown,
+    /// every repository's changes in progress (diffs included) are read along
+    /// with its summary (`State::changes`).
+    ShowWorkspaceChanges(bool),
+    FetchAll,
+    PullAll,
+
+    // Graph
+    LoadMore,
+    SelectCommit(String),
+    SelectWorkingTree,
+    /// Clear the commit selection (and its diff).
+    CloseDrawer,
+    /// Detached checkout of a commit.
+    CheckoutCommit(String),
+    SetBranchesHidden { refs: Vec<String>, hidden: bool },
+    ToggleSolo(String),
+    ClearRefFilter,
+
+    // Branches & tags
+    SwitchBranch(String),
+    CheckoutRemote(String),
+    /// Confirmed after `Prompt::AutoStash`: stash, check out, restore.
+    AutoStash(AutoStashTarget),
+    CreateBranch { name: String, target: Option<String> },
+    DeleteBranch(String),
+    /// Tag `rev` (HEAD when `None`).
+    CreateTag { name: String, rev: Option<String> },
+    DeleteTag(String),
+
+    // History rewriting
+    CherryPick(String),
+    RevertCommit(String),
+    ResetTo { oid: String, mode: git::pick::ResetMode },
+    /// Plan rebasing the current branch onto this commit (→ `Prompt::RebaseEditor`).
+    PlanRebase(String),
+    RebaseSetAction(usize, git::rebase::RebaseAction),
+    RebaseMove(usize, i32),
+    RunRebase,
+    CancelRebase,
+
+    // Stashes
+    /// Stash the ticked paths (all of them → a plain full stash).
+    SaveStash { message: String, picked: BTreeSet<String> },
+    ApplyStash { index: usize, oid: String, pop: bool },
+    DropStash { index: usize, oid: String },
+
+    // Merging & conflicts
+    MergeInto(String),
+    AbortMerge,
+    ShowConflict(String),
+    ResolveBlock { path: String, n: usize, pick: git::merge::Pick },
+    ResolveFile { path: String, pick: git::merge::Pick },
+    MarkResolved(String),
+
+    // Remote transports
+    Fetch,
+    Pull,
+    Push,
+    ForcePush,
+    /// Pull, then push if the branch has local commits.
+    Sync,
+    /// Answer the paused transport's `Prompt::Credentials` (`None` cancels).
+    AnswerCredentials(Option<(Credential, bool)>),
+    CloneRepo(String),
+
+    // Working tree
+    StageFile(String),
+    UnstageFile(String),
+    DiscardFile(String),
+    StageAll,
+    UnstageAll,
+    /// Stage / discard / unstage one hunk of the file on screen.
+    ApplyHunk { index: usize, header: String, op: git::diff::HunkOp },
+
+    // Diff view & editor
+    ShowDiff(DiffRequest),
+    CloseDiff,
+    StartEdit,
+    /// Whether the UI's buffer differs from the file on disk.
+    EditDirty(bool),
+    SaveEdit(String),
+    CancelEdit,
+
+    // Commit composer
+    Commit(String),
+    SetAmend(bool),
+
+    // Settings & integrations
+    SaveIdentity(Identity),
+    /// Verify a token and add (or refresh) the account it belongs to. `url`
+    /// is the server, for Gitea; GitHub ignores it.
+    ConnectForge { kind: ForgeKind, url: Option<String>, token: String },
+    /// List (empty query) or search the repositories of the account with this id.
+    ForgeSearch { account: String, query: String },
+    /// Forget the account with this id and its token.
+    DisconnectForge(String),
+}
+
+/// What an auto-stash checkout targets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AutoStashTarget {
+    Branch(String),
+    Commit(String),
+}
+
+/// How a notification reads; picks its accent and whether it times out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoticeKind {
+    Success,
+    Info,
+    Error,
+}
+
+/// A question only the user can answer; the UI answers with a `Command`.
+#[derive(Debug, Clone)]
+pub enum Prompt {
+    /// Local changes block a checkout → `Command::AutoStash(target)`.
+    AutoStash(AutoStashTarget),
+    /// The push was rejected as non-fast-forward → `Command::ForcePush`.
+    ForcePush { branch: Option<String> },
+    /// A transport is paused for credentials → `Command::AnswerCredentials`.
+    Credentials(CredentialRequest),
+    /// `State::rebase` holds a plan to edit → `RunRebase` / `CancelRebase`.
+    RebaseEditor,
+}
+
+/// Which prompt an `Event::PromptClosed` dismisses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PromptKind {
+    RebaseEditor,
+    /// The transport that asked for credentials ended (or asked again): an
+    /// unanswered credentials question is moot.
+    Credentials,
+}
+
+/// An edit to the UI-owned commit message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ComposerEdit {
+    /// Fill it with this text, only if it's empty.
+    Prefill(String),
+    /// Empty it, only if it still reads this text (unedited prefill).
+    ClearIf(String),
+    Clear,
+}
+
+/// Something a front end shows or does in response to an update.
+#[derive(Debug, Clone)]
+pub enum Event {
+    Notify(NoticeKind, String),
+    /// Bring this screen up.
+    Navigate(View),
+    /// A different repository was opened: reset scroll positions.
+    RepoSwitched,
+    /// The open repository was closed.
+    RepoClosed,
+    /// `SelectWorkspace` ran; `changed` is false when it was already active.
+    WorkspaceSelected { changed: bool },
+    /// Git config names this identity (prefills the settings form).
+    IdentityDetected(Identity),
+    Composer(ComposerEdit),
+    Prompt(Prompt),
+    PromptClosed(PromptKind),
+    /// A hosting account was added (or its token refreshed); carries its id.
+    ForgeConnected(String),
+}
+
+/// A message for `Core::update`: a command, or background work finishing.
+#[derive(Debug, Clone)]
+pub enum CoreMsg {
+    Command(Command),
+    Finished(Completion),
+}
+
+impl From<Command> for CoreMsg {
+    fn from(command: Command) -> Self {
+        CoreMsg::Command(command)
+    }
+}
+
+/// Background work that finished. Opaque to front ends: they only route it
+/// back into `update`.
+#[derive(Debug, Clone)]
+pub struct Completion(pub(crate) Finished);
+
+#[derive(Debug, Clone)]
+pub(crate) enum Finished {
+    /// A blocking git closure panicked (the message), so its own result never came.
+    WorkerPanicked(String),
+    RepoLoaded(u64, Result<Box<RepoData>, GitError>),
+    /// A "load more": the graph alone, rebuilt `limit` commits deep (repo
+    /// generation, limit).
+    GraphPage(u64, usize, Result<crate::git::graph::CommitGraph, GitError>),
+    /// A working-tree status read (repo generation, read sequence, whether
+    /// it was a poll — which clears `polling` — and the status).
+    WorkingTreePolled { generation: u64, seq: u64, poll: bool, result: Result<WorkingStatus, GitError> },
+    ScanDone(Vec<PathBuf>),
+    SummaryLoaded(PathBuf, Result<RepoSummary, GitError>),
+    ChangesLoaded(PathBuf, Result<git::changes::RepoChanges, GitError>),
+    BulkDone(PathBuf, Result<(), GitError>),
+    /// The details of the commit with this oid.
+    CommitDetailsLoaded(String, Result<CommitDetails, GitError>),
+    CheckoutCommitAttempted(Result<SwitchOutcome, GitError>, String),
+    SwitchAttempted(String, Result<SwitchOutcome, GitError>),
+    AutoStashDone(Result<AutoStashOutcome, GitError>),
+    /// A git op finished; the string is its success notice (`None` = silent),
+    /// then what to re-read.
+    GitOpDone(Option<String>, AfterOp, Result<(), GitError>),
+    RebasePlanned(Result<git::rebase::RebasePlan, GitError>),
+    RebaseDone(Result<git::rebase::RebaseOutcome, GitError>),
+    MergeDone(Result<git::merge::MergeOutcome, GitError>),
+    /// A conflicted file parsed for the resolver (diff generation, file).
+    ConflictLoaded(u64, Result<git::merge::ConflictFile, GitError>),
+    Transfer(TransferEvent),
+    /// A diff (diff generation, diff — `None`: the file has no changes).
+    DiffLoaded(u64, Result<Option<Box<LoadedDiff>>, GitError>),
+    /// A file read for the editor (edit generation, file).
+    EditLoaded(u64, Result<git::worktree::EditableFile, GitError>),
+    EditSaved(Result<(), GitError>),
+    /// A commit finished (whether it amended, the new oid).
+    CommitDone(bool, Result<String, GitError>),
+    AmendBaseLoaded(Result<AmendBase, GitError>),
+    ForgeTokenVerified { kind: ForgeKind, url: Option<String>, token: String, result: Result<String, String> },
+    ForgeReposLoaded { account: String, result: Result<Vec<RepoEntry>, String> },
+}
+
+/// What a finished git op re-reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AfterOp {
+    /// Everything (refs, graph, status…).
+    Reload,
+    /// The working-tree status alone (and the diff on screen): the op only
+    /// touched the index or working files — no ref, commit or merge state.
+    Status,
+}
+
+impl From<Finished> for CoreMsg {
+    fn from(done: Finished) -> Self {
+        CoreMsg::Finished(Completion(done))
+    }
+}

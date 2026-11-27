@@ -1,0 +1,5 @@
+/target
+/.claude
+/video
+.DS_Store
+CLAUDE.md

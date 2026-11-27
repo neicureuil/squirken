@@ -1,0 +1,355 @@
+//! What a foreign front end sends (`FfiCommand`, mirroring `controller::Command`)
+//! and receives (`FfiEvent`, mirroring `controller::Event`).
+
+use std::path::PathBuf;
+
+use squirken_core::controller::{AutoStashTarget, Command, ComposerEdit, Event, NoticeKind, Prompt, PromptKind};
+use squirken_core::git::diff::HunkOp;
+use squirken_core::git::merge::Pick;
+use squirken_core::git::pick::ResetMode;
+use squirken_core::git::remote::{Credential, CredentialRequest};
+
+use crate::model::{FfiDiffRequest, FfiForgeKind, FfiIdentity, FfiRebaseAction, FfiView};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiHunkOp {
+    Stage,
+    Unstage,
+    Discard,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiPick {
+    Ours,
+    Theirs,
+    Both,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiResetMode {
+    Soft,
+    Mixed,
+    Hard,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiAutoStashTarget {
+    Branch { name: String },
+    Commit { oid: String },
+}
+
+#[derive(Debug, Clone)]
+
+pub struct FfiCredentialAnswer {
+    /// Ignored for an SSH key passphrase.
+    pub username: String,
+    /// Password / token, or the SSH key passphrase.
+    pub secret: String,
+    /// Save it in the OS keychain once the operation succeeds.
+    pub remember: bool,
+}
+
+/// A domain intent: the whole `controller::Command` vocabulary.
+#[derive(Debug, Clone)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiCommand {
+    OpenRepo { path: String },
+    Refresh,
+    WindowFocused { focused: bool },
+    PollWorkingTree,
+
+    SelectWorkspace { index: u32 },
+    CreateWorkspace { name: String },
+    UpdateWorkspace { name: String, identity: Option<FfiIdentity> },
+    DeleteWorkspace,
+    RemoveRepoFromWorkspace { path: String },
+    ScanFolder { path: String },
+    RefreshSummaries,
+    /// Show / hide the workspace's side-by-side changes (`workspace_changes()`).
+    ShowWorkspaceChanges { shown: bool },
+    FetchAll,
+    PullAll,
+
+    LoadMore,
+    SelectCommit { oid: String },
+    SelectWorkingTree,
+    CloseDrawer,
+    CheckoutCommit { oid: String },
+    SetBranchesHidden { refs: Vec<String>, hidden: bool },
+    ToggleSolo { full_ref: String },
+    ClearRefFilter,
+
+    SwitchBranch { name: String },
+    CheckoutRemote { name: String },
+    AutoStash { target: FfiAutoStashTarget },
+    CreateBranch { name: String, target: Option<String> },
+    DeleteBranch { name: String },
+    CreateTag { name: String, rev: Option<String> },
+    DeleteTag { name: String },
+
+    CherryPick { oid: String },
+    RevertCommit { oid: String },
+    ResetTo { oid: String, mode: FfiResetMode },
+    PlanRebase { onto: String },
+    RebaseSetAction { index: u32, action: FfiRebaseAction },
+    RebaseMove { index: u32, delta: i32 },
+    RunRebase,
+    CancelRebase,
+
+    SaveStash { message: String, paths: Vec<String> },
+    ApplyStash { index: u32, oid: String, pop: bool },
+    DropStash { index: u32, oid: String },
+
+    MergeInto { rev: String },
+    AbortMerge,
+    ShowConflict { path: String },
+    ResolveBlock { path: String, block: u32, pick: FfiPick },
+    ResolveFile { path: String, pick: FfiPick },
+    MarkResolved { path: String },
+
+    Fetch,
+    Pull,
+    Push,
+    ForcePush,
+    Sync,
+    AnswerCredentials { answer: Option<FfiCredentialAnswer> },
+    CloneRepo { url: String },
+
+    StageFile { path: String },
+    UnstageFile { path: String },
+    DiscardFile { path: String },
+    StageAll,
+    UnstageAll,
+    ApplyHunk { index: u32, header: String, op: FfiHunkOp },
+
+    ShowDiff { request: FfiDiffRequest },
+    CloseDiff,
+    StartEdit,
+    EditDirty { dirty: bool },
+    SaveEdit { text: String },
+    CancelEdit,
+
+    Commit { message: String },
+    SetAmend { on: bool },
+
+    SaveIdentity { identity: FfiIdentity },
+    /// Add a hosting account (`url`: the Gitea server or the Azure DevOps
+    /// organization; unused for GitHub).
+    ConnectForge { kind: FfiForgeKind, url: Option<String>, token: String },
+    /// List (blank query) or search the repos of the account with this id.
+    ForgeSearch { account: String, query: String },
+    DisconnectForge { account: String },
+}
+
+impl FfiCommand {
+    /// The command to send. `credential` is the pending question's kind, which
+    /// decides how an answer is shaped.
+    pub(crate) fn into_command(self, credential: Option<&CredentialRequest>) -> Command {
+        use FfiCommand as F;
+        match self {
+            F::OpenRepo { path } => Command::OpenRepo(PathBuf::from(path)),
+            F::Refresh => Command::Refresh,
+            F::WindowFocused { focused } => Command::WindowFocused(focused),
+            F::PollWorkingTree => Command::PollWorkingTree,
+            F::SelectWorkspace { index } => Command::SelectWorkspace(index as usize),
+            F::CreateWorkspace { name } => Command::CreateWorkspace(name),
+            F::UpdateWorkspace { name, identity } => {
+                Command::UpdateWorkspace { name, identity: identity.map(Into::into) }
+            }
+            F::DeleteWorkspace => Command::DeleteWorkspace,
+            F::RemoveRepoFromWorkspace { path } => Command::RemoveRepoFromWorkspace(PathBuf::from(path)),
+            F::ScanFolder { path } => Command::ScanFolder(PathBuf::from(path)),
+            F::RefreshSummaries => Command::RefreshSummaries,
+            F::ShowWorkspaceChanges { shown } => Command::ShowWorkspaceChanges(shown),
+            F::FetchAll => Command::FetchAll,
+            F::PullAll => Command::PullAll,
+            F::LoadMore => Command::LoadMore,
+            F::SelectCommit { oid } => Command::SelectCommit(oid),
+            F::SelectWorkingTree => Command::SelectWorkingTree,
+            F::CloseDrawer => Command::CloseDrawer,
+            F::CheckoutCommit { oid } => Command::CheckoutCommit(oid),
+            F::SetBranchesHidden { refs, hidden } => Command::SetBranchesHidden { refs, hidden },
+            F::ToggleSolo { full_ref } => Command::ToggleSolo(full_ref),
+            F::ClearRefFilter => Command::ClearRefFilter,
+            F::SwitchBranch { name } => Command::SwitchBranch(name),
+            F::CheckoutRemote { name } => Command::CheckoutRemote(name),
+            F::AutoStash { target } => Command::AutoStash(match target {
+                FfiAutoStashTarget::Branch { name } => AutoStashTarget::Branch(name),
+                FfiAutoStashTarget::Commit { oid } => AutoStashTarget::Commit(oid),
+            }),
+            F::CreateBranch { name, target } => Command::CreateBranch { name, target },
+            F::DeleteBranch { name } => Command::DeleteBranch(name),
+            F::CreateTag { name, rev } => Command::CreateTag { name, rev },
+            F::DeleteTag { name } => Command::DeleteTag(name),
+            F::CherryPick { oid } => Command::CherryPick(oid),
+            F::RevertCommit { oid } => Command::RevertCommit(oid),
+            F::ResetTo { oid, mode } => Command::ResetTo {
+                oid,
+                mode: match mode {
+                    FfiResetMode::Soft => ResetMode::Soft,
+                    FfiResetMode::Mixed => ResetMode::Mixed,
+                    FfiResetMode::Hard => ResetMode::Hard,
+                },
+            },
+            F::PlanRebase { onto } => Command::PlanRebase(onto),
+            F::RebaseSetAction { index, action } => Command::RebaseSetAction(index as usize, action.into()),
+            F::RebaseMove { index, delta } => Command::RebaseMove(index as usize, delta),
+            F::RunRebase => Command::RunRebase,
+            F::CancelRebase => Command::CancelRebase,
+            F::SaveStash { message, paths } => Command::SaveStash { message, picked: paths.into_iter().collect() },
+            F::ApplyStash { index, oid, pop } => Command::ApplyStash { index: index as usize, oid, pop },
+            F::DropStash { index, oid } => Command::DropStash { index: index as usize, oid },
+            F::MergeInto { rev } => Command::MergeInto(rev),
+            F::AbortMerge => Command::AbortMerge,
+            F::ShowConflict { path } => Command::ShowConflict(path),
+            F::ResolveBlock { path, block, pick } => {
+                Command::ResolveBlock { path, n: block as usize, pick: pick.into() }
+            }
+            F::ResolveFile { path, pick } => Command::ResolveFile { path, pick: pick.into() },
+            F::MarkResolved { path } => Command::MarkResolved(path),
+            F::Fetch => Command::Fetch,
+            F::Pull => Command::Pull,
+            F::Push => Command::Push,
+            F::ForcePush => Command::ForcePush,
+            F::Sync => Command::Sync,
+            F::AnswerCredentials { answer } => Command::AnswerCredentials(answer.map(|a| {
+                let credential = match credential {
+                    Some(CredentialRequest::SshPassphrase { .. }) => Credential::Passphrase(a.secret),
+                    _ => Credential::UserPass { username: a.username.trim().to_string(), password: a.secret },
+                };
+                (credential, a.remember)
+            })),
+            F::CloneRepo { url } => Command::CloneRepo(url),
+            F::StageFile { path } => Command::StageFile(path),
+            F::UnstageFile { path } => Command::UnstageFile(path),
+            F::DiscardFile { path } => Command::DiscardFile(path),
+            F::StageAll => Command::StageAll,
+            F::UnstageAll => Command::UnstageAll,
+            F::ApplyHunk { index, header, op } => Command::ApplyHunk {
+                index: index as usize,
+                header,
+                op: match op {
+                    FfiHunkOp::Stage => HunkOp::Stage,
+                    FfiHunkOp::Unstage => HunkOp::Unstage,
+                    FfiHunkOp::Discard => HunkOp::Discard,
+                },
+            },
+            F::ShowDiff { request } => Command::ShowDiff(request.into()),
+            F::CloseDiff => Command::CloseDiff,
+            F::StartEdit => Command::StartEdit,
+            F::EditDirty { dirty } => Command::EditDirty(dirty),
+            F::SaveEdit { text } => Command::SaveEdit(text),
+            F::CancelEdit => Command::CancelEdit,
+            F::Commit { message } => Command::Commit(message),
+            F::SetAmend { on } => Command::SetAmend(on),
+            F::SaveIdentity { identity } => Command::SaveIdentity(identity.into()),
+            F::ConnectForge { kind, url, token } => Command::ConnectForge { kind: kind.into(), url, token },
+            F::ForgeSearch { account, query } => Command::ForgeSearch { account, query },
+            F::DisconnectForge { account } => Command::DisconnectForge(account),
+        }
+    }
+}
+
+impl From<FfiPick> for Pick {
+    fn from(p: FfiPick) -> Self {
+        match p {
+            FfiPick::Ours => Pick::Ours,
+            FfiPick::Theirs => Pick::Theirs,
+            FfiPick::Both => Pick::Both,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiNoticeKind {
+    Success,
+    Info,
+    Error,
+}
+
+/// Something the front end shows or does after an update.
+#[derive(Debug, Clone)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiEvent {
+    Notify { kind: FfiNoticeKind, text: String },
+    /// Bring this screen up.
+    Navigate { view: FfiView },
+    /// A different repository opened: reset scroll positions.
+    RepoSwitched,
+    RepoClosed,
+    /// `SelectWorkspace` ran (`changed`: it wasn't already active).
+    WorkspaceSelected { changed: bool },
+    /// Git config names this identity (prefill the settings form).
+    IdentityDetected { identity: FfiIdentity },
+    /// Fill the commit message with `text` if it's empty.
+    ComposerPrefill { text: String },
+    /// Empty the commit message if it still reads `text`.
+    ComposerClearIf { text: String },
+    ComposerClear,
+    /// Local changes block a checkout → `AutoStash { target }`.
+    AutoStashNeeded { target: FfiAutoStashTarget },
+    /// The push was rejected as non-fast-forward → `ForcePush`.
+    ForcePushNeeded { branch: Option<String> },
+    /// A transport is paused for credentials → `AnswerCredentials`.
+    CredentialsNeeded { target: String, ssh: bool, username: Option<String> },
+    /// The transport that asked for credentials ended (or asked again): close
+    /// the credentials sheet if it is still open — no answer is expected.
+    CredentialsClosed,
+    /// `snapshot().rebase` holds a plan to edit → `RunRebase` / `CancelRebase`.
+    RebaseEditorOpened,
+    RebaseEditorClosed,
+    /// A hosting account was added; carries its id.
+    ForgeConnected { account: String },
+}
+
+pub(crate) fn ffi_event(event: Event) -> FfiEvent {
+    match event {
+        Event::Notify(kind, text) => FfiEvent::Notify {
+            kind: match kind {
+                NoticeKind::Success => FfiNoticeKind::Success,
+                NoticeKind::Info => FfiNoticeKind::Info,
+                NoticeKind::Error => FfiNoticeKind::Error,
+            },
+            text,
+        },
+        Event::Navigate(view) => FfiEvent::Navigate { view: view.into() },
+        Event::RepoSwitched => FfiEvent::RepoSwitched,
+        Event::RepoClosed => FfiEvent::RepoClosed,
+        Event::WorkspaceSelected { changed } => FfiEvent::WorkspaceSelected { changed },
+        Event::IdentityDetected(identity) => FfiEvent::IdentityDetected { identity: (&identity).into() },
+        Event::Composer(ComposerEdit::Prefill(text)) => FfiEvent::ComposerPrefill { text },
+        Event::Composer(ComposerEdit::ClearIf(text)) => FfiEvent::ComposerClearIf { text },
+        Event::Composer(ComposerEdit::Clear) => FfiEvent::ComposerClear,
+        Event::Prompt(Prompt::AutoStash(target)) => FfiEvent::AutoStashNeeded {
+            target: match target {
+                AutoStashTarget::Branch(name) => FfiAutoStashTarget::Branch { name },
+                AutoStashTarget::Commit(oid) => FfiAutoStashTarget::Commit { oid },
+            },
+        },
+        Event::Prompt(Prompt::ForcePush { branch }) => FfiEvent::ForcePushNeeded { branch },
+        Event::Prompt(Prompt::Credentials(request)) => match request {
+            CredentialRequest::UserPass { url, username } => {
+                FfiEvent::CredentialsNeeded { target: url, ssh: false, username }
+            }
+            CredentialRequest::SshPassphrase { key } => FfiEvent::CredentialsNeeded {
+                target: key.display().to_string(),
+                ssh: true,
+                username: None,
+            },
+        },
+        Event::Prompt(Prompt::RebaseEditor) => FfiEvent::RebaseEditorOpened,
+        Event::PromptClosed(PromptKind::RebaseEditor) => FfiEvent::RebaseEditorClosed,
+        Event::PromptClosed(PromptKind::Credentials) => FfiEvent::CredentialsClosed,
+        Event::ForgeConnected(account) => FfiEvent::ForgeConnected { account },
+    }
+}
