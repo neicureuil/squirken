@@ -122,6 +122,7 @@ impl Settings {
         };
         let (mut settings, persist) = Self::read(&path);
         settings.migrate_forges();
+        settings.migrate_paths();
         settings.persist = persist;
         settings
     }
@@ -142,6 +143,24 @@ impl Settings {
                 (Self::default(), std::fs::write(backup, &bytes).is_ok())
             }
         }
+    }
+
+    /// Drop the `\\?\` prefix earlier versions stored on Windows (see
+    /// `git::canonical`), merging any path then listed twice.
+    fn migrate_paths(&mut self) {
+        let simplified = |p: &PathBuf| dunce::simplified(p).to_path_buf();
+        let dedup = |paths: &mut Vec<PathBuf>| {
+            let mut seen = std::collections::HashSet::new();
+            *paths = paths.iter().map(simplified).filter(|p| seen.insert(p.clone())).collect();
+        };
+        dedup(&mut self.recent_repos);
+        for ws in &mut self.workspaces {
+            dedup(&mut ws.repos);
+        }
+        self.ref_filters = std::mem::take(&mut self.ref_filters)
+            .into_iter()
+            .map(|(k, v)| (simplified(&k), v))
+            .collect();
     }
 
     /// Fold the pre-accounts `github_login` / `gitea_url` + `gitea_login`
@@ -243,6 +262,21 @@ fn utf8_keys<S: serde::Serializer, V: Serialize>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn migrate_paths_drops_the_verbatim_prefix() {
+        let mut s = Settings {
+            recent_repos: vec![PathBuf::from(r"\\?\C:\src\a"), PathBuf::from(r"C:\src\a")],
+            workspaces: vec![Workspace { repos: vec![PathBuf::from(r"\\?\C:\src\b")], ..Workspace::new("W") }],
+            ..Default::default()
+        };
+        s.ref_filters.insert(PathBuf::from(r"\\?\C:\src\b"), Default::default());
+        s.migrate_paths();
+        assert_eq!(s.recent_repos, vec![PathBuf::from(r"C:\src\a")]);
+        assert_eq!(s.workspaces[0].repos, vec![PathBuf::from(r"C:\src\b")]);
+        assert!(s.ref_filters.contains_key(&PathBuf::from(r"C:\src\b")));
+    }
 
     #[test]
     fn ensure_workspace_seeds_default_and_clamps_index() {

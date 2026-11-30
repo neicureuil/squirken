@@ -1019,7 +1019,7 @@ impl Core {
         self.end_opening_busy();
         self.state.repo_path = Some(path.clone());
         if switching || self.state.repo_key.is_none() {
-            self.state.repo_key = Some(std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone()));
+            self.state.repo_key = Some(git::canonical(&path));
             // A new repository gets a new watcher (the last one may have failed).
             self.state.watcher_ok = true;
         }
@@ -1464,7 +1464,7 @@ impl Core {
     /// directories, so a repo picked through a symlink would otherwise appear
     /// twice once opened. Returns the stored path when it was newly added.
     fn add_to_workspace(&mut self, path: PathBuf) -> Option<PathBuf> {
-        let path = std::fs::canonicalize(&path).unwrap_or(path);
+        let path = git::canonical(&path);
         let added = self.state.settings.active_mut().is_some_and(|ws| ws.add(path.clone()));
         if !added {
             return None;
@@ -1478,7 +1478,7 @@ impl Core {
         let Some(path) = self.open_path() else { return };
         let mut filter = self.state.ref_filter_for(&path);
         change(&mut filter);
-        let key = std::fs::canonicalize(&path).unwrap_or(path);
+        let key = git::canonical(&path);
         if filter.is_active() {
             self.state.settings.ref_filters.insert(key, filter);
         } else {

@@ -49,7 +49,7 @@ impl RepoSummary {
 /// Summarize the repository at (or above) `path`.
 pub fn summarize(path: &Path) -> Result<RepoSummary> {
     let repo = Repository::discover(path)?;
-    let workdir = repo.workdir().unwrap_or_else(|| repo.path()).to_path_buf();
+    let workdir = super::canonical(repo.workdir().unwrap_or_else(|| repo.path()));
     let name = workdir
         .file_name()
         .map(|s| s.to_string_lossy().into_owned())

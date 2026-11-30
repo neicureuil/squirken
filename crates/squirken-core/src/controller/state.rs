@@ -286,7 +286,7 @@ impl State {
     }
 
     pub(crate) fn ref_filter_for(&self, path: &Path) -> RefFilter {
-        let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let key = crate::git::canonical(path);
         self.settings.ref_filters.get(&key).cloned().unwrap_or_default()
     }
 

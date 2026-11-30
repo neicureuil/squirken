@@ -28,7 +28,7 @@ fn settings(workspaces: &[(&str, &[&Path])]) -> Settings {
 }
 
 fn canonical(p: &Path) -> PathBuf {
-    std::fs::canonicalize(p).unwrap()
+    crate::git::canonical(p)
 }
 
 /// Runs effects to quiescence, collecting every event.
@@ -134,6 +134,8 @@ fn opening_a_repo_loads_it_and_adds_it_to_the_workspace() {
     assert!(d.core.branches.iter().any(|b| b.name == "feature"));
     assert!(d.core.graph_rev > graph_rev);
     assert!(d.core.workspace().unwrap().contains(&canonical(t.path())));
+    // The open repo is spelled exactly as the workspace lists it: front ends match them as strings.
+    assert_eq!(d.core.workspace().unwrap().repos, vec![d.core.repo_path.clone().unwrap()]);
     assert_eq!(d.core.selection, Selection::None);
 }
 
