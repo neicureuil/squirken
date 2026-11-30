@@ -487,7 +487,7 @@ mod tests {
         let listener = Arc::new(Reentrant { core: Mutex::new(None), seen: Mutex::new(Vec::new()) });
         let mut settings = Settings::default();
         let mut ws = Workspace::new("W");
-        ws.add(std::fs::canonicalize(t.path()).unwrap());
+        ws.add(squirken_core::git::canonical(t.path()));
         settings.workspaces.push(ws);
         settings.ensure_workspace();
         let core = SquirkenCore::start(listener.clone(), || Core::with_settings(settings));

@@ -104,6 +104,14 @@ impl fmt::Display for ChangeKind {
     }
 }
 
+/// The one spelling of a repository path the app stores and compares: absolute,
+/// symlinks resolved, no trailing separator. On Windows that is `C:\dir`, never
+/// the `\\?\C:\dir` `std::fs::canonicalize` returns (libgit2 can't open it and it
+/// never matches the `C:/dir/` libgit2 reports). Falls back to `path` itself.
+pub fn canonical(path: &std::path::Path) -> std::path::PathBuf {
+    dunce::canonicalize(path).unwrap_or_else(|_| dunce::simplified(path).to_path_buf())
+}
+
 /// Abbreviate a full hex oid to the conventional 7-char short form.
 pub fn short_oid(oid: &git2::Oid) -> String {
     let s = oid.to_string();

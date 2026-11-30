@@ -55,10 +55,7 @@ pub fn open(path: &Path) -> Result<Repository> {
 
 /// Read a compact, owned summary of the repository for the UI.
 pub fn info(repo: &Repository) -> Result<RepoInfo> {
-    let path = repo
-        .workdir()
-        .unwrap_or_else(|| repo.path())
-        .to_path_buf();
+    let path = super::canonical(repo.workdir().unwrap_or_else(|| repo.path()));
     let name = path
         .file_name()
         .map(|s| s.to_string_lossy().into_owned())
@@ -157,12 +154,9 @@ mod tests {
         assert!(!info.detached);
         // Default branch name depends on libgit2 config; just assert one exists.
         assert!(info.head_branch.is_some());
-        // libgit2 reports the symlink-resolved workdir (macOS: /var -> /private/var)
-        // with a trailing slash, so compare canonical forms.
-        assert_eq!(
-            info.path.canonicalize().unwrap(),
-            t.path().canonicalize().unwrap()
-        );
+        // libgit2's `C:/dir/` or `/private/var/…/` comes back in the app's one spelling.
+        assert_eq!(info.path, crate::git::canonical(t.path()));
+        assert!(!info.path.to_string_lossy().starts_with(r"\\?\"));
     }
 
     #[test]

@@ -29,6 +29,7 @@ futures.workspace = true
 notify.workspace = true
 # Settings persistence.
 directories.workspace = true
+dunce.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
