@@ -535,6 +535,7 @@ class _GraphRowState extends State<GraphRow> {
                     branches: node.refs
                         .where((r) => r.kind == FfiRefKind.localBranch || r.kind == FfiRefKind.remoteBranch)
                         .toList(),
+                    tags: node.refs.where((r) => r.kind == FfiRefKind.tag).toList(),
                   ),
                 );
               },

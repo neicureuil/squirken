@@ -406,7 +406,7 @@ class _LinkButton extends StatelessWidget {
       );
 }
 
-/// A tag: click reveals its commit; the menu deletes it or acts on the commit.
+/// A tag: click reveals its commit; the menu pushes or deletes it, or acts on the commit.
 class _TagRow extends StatelessWidget {
   const _TagRow({super.key, required this.tag});
   final FfiTag tag;
@@ -417,6 +417,7 @@ class _TagRow extends StatelessWidget {
     return SidebarTile(
       onTap: () => model.reveal(tag.oid),
       onSecondaryTapDown: (d) => showContextMenu(context, d.globalPosition, [
+        MenuEntry(tr('Push tag'), () => model.send(FfiCommand.pushTag(name: tag.name))),
         MenuEntry(tr('Delete tag…'), () => model.openConfirm(DeleteTagConfirm(tag.name)),
             destructive: true),
         const MenuEntry.divider(),

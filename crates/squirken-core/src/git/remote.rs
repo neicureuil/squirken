@@ -491,6 +491,70 @@ pub fn push(
     }
 }
 
+/// Push the tag `tag` (its short name) to `remote` (default: the current
+/// branch's remote, else `origin`). Never forced: a tag the remote already
+/// holds at another commit is rejected.
+pub fn push_tag(
+    repo_path: &Path,
+    remote: Option<&str>,
+    tag: &str,
+    on_progress: ProgressSink,
+    prompt: &CredentialPrompt,
+) -> Result<String> {
+    let repo = Repository::open(repo_path)?;
+    let remote_name = resolve_remote_name(&repo, remote);
+    let mut remote_handle = repo.find_remote(&remote_name)?;
+    let refname = format!("refs/tags/{tag}");
+    repo.find_reference(&refname)
+        .map_err(|_| GitError::Message(format!("No tag named {tag}")))?;
+    let refspec = format!("{refname}:{refname}");
+
+    let auth = authenticator(prompt);
+    let config = credential_config(repo.config()?);
+    let rejection = RefCell::new(None::<String>);
+
+    let mut cb = RemoteCallbacks::new();
+    credentials(&mut cb, &auth, &config);
+    cb.push_transfer_progress(move |current, total, bytes| {
+        on_progress(RemoteProgress::Push { current, total, bytes });
+    });
+    sideband(&mut cb, on_progress);
+    cb.push_update_reference(|_refname, status| {
+        if let Some(status) = status {
+            *rejection.borrow_mut() = Some(status.to_string());
+        }
+        Ok(())
+    });
+    // A tag the remote holds elsewhere stays put (git refuses it too; libgit2
+    // would let a fast-forward through).
+    let exists = Cell::new(false);
+    cb.push_negotiation(|updates| {
+        if cancelled() {
+            return Err(git2::Error::from_str("cancelled"));
+        }
+        if updates.iter().any(|u| !u.src().is_zero() && u.src() != u.dst()) {
+            exists.set(true);
+            return Err(git2::Error::from_str("tag already exists on the remote"));
+        }
+        Ok(())
+    });
+
+    let mut po = PushOptions::new();
+    po.remote_callbacks(cb);
+    let pushed = remote_handle.push(&[refspec.as_str()], Some(&mut po));
+    drop(po);
+    match pushed {
+        Err(_) if exists.get() => {
+            return Err(GitError::Message(format!("Tag {tag} already exists on {remote_name} at another commit")));
+        }
+        other => other?,
+    }
+    match rejection.into_inner() {
+        None => Ok(remote_name),
+        Some(status) => Err(GitError::Message(format!("Push rejected: {status}"))),
+    }
+}
+
 /// Whether a server's ref-update status means only a force push would land.
 fn is_non_fast_forward(status: &str) -> bool {
     let status = status.to_ascii_lowercase();
@@ -659,6 +723,26 @@ mod tests {
         assert!(pull_head(&t).is_err());
         assert_eq!(t.repo.head().unwrap().target(), Some(c1), "the branch didn't move");
         assert_eq!(std::fs::read_to_string(t.path().join("a.txt")).unwrap(), "local\n");
+    }
+
+    #[test]
+    fn push_tag_sends_the_tag_and_refuses_to_move_it() {
+        let t = TestRepo::new();
+        let c1 = t.commit_file("a", "1", "c1");
+        let (bare, _dir, _) = with_bare_origin(&t);
+        let noop = |_p: RemoteProgress| {};
+        t.repo.tag_lightweight("v1", &t.repo.find_object(c1, None).unwrap(), false).unwrap();
+        assert_eq!(push_tag(t.path(), None, "v1", &noop, &no_prompt()).unwrap(), "origin");
+        assert_eq!(bare.refname_to_id("refs/tags/v1").unwrap(), c1);
+        // Pushing it again is a no-op.
+        push_tag(t.path(), None, "v1", &noop, &no_prompt()).unwrap();
+
+        let c2 = t.commit_file("b", "2", "c2");
+        t.repo.tag_lightweight("v1", &t.repo.find_object(c2, None).unwrap(), true).unwrap();
+        assert!(push_tag(t.path(), None, "v1", &noop, &no_prompt()).is_err());
+        assert_eq!(bare.refname_to_id("refs/tags/v1").unwrap(), c1, "the remote tag didn't move");
+
+        assert!(push_tag(t.path(), None, "nope", &noop, &no_prompt()).is_err());
     }
 
     #[test]
