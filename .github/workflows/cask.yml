@@ -1,10 +1,12 @@
 name: Homebrew cask
 
 # Points Casks/squirken.rb at a release once it is published (the release workflow leaves it a draft, whose files
-# can't be downloaded yet). Run it by hand to point the cask at an earlier release again.
+# can't be downloaded yet). `released` fires when a release is published as such or when a pre-release is turned into
+# a release — never for a pre-release, which isn't what `brew upgrade` should install. Run it by hand to point the
+# cask at an earlier release again.
 on:
   release:
-    types: [published]
+    types: [released]
   workflow_dispatch:
     inputs:
       tag:
@@ -21,8 +23,6 @@ concurrency: cask
 
 jobs:
   bump:
-    # A pre-release isn't what `brew upgrade` should install.
-    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
