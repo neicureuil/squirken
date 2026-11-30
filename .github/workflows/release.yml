@@ -1,5 +1,7 @@
 name: Release
 
+# Builds the macOS and Windows zips for a version, tags it and leaves a draft release (see cask.yml for Homebrew).
+
 on:
   workflow_dispatch:
     inputs:
