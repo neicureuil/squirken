@@ -30,6 +30,8 @@ pub enum TransferDone {
     Fetched(FetchOutcome),
     Pulled(PullOutcome),
     Pushed(PushOutcome),
+    /// A tag was pushed: (tag, remote).
+    PushedTag { tag: String, remote: String },
 }
 
 /// A tick from a streaming transport.
@@ -240,5 +242,13 @@ pub fn push_op(
     transfer(move |sink, prompt| {
         remote::push(&path, remote.as_deref(), branch.as_deref(), force, sink, prompt)
             .map(TransferDone::Pushed)
+    })
+}
+
+/// Push one tag to a remote, streaming progress.
+pub fn push_tag_op(path: PathBuf, remote: Option<String>, tag: String) -> impl Stream<Item = TransferEvent> {
+    transfer(move |sink, prompt| {
+        remote::push_tag(&path, remote.as_deref(), &tag, sink, prompt)
+            .map(|remote| TransferDone::PushedTag { tag, remote })
     })
 }

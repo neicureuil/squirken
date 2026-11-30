@@ -82,6 +82,7 @@ sealed class FfiCommand with _$FfiCommand {
       FfiCommand_CreateTag;
   const factory FfiCommand.deleteTag({required String name}) =
       FfiCommand_DeleteTag;
+  const factory FfiCommand.pushTag({required String name}) = FfiCommand_PushTag;
   const factory FfiCommand.cherryPick({required String oid}) =
       FfiCommand_CherryPick;
   const factory FfiCommand.revertCommit({required String oid}) =
@@ -168,7 +169,8 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.saveIdentity({required FfiIdentity identity}) =
       FfiCommand_SaveIdentity;
 
-  /// Add a hosting account (`url`: the server, Gitea only).
+  /// Add a hosting account (`url`: the Gitea server or the Azure DevOps
+  /// organization; unused for GitHub).
   const factory FfiCommand.connectForge({
     required FfiForgeKind kind,
     String? url,

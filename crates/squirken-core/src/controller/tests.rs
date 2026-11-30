@@ -329,6 +329,22 @@ fn sync_pushes_local_commits() {
 }
 
 #[test]
+fn push_tag_sends_the_tag_to_the_remote() {
+    let t = TestRepo::new();
+    let c1 = t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let (bare, _dir) = with_origin(&mut d, &t);
+
+    no_errors(&d.send(Command::CreateTag { name: "v1".into(), rev: None }));
+    let events = d.send(Command::PushTag("v1".into()));
+    no_errors(&events);
+    assert_eq!(bare.refname_to_id("refs/tags/v1").unwrap(), c1);
+    assert!(notices(&events, NoticeKind::Success).contains(&"Pushed tag v1 to origin".to_string()));
+    assert!(d.core.transfer.is_none());
+}
+
+#[test]
 fn a_rejected_push_prompts_for_force() {
     let t = TestRepo::new();
     t.commit_file("a", "1", "c1");

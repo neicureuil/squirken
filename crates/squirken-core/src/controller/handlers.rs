@@ -380,7 +380,7 @@ impl Core {
 
             // --- remote transports ----------------------------------------
             // One transport at a time: the status line shows a single progress.
-            Command::Fetch | Command::Pull | Command::Push | Command::ForcePush | Command::Sync
+            Command::Fetch | Command::Pull | Command::Push | Command::ForcePush | Command::Sync | Command::PushTag(_)
                 if self.state.transfer.is_some() => {}
             Command::Fetch => {
                 let Some(path) = self.open_path() else { return };
@@ -402,6 +402,11 @@ impl Core {
                 let Some(path) = self.open_path() else { return };
                 self.start_transfer("Force pushing");
                 self.transport(transfer::push_op(path, None, None, true));
+            }
+            Command::PushTag(tag) => {
+                let Some(path) = self.open_path() else { return };
+                self.start_transfer("Pushing tag");
+                self.transport(transfer::push_tag_op(path, None, tag));
             }
             Command::AnswerCredentials(answer) => {
                 if let Some(ask) = self.internal.credential.take() {
@@ -1189,6 +1194,10 @@ impl Core {
                             None => "Pushed".into(),
                         });
                         self.reload();
+                    }
+                    TransferDone::PushedTag { tag, remote } => {
+                        // Nothing local moved: no reload.
+                        self.notify_success(format!("Pushed tag {tag} to {remote}"));
                     }
                     // Rewritten history: only a force push lands, so ask first.
                     TransferDone::Pushed(PushOutcome::NeedsForce) => {

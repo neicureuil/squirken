@@ -74,6 +74,8 @@ pub enum Command {
     /// Tag `rev` (HEAD when `None`).
     CreateTag { name: String, rev: Option<String> },
     DeleteTag(String),
+    /// Push a tag (its short name) to the current branch's remote, else `origin`.
+    PushTag(String),
 
     // History rewriting
     CherryPick(String),

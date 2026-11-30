@@ -174,8 +174,14 @@ class _MenuSeparatorState extends State<MenuSeparator> {
 String _head(AppModel model) => model.snap.repo?.headBranch ?? 'HEAD';
 
 /// A commit row's menu. `branches`: the branches decorating the commit (each
-/// offered as a checkout and a merge).
-List<MenuEntry> commitMenuEntries(AppModel model, String oid, {List<FfiRefLabel> branches = const []}) => [
+/// offered as a checkout and a merge); `tags`: its tags (each offered as a push).
+List<MenuEntry> commitMenuEntries(AppModel model, String oid,
+        {List<FfiRefLabel> branches = const [], List<FfiRefLabel> tags = const []}) => [
+      if (tags.isNotEmpty) ...[
+        for (final t in tags)
+          MenuEntry(tr('Push tag %@', [t.name]), () => model.send(FfiCommand.pushTag(name: t.name))),
+        const MenuEntry.divider(),
+      ],
       if (branches.isNotEmpty) ...[
         for (final b in branches)
           b.kind == FfiRefKind.remoteBranch

@@ -94,6 +94,7 @@ pub enum FfiCommand {
     DeleteBranch { name: String },
     CreateTag { name: String, rev: Option<String> },
     DeleteTag { name: String },
+    PushTag { name: String },
 
     CherryPick { oid: String },
     RevertCommit { oid: String },
@@ -189,6 +190,7 @@ impl FfiCommand {
             F::DeleteBranch { name } => Command::DeleteBranch(name),
             F::CreateTag { name, rev } => Command::CreateTag { name, rev },
             F::DeleteTag { name } => Command::DeleteTag(name),
+            F::PushTag { name } => Command::PushTag(name),
             F::CherryPick { oid } => Command::CherryPick(oid),
             F::RevertCommit { oid } => Command::RevertCommit(oid),
             F::ResetTo { oid, mode } => Command::ResetTo {
