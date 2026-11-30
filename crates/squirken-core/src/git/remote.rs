@@ -9,7 +9,7 @@ use std::sync::Arc;
 use auth_git2::{GitAuthenticator, Prompter};
 use git2::build::RepoBuilder;
 use git2::{
-    AutotagOption, FetchOptions, PushOptions, RemoteCallbacks, Repository,
+    AutotagOption, FetchOptions, FetchPrune, PushOptions, RemoteCallbacks, Repository,
 };
 
 use super::{GitError, Result};
@@ -307,7 +307,8 @@ fn resolve_remote_name(repo: &Repository, explicit: Option<&str>) -> String {
     "origin".to_string()
 }
 
-/// Fetch from a remote, updating remote-tracking refs.
+/// Fetch from a remote, updating remote-tracking refs and dropping those whose
+/// branch is gone from the remote (`git fetch --prune`).
 pub fn fetch(
     repo_path: &Path,
     remote: Option<&str>,
@@ -323,6 +324,7 @@ pub fn fetch(
     let mut fo = FetchOptions::new();
     fo.remote_callbacks(callbacks(&auth, &config, on_progress));
     fo.download_tags(AutotagOption::All);
+    fo.prune(FetchPrune::On);
 
     // Empty refspec slice => use the remote's configured fetch refspecs.
     let refspecs: [&str; 0] = [];
@@ -599,6 +601,25 @@ mod tests {
 
         assert_eq!(push_head(&t, true).unwrap(), PushOutcome::Pushed);
         assert_eq!(tip(&bare, &branch), c3);
+    }
+
+    #[test]
+    fn fetch_prunes_branches_deleted_on_the_remote_but_keeps_local_tags() {
+        let t = TestRepo::new();
+        let c1 = t.commit_file("a", "1", "c1");
+        let (bare, _dir, _) = with_bare_origin(&t);
+        t.branch("gone");
+        let noop = |_p: RemoteProgress| {};
+        push(t.path(), None, Some("gone"), false, &noop, &no_prompt()).unwrap();
+        fetch(t.path(), None, &noop, &no_prompt()).unwrap();
+        assert!(t.repo.find_reference("refs/remotes/origin/gone").is_ok());
+
+        bare.find_reference("refs/heads/gone").unwrap().delete().unwrap();
+        t.repo.tag_lightweight("local-only", &t.repo.find_object(c1, None).unwrap(), false).unwrap();
+        fetch(t.path(), None, &noop, &no_prompt()).unwrap();
+
+        assert!(t.repo.find_reference("refs/remotes/origin/gone").is_err(), "stale ref pruned");
+        assert!(t.repo.find_reference("refs/tags/local-only").is_ok(), "local tags survive");
     }
 
     fn pull_head(t: &TestRepo) -> Result<PullOutcome> {
