@@ -2915,7 +2915,7 @@ dependencies = [
 
 [[package]]
 name = "squirken-core"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "auth-git2",
  "directories",
@@ -2937,7 +2937,7 @@ dependencies = [
 
 [[package]]
 name = "squirken-ffi"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "flutter_rust_bridge",
  "futures",
@@ -2948,7 +2948,7 @@ dependencies = [
 
 [[package]]
 name = "squirken_frb"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "flutter_rust_bridge",
  "git2",
