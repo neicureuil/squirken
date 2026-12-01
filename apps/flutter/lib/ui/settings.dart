@@ -1,5 +1,5 @@
 /// Settings (a modal): a two-pane panel — sections
-/// on the left (Identity, Appearance, Integrations), the selected one on the
+/// on the left (General, Identity, Appearance, Integrations), the selected one on the
 /// right as grouped rows.
 library;
 
@@ -18,6 +18,7 @@ class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
 
   static (IconData, String) _describe(SettingsTab tab) => switch (tab) {
+        SettingsTab.general => (Icons.tune, tr('How Squirken behaves.')),
         SettingsTab.identity => (Icons.person_outline, tr('The name and email your commits are signed with.')),
         SettingsTab.appearance => (Icons.palette_outlined, tr('How Squirken looks.')),
         SettingsTab.integrations => (Icons.hub_outlined, tr('Hosting accounts to browse and clone repositories.')),
@@ -69,6 +70,7 @@ class SettingsView extends StatelessWidget {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
                 child: switch (tab) {
+                  SettingsTab.general => const _GeneralTab(),
                   SettingsTab.identity => const _IdentityTab(),
                   SettingsTab.appearance => const _AppearanceTab(),
                   SettingsTab.integrations => const _IntegrationsTab(),
@@ -173,6 +175,27 @@ class _IdentityTab extends StatelessWidget {
         ]);
       },
     );
+  }
+}
+
+// MARK: - General
+
+class _GeneralTab extends StatelessWidget {
+  const _GeneralTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = AppScope.of(context).prefs;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle(tr('Workspace')),
+      SettingsCard(children: [
+        SettingsRow(
+          title: tr('Deep folder scan'),
+          subtitle: tr('Look for repositories at any depth when scanning a folder, not just 3 levels down. Slower on large folders.'),
+          trailing: Switch(value: prefs.deepScan, onChanged: (v) => prefs.deepScan = v),
+        ),
+      ]),
+    ]);
   }
 }
 

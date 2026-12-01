@@ -42,8 +42,9 @@ pub enum Command {
     UpdateWorkspace { name: String, identity: Option<Identity> },
     DeleteWorkspace,
     RemoveRepoFromWorkspace(PathBuf),
-    /// Add every repository found under this folder.
-    ScanFolder(PathBuf),
+    /// Add every repository found under `root`: up to `SCAN_DEPTH` levels
+    /// down, or at any depth when `deep`.
+    ScanFolder { root: PathBuf, deep: bool },
     RefreshSummaries,
     /// Show (true) or hide the workspace's side-by-side changes: while shown,
     /// every repository's changes in progress (diffs included) are read along

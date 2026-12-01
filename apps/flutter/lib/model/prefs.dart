@@ -20,6 +20,7 @@ class UiPrefs extends ChangeNotifier {
     _graphSeparators = s.getBool('graphSeparators') ?? false;
     _diffLayout = DiffLayout.values.asNameMap()[s.getString('diffLayout')] ?? DiffLayout.sideBySide;
     _fileTree = s.getBool('fileTree') ?? false;
+    _deepScan = s.getBool('deepScan') ?? false;
     if (s.getStringList('hiddenGraphColumns') case final hidden?) {
       _hiddenColumns = {for (final name in hidden) ?GraphColumn.values.asNameMap()[name]};
     }
@@ -97,6 +98,16 @@ class UiPrefs extends ChangeNotifier {
   set fileTree(bool v) {
     _fileTree = v;
     _store?.setBool('fileTree', v);
+    notifyListeners();
+  }
+
+  /// "Scan folder for repositories" looks at any depth instead of 3 levels
+  /// down.
+  bool get deepScan => _deepScan;
+  bool _deepScan = false;
+  set deepScan(bool v) {
+    _deepScan = v;
+    _store?.setBool('deepScan', v);
     notifyListeners();
   }
 

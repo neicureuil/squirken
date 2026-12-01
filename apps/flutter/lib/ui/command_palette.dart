@@ -88,7 +88,7 @@ List<PaletteEntry> paletteEntries(AppModel model) {
     PaletteEntry(tr('Toggle light / dark theme'), tr('Appearance'), () {
       model.prefs.theme = model.prefs.theme == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     }),
-    PaletteEntry(tr('Settings'), tr('App'), () => model.openSettings(SettingsTab.identity)),
+    PaletteEntry(tr('Settings'), tr('App'), () => model.openSettings(SettingsTab.general)),
   ]);
   return out;
 }

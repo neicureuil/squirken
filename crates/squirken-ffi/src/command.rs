@@ -71,7 +71,8 @@ pub enum FfiCommand {
     UpdateWorkspace { name: String, identity: Option<FfiIdentity> },
     DeleteWorkspace,
     RemoveRepoFromWorkspace { path: String },
-    ScanFolder { path: String },
+    /// `deep`: no depth limit (the "Deep folder scan" setting).
+    ScanFolder { path: String, deep: bool },
     RefreshSummaries,
     /// Show / hide the workspace's side-by-side changes (`workspace_changes()`).
     ShowWorkspaceChanges { shown: bool },
@@ -167,7 +168,7 @@ impl FfiCommand {
             }
             F::DeleteWorkspace => Command::DeleteWorkspace,
             F::RemoveRepoFromWorkspace { path } => Command::RemoveRepoFromWorkspace(PathBuf::from(path)),
-            F::ScanFolder { path } => Command::ScanFolder(PathBuf::from(path)),
+            F::ScanFolder { path, deep } => Command::ScanFolder { root: PathBuf::from(path), deep },
             F::RefreshSummaries => Command::RefreshSummaries,
             F::ShowWorkspaceChanges { shown } => Command::ShowWorkspaceChanges(shown),
             F::FetchAll => Command::FetchAll,

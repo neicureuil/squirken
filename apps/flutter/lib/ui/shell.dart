@@ -160,7 +160,7 @@ class _Shortcuts extends StatelessWidget {
         key(LogicalKeyboardKey.digit1): () => model.setView(FfiView.overview),
         key(LogicalKeyboardKey.digit2): () => model.setView(FfiView.history),
         key(LogicalKeyboardKey.digit3): () => model.setView(FfiView.changes),
-        key(LogicalKeyboardKey.comma): () => model.openSettings(SettingsTab.identity),
+        key(LogicalKeyboardKey.comma): () => model.openSettings(SettingsTab.general),
         key(LogicalKeyboardKey.keyF): model.openFind,
         key(LogicalKeyboardKey.keyF, shift: true): () => _remote(model, const FfiCommand.fetch()),
         key(LogicalKeyboardKey.arrowDown, shift: true): () => _remote(model, const FfiCommand.pull()),
