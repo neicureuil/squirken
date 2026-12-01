@@ -481,7 +481,7 @@ class _Footer extends StatelessWidget {
             selected: overview,
             trailing: attention > 0 ? CountBadge('$attention', color: warnText(context)) : null,
             onTap: () => model.setView(FfiView.overview)),
-        row(Icons.settings_outlined, tr('Settings'), onTap: () => model.openSettings(SettingsTab.identity)),
+        row(Icons.settings_outlined, tr('Settings'), onTap: () => model.openSettings(SettingsTab.general)),
       ]),
     );
   }

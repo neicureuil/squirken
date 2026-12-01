@@ -782,7 +782,7 @@ fn busy_lines_belong_to_their_own_op() {
 
     // A bulk fetch doesn't wipe a scan's line.
     let dir = tempfile::tempdir().unwrap();
-    let scan = d.core.update(Command::ScanFolder(dir.path().to_path_buf()));
+    let scan = d.core.update(Command::ScanFolder { root: dir.path().to_path_buf(), deep: false });
     let busy = d.core.busy.clone();
     assert!(busy.is_some());
     let fetch = d.core.update(Command::FetchAll);

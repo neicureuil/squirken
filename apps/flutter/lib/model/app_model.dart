@@ -74,7 +74,7 @@ class AppModel extends ChangeNotifier {
   /// click (or a conflict opening), cleared by Back / Esc / a new selection.
   bool diffFocus = false;
   bool inspectorShown = true;
-  SettingsTab settingsTab = SettingsTab.identity;
+  SettingsTab settingsTab = SettingsTab.general;
   Sheet? sheet;
   Confirm? confirm;
   final List<Toast> toasts = [];
@@ -448,7 +448,7 @@ class AppModel extends ChangeNotifier {
 
   Future<void> scanFolder() async {
     final path = await getDirectoryPath(confirmButtonText: tr('Choose'));
-    if (path != null) send(FfiCommand.scanFolder(path: path));
+    if (path != null) send(FfiCommand.scanFolder(path: path, deep: prefs.deepScan));
   }
 
   /// Select a commit and scroll the graph to it.

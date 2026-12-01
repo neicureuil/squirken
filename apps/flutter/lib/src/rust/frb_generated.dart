@@ -991,7 +991,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           path: dco_decode_String(raw[1]),
         );
       case 9:
-        return FfiCommand_ScanFolder(path: dco_decode_String(raw[1]));
+        return FfiCommand_ScanFolder(
+          path: dco_decode_String(raw[1]),
+          deep: dco_decode_bool(raw[2]),
+        );
       case 10:
         return FfiCommand_RefreshSummaries();
       case 11:
@@ -2648,7 +2651,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return FfiCommand_RemoveRepoFromWorkspace(path: var_path);
       case 9:
         var var_path = sse_decode_String(deserializer);
-        return FfiCommand_ScanFolder(path: var_path);
+        var var_deep = sse_decode_bool(deserializer);
+        return FfiCommand_ScanFolder(path: var_path, deep: var_deep);
       case 10:
         return FfiCommand_RefreshSummaries();
       case 11:
@@ -4715,9 +4719,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiCommand_RemoveRepoFromWorkspace(path: final path):
         sse_encode_i_32(8, serializer);
         sse_encode_String(path, serializer);
-      case FfiCommand_ScanFolder(path: final path):
+      case FfiCommand_ScanFolder(path: final path, deep: final deep):
         sse_encode_i_32(9, serializer);
         sse_encode_String(path, serializer);
+        sse_encode_bool(deep, serializer);
       case FfiCommand_RefreshSummaries():
         sse_encode_i_32(10, serializer);
       case FfiCommand_ShowWorkspaceChanges(shown: final shown):

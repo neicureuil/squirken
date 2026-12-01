@@ -825,8 +825,9 @@ const _: fn() = || {
         squirken_ffi::command::FfiCommand::RemoveRepoFromWorkspace { path } => {
             let _: String = path;
         }
-        squirken_ffi::command::FfiCommand::ScanFolder { path } => {
+        squirken_ffi::command::FfiCommand::ScanFolder { path, deep } => {
             let _: String = path;
+            let _: bool = deep;
         }
         squirken_ffi::command::FfiCommand::RefreshSummaries => {}
         squirken_ffi::command::FfiCommand::ShowWorkspaceChanges { shown } => {
@@ -1683,7 +1684,11 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
             }
             9 => {
                 let mut var_path = <String>::sse_decode(deserializer);
-                return squirken_ffi::command::FfiCommand::ScanFolder { path: var_path };
+                let mut var_deep = <bool>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::ScanFolder {
+                    path: var_path,
+                    deep: var_deep,
+                };
             }
             10 => {
                 return squirken_ffi::command::FfiCommand::RefreshSummaries;
@@ -3976,9 +3981,12 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
             squirken_ffi::command::FfiCommand::RemoveRepoFromWorkspace { path } => {
                 [8.into_dart(), path.into_into_dart().into_dart()].into_dart()
             }
-            squirken_ffi::command::FfiCommand::ScanFolder { path } => {
-                [9.into_dart(), path.into_into_dart().into_dart()].into_dart()
-            }
+            squirken_ffi::command::FfiCommand::ScanFolder { path, deep } => [
+                9.into_dart(),
+                path.into_into_dart().into_dart(),
+                deep.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             squirken_ffi::command::FfiCommand::RefreshSummaries => [10.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::ShowWorkspaceChanges { shown } => {
                 [11.into_dart(), shown.into_into_dart().into_dart()].into_dart()
@@ -5736,9 +5744,10 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
                 <i32>::sse_encode(8, serializer);
                 <String>::sse_encode(path, serializer);
             }
-            squirken_ffi::command::FfiCommand::ScanFolder { path } => {
+            squirken_ffi::command::FfiCommand::ScanFolder { path, deep } => {
                 <i32>::sse_encode(9, serializer);
                 <String>::sse_encode(path, serializer);
+                <bool>::sse_encode(deep, serializer);
             }
             squirken_ffi::command::FfiCommand::RefreshSummaries => {
                 <i32>::sse_encode(10, serializer);

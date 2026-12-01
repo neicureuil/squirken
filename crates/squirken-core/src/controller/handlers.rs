@@ -130,9 +130,10 @@ impl Core {
                     self.close_repo();
                 }
             }
-            Command::ScanFolder(root) => {
+            Command::ScanFolder { root, deep } => {
                 self.state.busy = Some(format!("Scanning {}…", root.display()));
-                self.blocking(move || Finished::ScanDone(git::summary::scan(&root, git::summary::SCAN_DEPTH)));
+                let depth = if deep { git::summary::DEEP_SCAN_DEPTH } else { git::summary::SCAN_DEPTH };
+                self.blocking(move || Finished::ScanDone(git::summary::scan(&root, depth)));
             }
             Command::RefreshSummaries => self.refresh_summaries(),
             Command::ShowWorkspaceChanges(shown) => {

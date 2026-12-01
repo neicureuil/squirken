@@ -62,6 +62,7 @@ enum DiffLayout {
 }
 
 enum SettingsTab {
+  general('General'),
   identity('Identity'),
   appearance('Appearance'),
   integrations('Integrations');

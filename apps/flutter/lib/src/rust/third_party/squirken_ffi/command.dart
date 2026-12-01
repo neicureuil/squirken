@@ -43,8 +43,12 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.deleteWorkspace() = FfiCommand_DeleteWorkspace;
   const factory FfiCommand.removeRepoFromWorkspace({required String path}) =
       FfiCommand_RemoveRepoFromWorkspace;
-  const factory FfiCommand.scanFolder({required String path}) =
-      FfiCommand_ScanFolder;
+
+  /// `deep`: no depth limit (the "Deep folder scan" setting).
+  const factory FfiCommand.scanFolder({
+    required String path,
+    required bool deep,
+  }) = FfiCommand_ScanFolder;
   const factory FfiCommand.refreshSummaries() = FfiCommand_RefreshSummaries;
 
   /// Show / hide the workspace's side-by-side changes (`workspace_changes()`).

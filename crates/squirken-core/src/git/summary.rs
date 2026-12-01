@@ -14,6 +14,10 @@ use super::Result;
 /// How deep `scan` descends below the chosen folder looking for repositories.
 pub const SCAN_DEPTH: usize = 3;
 
+/// The depth of a deep scan: no limit in practice, only a guard against
+/// pathological trees.
+pub const DEEP_SCAN_DEPTH: usize = 32;
+
 /// Directories never worth descending into while scanning.
 const SCAN_SKIP: [&str; 4] = ["node_modules", "target", "vendor", "build"];
 
@@ -138,7 +142,9 @@ fn operation_label(state: RepositoryState) -> Option<&'static str> {
 
 /// Find git working trees at or below `root`, up to `depth` levels down. A
 /// repository's own subfolders are not searched (submodules aside, nested repos
-/// are rare and would just clutter the list). Hidden and build dirs are skipped.
+/// are rare and would just clutter the list). Hidden and build dirs are skipped,
+/// and symlinked dirs are not followed (`DirEntry::file_type` doesn't follow
+/// links), so a link cycle can't loop.
 pub fn scan(root: &Path, depth: usize) -> Vec<PathBuf> {
     let mut found = Vec::new();
     scan_into(root, depth, &mut found);
@@ -223,5 +229,16 @@ mod tests {
 
         let found = scan(root.path(), SCAN_DEPTH);
         assert_eq!(found, vec![a, b]);
+    }
+
+    #[test]
+    fn deep_scan_finds_repos_past_the_default_depth() {
+        let root = tempfile::tempdir().unwrap();
+        let deep = root.path().join("a").join("b").join("c").join("d").join("repo");
+        std::fs::create_dir_all(&deep).unwrap();
+        Repository::init(&deep).unwrap();
+
+        assert!(scan(root.path(), SCAN_DEPTH).is_empty());
+        assert_eq!(scan(root.path(), DEEP_SCAN_DEPTH), vec![deep]);
     }
 }

@@ -14,9 +14,15 @@ const Map<String, String> frExtraChrome = {
   'Write a commit message': 'Écrire un message de commit',
   '%lld / %lld': '%lld / %lld',
   // Settings: what each section is for.
+  'General': 'Général',
+  'How Squirken behaves.': 'Le comportement de Squirken.',
   'The name and email your commits are signed with.': 'Le nom et l’e-mail qui signent vos commits.',
   'How Squirken looks.': 'L’apparence de Squirken.',
   'Hosting accounts to browse and clone repositories.': 'Les comptes d’hébergement pour parcourir et cloner des dépôts.',
+  // Settings › General
+  'Deep folder scan': 'Recherche approfondie',
+  'Look for repositories at any depth when scanning a folder, not just 3 levels down. Slower on large folders.':
+      'Chercher des dépôts à toute profondeur lors de la recherche dans un dossier, pas seulement sur 3 niveaux. Plus lent sur les gros dossiers.',
   // Settings › Appearance
   'Commit graph': 'Graphe des commits',
   'Files': 'Fichiers',
