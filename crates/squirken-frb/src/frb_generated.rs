@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -279547754;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1396108034;
 
 // Section: executor
 
@@ -171,6 +171,111 @@ fn wire__crate__api__CoreHandle_ephemeral_impl(
                 let output_ok = Ok::<_, ()>(crate::api::CoreHandle::ephemeral())?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__CoreHandle_file_lines_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CoreHandle_file_lines",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
+            >>::sse_decode(&mut deserializer);
+            let api_start = <u32>::sse_decode(&mut deserializer);
+            let api_count = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = Ok::<_, ()>(crate::api::CoreHandle::file_lines(
+                        &*api_that_guard,
+                        api_start,
+                        api_count,
+                    ))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__CoreHandle_files_list_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CoreHandle_files_list",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::CoreHandle::files_list(&*api_that_guard))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -395,6 +500,56 @@ fn wire__crate__api__CoreHandle_new_impl(
                 let output_ok = Ok::<_, ()>(crate::api::CoreHandle::new())?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__CoreHandle_open_file_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CoreHandle_open_file",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::CoreHandle::open_file(&*api_that_guard))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -972,6 +1127,12 @@ const _: fn() = || {
             let _: String = text;
         }
         squirken_ffi::command::FfiCommand::CancelEdit => {}
+        squirken_ffi::command::FfiCommand::BrowseFiles { source } => {
+            let _: Option<squirken_ffi::model::FfiTreeSource> = source;
+        }
+        squirken_ffi::command::FfiCommand::OpenFile { path } => {
+            let _: String = path;
+        }
         squirken_ffi::command::FfiCommand::Commit { message } => {
             let _: String = message;
         }
@@ -1103,11 +1264,35 @@ const _: fn() = || {
         }
     }
     {
+        let FfiFileBrowser = None::<squirken_ffi::model::FfiFileBrowser>.unwrap();
+        let _: squirken_ffi::model::FfiTreeSource = FfiFileBrowser.source;
+        let _: Option<String> = FfiFileBrowser.open_path;
+    }
+    {
         let FfiFileChange = None::<squirken_ffi::model::FfiFileChange>.unwrap();
         let _: String = FfiFileChange.path;
         let _: squirken_ffi::model::FfiChangeKind = FfiFileChange.change;
         let _: u32 = FfiFileChange.additions;
         let _: u32 = FfiFileChange.deletions;
+    }
+    match None::<squirken_ffi::model::FfiFileContent>.unwrap() {
+        squirken_ffi::model::FfiFileContent::Text { line_count } => {
+            let _: u32 = line_count;
+        }
+        squirken_ffi::model::FfiFileContent::Binary => {}
+        squirken_ffi::model::FfiFileContent::TooLarge { size } => {
+            let _: u64 = size;
+        }
+    }
+    {
+        let FfiFileLine = None::<squirken_ffi::model::FfiFileLine>.unwrap();
+        let _: String = FfiFileLine.text;
+        let _: Vec<squirken_ffi::model::FfiSpan> = FfiFileLine.spans;
+    }
+    {
+        let FfiFileView = None::<squirken_ffi::model::FfiFileView>.unwrap();
+        let _: String = FfiFileView.path;
+        let _: squirken_ffi::model::FfiFileContent = FfiFileView.content;
     }
     {
         let FfiForge = None::<squirken_ffi::model::FfiForge>.unwrap();
@@ -1280,6 +1465,7 @@ const _: fn() = || {
         let _: String = FfiRepoInfo.path;
         let _: Option<String> = FfiRepoInfo.head_branch;
         let _: bool = FfiRepoInfo.detached;
+        let _: Option<String> = FfiRepoInfo.head_oid;
     }
     {
         let FfiRepoSummary = None::<squirken_ffi::model::FfiRepoSummary>.unwrap();
@@ -1322,6 +1508,8 @@ const _: fn() = || {
         let _: u64 = FfiSnapshot.status_rev;
         let _: u64 = FfiSnapshot.details_rev;
         let _: u64 = FfiSnapshot.changes_rev;
+        let _: u64 = FfiSnapshot.files_rev;
+        let _: u64 = FfiSnapshot.file_rev;
         let _: Vec<squirken_ffi::model::FfiWorkspace> = FfiSnapshot.workspaces;
         let _: u32 = FfiSnapshot.active_workspace;
         let _: Vec<squirken_ffi::model::FfiOverviewRow> = FfiSnapshot.overview;
@@ -1341,6 +1529,7 @@ const _: fn() = || {
         let _: Option<squirken_ffi::model::FfiDiffRequest> = FfiSnapshot.diff_request;
         let _: Option<squirken_ffi::model::FfiConflictFile> = FfiSnapshot.conflict;
         let _: Option<squirken_ffi::model::FfiEditSession> = FfiSnapshot.edit;
+        let _: Option<squirken_ffi::model::FfiFileBrowser> = FfiSnapshot.files;
         let _: bool = FfiSnapshot.amend;
         let _: Option<squirken_ffi::model::FfiAmendBase> = FfiSnapshot.amend_base;
         let _: Option<squirken_ffi::model::FfiRebasePlan> = FfiSnapshot.rebase;
@@ -1387,6 +1576,12 @@ const _: fn() = || {
         let _: String = FfiTransfer.detail;
         let _: f32 = FfiTransfer.fraction;
         let _: bool = FfiTransfer.indeterminate;
+    }
+    match None::<squirken_ffi::model::FfiTreeSource>.unwrap() {
+        squirken_ffi::model::FfiTreeSource::WorkingTree => {}
+        squirken_ffi::model::FfiTreeSource::Commit { oid } => {
+            let _: String = oid;
+        }
     }
     {
         let FfiWorkspace = None::<squirken_ffi::model::FfiWorkspace>.unwrap();
@@ -1963,26 +2158,35 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                 return squirken_ffi::command::FfiCommand::CancelEdit;
             }
             66 => {
+                let mut var_source =
+                    <Option<squirken_ffi::model::FfiTreeSource>>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::BrowseFiles { source: var_source };
+            }
+            67 => {
+                let mut var_path = <String>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::OpenFile { path: var_path };
+            }
+            68 => {
                 let mut var_message = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::Commit {
                     message: var_message,
                 };
             }
-            67 => {
+            69 => {
                 let mut var_on_ = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SetAmend { on: var_on_ };
             }
-            68 => {
+            70 => {
                 let mut var_identity = <squirken_ffi::model::FfiIdentity>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SaveIdentity {
                     identity: var_identity,
                 };
             }
-            69 => {
+            71 => {
                 let mut var_on_ = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SetFetchPrune { on: var_on_ };
             }
-            70 => {
+            72 => {
                 let mut var_kind = <squirken_ffi::model::FfiForgeKind>::sse_decode(deserializer);
                 let mut var_url = <Option<String>>::sse_decode(deserializer);
                 let mut var_token = <String>::sse_decode(deserializer);
@@ -1992,7 +2196,7 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     token: var_token,
                 };
             }
-            71 => {
+            73 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 let mut var_query = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::ForgeSearch {
@@ -2000,7 +2204,7 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     query: var_query,
                 };
             }
-            72 => {
+            74 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::DisconnectForge {
                     account: var_account,
@@ -2246,6 +2450,18 @@ impl SseDecode for squirken_ffi::command::FfiEvent {
     }
 }
 
+impl SseDecode for squirken_ffi::model::FfiFileBrowser {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_source = <squirken_ffi::model::FfiTreeSource>::sse_decode(deserializer);
+        let mut var_openPath = <Option<String>>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiFileBrowser {
+            source: var_source,
+            open_path: var_openPath,
+        };
+    }
+}
+
 impl SseDecode for squirken_ffi::model::FfiFileChange {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2258,6 +2474,55 @@ impl SseDecode for squirken_ffi::model::FfiFileChange {
             change: var_change,
             additions: var_additions,
             deletions: var_deletions,
+        };
+    }
+}
+
+impl SseDecode for squirken_ffi::model::FfiFileContent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_lineCount = <u32>::sse_decode(deserializer);
+                return squirken_ffi::model::FfiFileContent::Text {
+                    line_count: var_lineCount,
+                };
+            }
+            1 => {
+                return squirken_ffi::model::FfiFileContent::Binary;
+            }
+            2 => {
+                let mut var_size = <u64>::sse_decode(deserializer);
+                return squirken_ffi::model::FfiFileContent::TooLarge { size: var_size };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for squirken_ffi::model::FfiFileLine {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_text = <String>::sse_decode(deserializer);
+        let mut var_spans = <Vec<squirken_ffi::model::FfiSpan>>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiFileLine {
+            text: var_text,
+            spans: var_spans,
+        };
+    }
+}
+
+impl SseDecode for squirken_ffi::model::FfiFileView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_content = <squirken_ffi::model::FfiFileContent>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiFileView {
+            path: var_path,
+            content: var_content,
         };
     }
 }
@@ -2733,11 +2998,13 @@ impl SseDecode for squirken_ffi::model::FfiRepoInfo {
         let mut var_path = <String>::sse_decode(deserializer);
         let mut var_headBranch = <Option<String>>::sse_decode(deserializer);
         let mut var_detached = <bool>::sse_decode(deserializer);
+        let mut var_headOid = <Option<String>>::sse_decode(deserializer);
         return squirken_ffi::model::FfiRepoInfo {
             name: var_name,
             path: var_path,
             head_branch: var_headBranch,
             detached: var_detached,
+            head_oid: var_headOid,
         };
     }
 }
@@ -2848,6 +3115,8 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
         let mut var_statusRev = <u64>::sse_decode(deserializer);
         let mut var_detailsRev = <u64>::sse_decode(deserializer);
         let mut var_changesRev = <u64>::sse_decode(deserializer);
+        let mut var_filesRev = <u64>::sse_decode(deserializer);
+        let mut var_fileRev = <u64>::sse_decode(deserializer);
         let mut var_workspaces = <Vec<squirken_ffi::model::FfiWorkspace>>::sse_decode(deserializer);
         let mut var_activeWorkspace = <u32>::sse_decode(deserializer);
         let mut var_overview = <Vec<squirken_ffi::model::FfiOverviewRow>>::sse_decode(deserializer);
@@ -2870,6 +3139,7 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
         let mut var_conflict =
             <Option<squirken_ffi::model::FfiConflictFile>>::sse_decode(deserializer);
         let mut var_edit = <Option<squirken_ffi::model::FfiEditSession>>::sse_decode(deserializer);
+        let mut var_files = <Option<squirken_ffi::model::FfiFileBrowser>>::sse_decode(deserializer);
         let mut var_amend = <bool>::sse_decode(deserializer);
         let mut var_amendBase =
             <Option<squirken_ffi::model::FfiAmendBase>>::sse_decode(deserializer);
@@ -2889,6 +3159,8 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
             status_rev: var_statusRev,
             details_rev: var_detailsRev,
             changes_rev: var_changesRev,
+            files_rev: var_filesRev,
+            file_rev: var_fileRev,
             workspaces: var_workspaces,
             active_workspace: var_activeWorkspace,
             overview: var_overview,
@@ -2908,6 +3180,7 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
             diff_request: var_diffRequest,
             conflict: var_conflict,
             edit: var_edit,
+            files: var_files,
             amend: var_amend,
             amend_base: var_amendBase,
             rebase: var_rebase,
@@ -3023,6 +3296,25 @@ impl SseDecode for squirken_ffi::model::FfiTransfer {
     }
 }
 
+impl SseDecode for squirken_ffi::model::FfiTreeSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return squirken_ffi::model::FfiTreeSource::WorkingTree;
+            }
+            1 => {
+                let mut var_oid = <String>::sse_decode(deserializer);
+                return squirken_ffi::model::FfiTreeSource::Commit { oid: var_oid };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for squirken_ffi::model::FfiView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3031,6 +3323,7 @@ impl SseDecode for squirken_ffi::model::FfiView {
             0 => squirken_ffi::model::FfiView::Overview,
             1 => squirken_ffi::model::FfiView::History,
             2 => squirken_ffi::model::FfiView::Changes,
+            3 => squirken_ffi::model::FfiView::Files,
             _ => unreachable!("Invalid variant for FfiView: {}", inner),
         };
     }
@@ -3123,6 +3416,18 @@ impl SseDecode for Vec<squirken_ffi::model::FfiFileChange> {
             ans_.push(<squirken_ffi::model::FfiFileChange>::sse_decode(
                 deserializer,
             ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<squirken_ffi::model::FfiFileLine> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<squirken_ffi::model::FfiFileLine>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -3506,6 +3811,30 @@ impl SseDecode for Option<squirken_ffi::model::FfiEditSession> {
     }
 }
 
+impl SseDecode for Option<squirken_ffi::model::FfiFileBrowser> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<squirken_ffi::model::FfiFileBrowser>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<squirken_ffi::model::FfiFileView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<squirken_ffi::model::FfiFileView>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<squirken_ffi::model::FfiIdentity> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3602,6 +3931,19 @@ impl SseDecode for Option<squirken_ffi::model::FfiTransfer> {
     }
 }
 
+impl SseDecode for Option<squirken_ffi::model::FfiTreeSource> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<squirken_ffi::model::FfiTreeSource>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<i64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3667,15 +4009,18 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__api__CoreHandle_diff_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__CoreHandle_graph_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__CoreHandle_graph_since_impl(port, ptr, rust_vec_len, data_len),
-        13 => {
+        4 => wire__crate__api__CoreHandle_file_lines_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__CoreHandle_files_list_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__CoreHandle_graph_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__CoreHandle_graph_since_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__CoreHandle_open_file_impl(port, ptr, rust_vec_len, data_len),
+        16 => {
             wire__crate__api__CoreHandle_workspace_changes_impl(port, ptr, rust_vec_len, data_len)
         }
-        14 => {
+        17 => {
             wire__squirken_ffi__model__ffi_identity_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        15 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3690,14 +4035,14 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         2 => wire__crate__api__CoreHandle_edit_text_impl(ptr, rust_vec_len, data_len),
         3 => wire__crate__api__CoreHandle_ephemeral_impl(ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__CoreHandle_graph_metrics_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__CoreHandle_lane_colors_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__CoreHandle_new_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__CoreHandle_send_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__CoreHandle_signals_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__CoreHandle_snapshot_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__CoreHandle_snapshot_parts_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__local_name_for_remote_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__CoreHandle_graph_metrics_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__CoreHandle_lane_colors_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__CoreHandle_new_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__CoreHandle_send_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__CoreHandle_signals_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__CoreHandle_snapshot_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__CoreHandle_snapshot_parts_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__local_name_for_remote_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4164,33 +4509,39 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
                 [64.into_dart(), text.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::CancelEdit => [65.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::BrowseFiles { source } => {
+                [66.into_dart(), source.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::OpenFile { path } => {
+                [67.into_dart(), path.into_into_dart().into_dart()].into_dart()
+            }
             squirken_ffi::command::FfiCommand::Commit { message } => {
-                [66.into_dart(), message.into_into_dart().into_dart()].into_dart()
+                [68.into_dart(), message.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::SetAmend { on } => {
-                [67.into_dart(), on.into_into_dart().into_dart()].into_dart()
-            }
-            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
-                [68.into_dart(), identity.into_into_dart().into_dart()].into_dart()
-            }
-            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
                 [69.into_dart(), on.into_into_dart().into_dart()].into_dart()
             }
+            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
+                [70.into_dart(), identity.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
+                [71.into_dart(), on.into_into_dart().into_dart()].into_dart()
+            }
             squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => [
-                70.into_dart(),
+                72.into_dart(),
                 kind.into_into_dart().into_dart(),
                 url.into_into_dart().into_dart(),
                 token.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => [
-                71.into_dart(),
+                73.into_dart(),
                 account.into_into_dart().into_dart(),
                 query.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                [72.into_dart(), account.into_into_dart().into_dart()].into_dart()
+                [74.into_dart(), account.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -4460,6 +4811,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::command::FfiEven
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiFileBrowser> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.source.into_into_dart().into_dart(),
+            self.0.open_path.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiFileBrowser>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiFileBrowser>>
+    for squirken_ffi::model::FfiFileBrowser
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiFileBrowser> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiFileChange> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4479,6 +4851,76 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiFileCh
     for squirken_ffi::model::FfiFileChange
 {
     fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiFileChange> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiFileContent> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            squirken_ffi::model::FfiFileContent::Text { line_count } => {
+                [0.into_dart(), line_count.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::model::FfiFileContent::Binary => [1.into_dart()].into_dart(),
+            squirken_ffi::model::FfiFileContent::TooLarge { size } => {
+                [2.into_dart(), size.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiFileContent>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiFileContent>>
+    for squirken_ffi::model::FfiFileContent
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiFileContent> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiFileLine> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.text.into_into_dart().into_dart(),
+            self.0.spans.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiFileLine>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiFileLine>>
+    for squirken_ffi::model::FfiFileLine
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiFileLine> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiFileView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.path.into_into_dart().into_dart(),
+            self.0.content.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiFileView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiFileView>>
+    for squirken_ffi::model::FfiFileView
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiFileView> {
         self.into()
     }
 }
@@ -5137,6 +5579,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiRepoIn
             self.0.path.into_into_dart().into_dart(),
             self.0.head_branch.into_into_dart().into_dart(),
             self.0.detached.into_into_dart().into_dart(),
+            self.0.head_oid.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5275,6 +5718,8 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiSnapsh
             self.0.status_rev.into_into_dart().into_dart(),
             self.0.details_rev.into_into_dart().into_dart(),
             self.0.changes_rev.into_into_dart().into_dart(),
+            self.0.files_rev.into_into_dart().into_dart(),
+            self.0.file_rev.into_into_dart().into_dart(),
             self.0.workspaces.into_into_dart().into_dart(),
             self.0.active_workspace.into_into_dart().into_dart(),
             self.0.overview.into_into_dart().into_dart(),
@@ -5294,6 +5739,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiSnapsh
             self.0.diff_request.into_into_dart().into_dart(),
             self.0.conflict.into_into_dart().into_dart(),
             self.0.edit.into_into_dart().into_dart(),
+            self.0.files.into_into_dart().into_dart(),
             self.0.amend.into_into_dart().into_dart(),
             self.0.amend_base.into_into_dart().into_dart(),
             self.0.rebase.into_into_dart().into_dart(),
@@ -5478,12 +5924,38 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiTransf
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiTreeSource> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            squirken_ffi::model::FfiTreeSource::WorkingTree => [0.into_dart()].into_dart(),
+            squirken_ffi::model::FfiTreeSource::Commit { oid } => {
+                [1.into_dart(), oid.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiTreeSource>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiTreeSource>>
+    for squirken_ffi::model::FfiTreeSource
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiTreeSource> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiView> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self.0 {
             squirken_ffi::model::FfiView::Overview => 0.into_dart(),
             squirken_ffi::model::FfiView::History => 1.into_dart(),
             squirken_ffi::model::FfiView::Changes => 2.into_dart(),
+            squirken_ffi::model::FfiView::Files => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -5984,35 +6456,43 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
             squirken_ffi::command::FfiCommand::CancelEdit => {
                 <i32>::sse_encode(65, serializer);
             }
-            squirken_ffi::command::FfiCommand::Commit { message } => {
+            squirken_ffi::command::FfiCommand::BrowseFiles { source } => {
                 <i32>::sse_encode(66, serializer);
+                <Option<squirken_ffi::model::FfiTreeSource>>::sse_encode(source, serializer);
+            }
+            squirken_ffi::command::FfiCommand::OpenFile { path } => {
+                <i32>::sse_encode(67, serializer);
+                <String>::sse_encode(path, serializer);
+            }
+            squirken_ffi::command::FfiCommand::Commit { message } => {
+                <i32>::sse_encode(68, serializer);
                 <String>::sse_encode(message, serializer);
             }
             squirken_ffi::command::FfiCommand::SetAmend { on } => {
-                <i32>::sse_encode(67, serializer);
-                <bool>::sse_encode(on, serializer);
-            }
-            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
-                <i32>::sse_encode(68, serializer);
-                <squirken_ffi::model::FfiIdentity>::sse_encode(identity, serializer);
-            }
-            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
                 <i32>::sse_encode(69, serializer);
                 <bool>::sse_encode(on, serializer);
             }
-            squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
+            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
                 <i32>::sse_encode(70, serializer);
+                <squirken_ffi::model::FfiIdentity>::sse_encode(identity, serializer);
+            }
+            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
+                <i32>::sse_encode(71, serializer);
+                <bool>::sse_encode(on, serializer);
+            }
+            squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
+                <i32>::sse_encode(72, serializer);
                 <squirken_ffi::model::FfiForgeKind>::sse_encode(kind, serializer);
                 <Option<String>>::sse_encode(url, serializer);
                 <String>::sse_encode(token, serializer);
             }
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => {
-                <i32>::sse_encode(71, serializer);
+                <i32>::sse_encode(73, serializer);
                 <String>::sse_encode(account, serializer);
                 <String>::sse_encode(query, serializer);
             }
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                <i32>::sse_encode(72, serializer);
+                <i32>::sse_encode(74, serializer);
                 <String>::sse_encode(account, serializer);
             }
             _ => {
@@ -6201,6 +6681,14 @@ impl SseEncode for squirken_ffi::command::FfiEvent {
     }
 }
 
+impl SseEncode for squirken_ffi::model::FfiFileBrowser {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <squirken_ffi::model::FfiTreeSource>::sse_encode(self.source, serializer);
+        <Option<String>>::sse_encode(self.open_path, serializer);
+    }
+}
+
 impl SseEncode for squirken_ffi::model::FfiFileChange {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6208,6 +6696,44 @@ impl SseEncode for squirken_ffi::model::FfiFileChange {
         <squirken_ffi::model::FfiChangeKind>::sse_encode(self.change, serializer);
         <u32>::sse_encode(self.additions, serializer);
         <u32>::sse_encode(self.deletions, serializer);
+    }
+}
+
+impl SseEncode for squirken_ffi::model::FfiFileContent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            squirken_ffi::model::FfiFileContent::Text { line_count } => {
+                <i32>::sse_encode(0, serializer);
+                <u32>::sse_encode(line_count, serializer);
+            }
+            squirken_ffi::model::FfiFileContent::Binary => {
+                <i32>::sse_encode(1, serializer);
+            }
+            squirken_ffi::model::FfiFileContent::TooLarge { size } => {
+                <i32>::sse_encode(2, serializer);
+                <u64>::sse_encode(size, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for squirken_ffi::model::FfiFileLine {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.text, serializer);
+        <Vec<squirken_ffi::model::FfiSpan>>::sse_encode(self.spans, serializer);
+    }
+}
+
+impl SseEncode for squirken_ffi::model::FfiFileView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <squirken_ffi::model::FfiFileContent>::sse_encode(self.content, serializer);
     }
 }
 
@@ -6585,6 +7111,7 @@ impl SseEncode for squirken_ffi::model::FfiRepoInfo {
         <String>::sse_encode(self.path, serializer);
         <Option<String>>::sse_encode(self.head_branch, serializer);
         <bool>::sse_encode(self.detached, serializer);
+        <Option<String>>::sse_encode(self.head_oid, serializer);
     }
 }
 
@@ -6675,6 +7202,8 @@ impl SseEncode for squirken_ffi::model::FfiSnapshot {
         <u64>::sse_encode(self.status_rev, serializer);
         <u64>::sse_encode(self.details_rev, serializer);
         <u64>::sse_encode(self.changes_rev, serializer);
+        <u64>::sse_encode(self.files_rev, serializer);
+        <u64>::sse_encode(self.file_rev, serializer);
         <Vec<squirken_ffi::model::FfiWorkspace>>::sse_encode(self.workspaces, serializer);
         <u32>::sse_encode(self.active_workspace, serializer);
         <Vec<squirken_ffi::model::FfiOverviewRow>>::sse_encode(self.overview, serializer);
@@ -6697,6 +7226,7 @@ impl SseEncode for squirken_ffi::model::FfiSnapshot {
         <Option<squirken_ffi::model::FfiDiffRequest>>::sse_encode(self.diff_request, serializer);
         <Option<squirken_ffi::model::FfiConflictFile>>::sse_encode(self.conflict, serializer);
         <Option<squirken_ffi::model::FfiEditSession>>::sse_encode(self.edit, serializer);
+        <Option<squirken_ffi::model::FfiFileBrowser>>::sse_encode(self.files, serializer);
         <bool>::sse_encode(self.amend, serializer);
         <Option<squirken_ffi::model::FfiAmendBase>>::sse_encode(self.amend_base, serializer);
         <Option<squirken_ffi::model::FfiRebasePlan>>::sse_encode(self.rebase, serializer);
@@ -6785,6 +7315,24 @@ impl SseEncode for squirken_ffi::model::FfiTransfer {
     }
 }
 
+impl SseEncode for squirken_ffi::model::FfiTreeSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            squirken_ffi::model::FfiTreeSource::WorkingTree => {
+                <i32>::sse_encode(0, serializer);
+            }
+            squirken_ffi::model::FfiTreeSource::Commit { oid } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(oid, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseEncode for squirken_ffi::model::FfiView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6793,6 +7341,7 @@ impl SseEncode for squirken_ffi::model::FfiView {
                 squirken_ffi::model::FfiView::Overview => 0,
                 squirken_ffi::model::FfiView::History => 1,
                 squirken_ffi::model::FfiView::Changes => 2,
+                squirken_ffi::model::FfiView::Files => 3,
                 _ => {
                     unimplemented!("");
                 }
@@ -6871,6 +7420,16 @@ impl SseEncode for Vec<squirken_ffi::model::FfiFileChange> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <squirken_ffi::model::FfiFileChange>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<squirken_ffi::model::FfiFileLine> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <squirken_ffi::model::FfiFileLine>::sse_encode(item, serializer);
         }
     }
 }
@@ -7175,6 +7734,26 @@ impl SseEncode for Option<squirken_ffi::model::FfiEditSession> {
     }
 }
 
+impl SseEncode for Option<squirken_ffi::model::FfiFileBrowser> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <squirken_ffi::model::FfiFileBrowser>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<squirken_ffi::model::FfiFileView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <squirken_ffi::model::FfiFileView>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<squirken_ffi::model::FfiIdentity> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7251,6 +7830,16 @@ impl SseEncode for Option<squirken_ffi::model::FfiTransfer> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <squirken_ffi::model::FfiTransfer>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<squirken_ffi::model::FfiTreeSource> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <squirken_ffi::model::FfiTreeSource>::sse_encode(value, serializer);
         }
     }
 }

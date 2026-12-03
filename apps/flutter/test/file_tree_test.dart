@@ -40,4 +40,10 @@ void main() {
     expect(merged.single.name, 'p/q/r');
     expect(names(flattenTree(merged, {'p/q/r'})), ['p/q/r/']);
   });
+
+  test('folders that start folded show their content once listed', () {
+    final tree = buildFileTree<String>(['a/x.txt', 'a/b/y.txt', 'c.txt'], (p) => p);
+    expect(names(flattenTree(tree, {}, startFolded: true)), ['a/', 'c.txt']);
+    expect(names(flattenTree(tree, {'a'}, startFolded: true)), ['a/', '  b/', '  x.txt', 'c.txt']);
+  });
 }

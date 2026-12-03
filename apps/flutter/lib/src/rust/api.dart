@@ -30,6 +30,12 @@ abstract class CoreHandle implements RustOpaqueInterface {
   static CoreHandle ephemeral() =>
       RustLib.instance.api.crateApiCoreHandleEphemeral();
 
+  /// A page of the open file's lines.
+  Future<List<FfiFileLine>> fileLines({required int start, required int count});
+
+  /// The file browser's file paths — pulled when `files_rev` moves.
+  Future<List<String>> filesList();
+
   /// The whole commit graph.
   Future<FfiGraph> graph();
 
@@ -48,6 +54,9 @@ abstract class CoreHandle implements RustOpaqueInterface {
   /// the active workspace's last repository. Subscribe to `signals()`
   /// right away: what happens until then is buffered.
   factory CoreHandle() => RustLib.instance.api.crateApiCoreHandleNew();
+
+  /// The file open in the file browser — pulled when `file_rev` moves.
+  Future<FfiFileView?> openFile();
 
   /// Send a command. Returns at once: its effects run in the background and
   /// report through the signal stream.

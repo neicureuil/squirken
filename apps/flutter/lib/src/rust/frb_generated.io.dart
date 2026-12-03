@@ -95,6 +95,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiEvent dco_decode_box_autoadd_ffi_event(dynamic raw);
 
   @protected
+  FfiFileBrowser dco_decode_box_autoadd_ffi_file_browser(dynamic raw);
+
+  @protected
+  FfiFileView dco_decode_box_autoadd_ffi_file_view(dynamic raw);
+
+  @protected
   FfiIdentity dco_decode_box_autoadd_ffi_identity(dynamic raw);
 
   @protected
@@ -120,6 +126,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTransfer dco_decode_box_autoadd_ffi_transfer(dynamic raw);
+
+  @protected
+  FfiTreeSource dco_decode_box_autoadd_ffi_tree_source(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
@@ -188,7 +197,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiEvent dco_decode_ffi_event(dynamic raw);
 
   @protected
+  FfiFileBrowser dco_decode_ffi_file_browser(dynamic raw);
+
+  @protected
   FfiFileChange dco_decode_ffi_file_change(dynamic raw);
+
+  @protected
+  FfiFileContent dco_decode_ffi_file_content(dynamic raw);
+
+  @protected
+  FfiFileLine dco_decode_ffi_file_line(dynamic raw);
+
+  @protected
+  FfiFileView dco_decode_ffi_file_view(dynamic raw);
 
   @protected
   FfiForge dco_decode_ffi_forge(dynamic raw);
@@ -311,6 +332,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiTransfer dco_decode_ffi_transfer(dynamic raw);
 
   @protected
+  FfiTreeSource dco_decode_ffi_tree_source(dynamic raw);
+
+  @protected
   FfiView dco_decode_ffi_view(dynamic raw);
 
   @protected
@@ -336,6 +360,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FfiFileChange> dco_decode_list_ffi_file_change(dynamic raw);
+
+  @protected
+  List<FfiFileLine> dco_decode_list_ffi_file_line(dynamic raw);
 
   @protected
   List<FfiForge> dco_decode_list_ffi_forge(dynamic raw);
@@ -430,6 +457,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiEditSession? dco_decode_opt_box_autoadd_ffi_edit_session(dynamic raw);
 
   @protected
+  FfiFileBrowser? dco_decode_opt_box_autoadd_ffi_file_browser(dynamic raw);
+
+  @protected
+  FfiFileView? dco_decode_opt_box_autoadd_ffi_file_view(dynamic raw);
+
+  @protected
   FfiIdentity? dco_decode_opt_box_autoadd_ffi_identity(dynamic raw);
 
   @protected
@@ -452,6 +485,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTransfer? dco_decode_opt_box_autoadd_ffi_transfer(dynamic raw);
+
+  @protected
+  FfiTreeSource? dco_decode_opt_box_autoadd_ffi_tree_source(dynamic raw);
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
@@ -557,6 +593,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiEvent sse_decode_box_autoadd_ffi_event(SseDeserializer deserializer);
 
   @protected
+  FfiFileBrowser sse_decode_box_autoadd_ffi_file_browser(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FfiFileView sse_decode_box_autoadd_ffi_file_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FfiIdentity sse_decode_box_autoadd_ffi_identity(SseDeserializer deserializer);
 
   @protected
@@ -594,6 +640,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTransfer sse_decode_box_autoadd_ffi_transfer(SseDeserializer deserializer);
+
+  @protected
+  FfiTreeSource sse_decode_box_autoadd_ffi_tree_source(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
@@ -666,7 +717,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiEvent sse_decode_ffi_event(SseDeserializer deserializer);
 
   @protected
+  FfiFileBrowser sse_decode_ffi_file_browser(SseDeserializer deserializer);
+
+  @protected
   FfiFileChange sse_decode_ffi_file_change(SseDeserializer deserializer);
+
+  @protected
+  FfiFileContent sse_decode_ffi_file_content(SseDeserializer deserializer);
+
+  @protected
+  FfiFileLine sse_decode_ffi_file_line(SseDeserializer deserializer);
+
+  @protected
+  FfiFileView sse_decode_ffi_file_view(SseDeserializer deserializer);
 
   @protected
   FfiForge sse_decode_ffi_forge(SseDeserializer deserializer);
@@ -789,6 +852,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiTransfer sse_decode_ffi_transfer(SseDeserializer deserializer);
 
   @protected
+  FfiTreeSource sse_decode_ffi_tree_source(SseDeserializer deserializer);
+
+  @protected
   FfiView sse_decode_ffi_view(SseDeserializer deserializer);
 
   @protected
@@ -818,6 +884,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FfiFileChange> sse_decode_list_ffi_file_change(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<FfiFileLine> sse_decode_list_ffi_file_line(SseDeserializer deserializer);
 
   @protected
   List<FfiForge> sse_decode_list_ffi_forge(SseDeserializer deserializer);
@@ -938,6 +1007,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FfiFileBrowser? sse_decode_opt_box_autoadd_ffi_file_browser(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FfiFileView? sse_decode_opt_box_autoadd_ffi_file_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FfiIdentity? sse_decode_opt_box_autoadd_ffi_identity(
     SseDeserializer deserializer,
   );
@@ -972,6 +1051,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTransfer? sse_decode_opt_box_autoadd_ffi_transfer(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FfiTreeSource? sse_decode_opt_box_autoadd_ffi_tree_source(
     SseDeserializer deserializer,
   );
 
@@ -1099,6 +1183,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_ffi_file_browser(
+    FfiFileBrowser self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ffi_file_view(
+    FfiFileView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_ffi_identity(
     FfiIdentity self,
     SseSerializer serializer,
@@ -1149,6 +1245,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_ffi_transfer(
     FfiTransfer self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ffi_tree_source(
+    FfiTreeSource self,
     SseSerializer serializer,
   );
 
@@ -1243,7 +1345,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ffi_event(FfiEvent self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ffi_file_browser(
+    FfiFileBrowser self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_ffi_file_change(FfiFileChange self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_file_content(
+    FfiFileContent self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_ffi_file_line(FfiFileLine self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_file_view(FfiFileView self, SseSerializer serializer);
 
   @protected
   void sse_encode_ffi_forge(FfiForge self, SseSerializer serializer);
@@ -1384,6 +1504,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ffi_transfer(FfiTransfer self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ffi_tree_source(FfiTreeSource self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ffi_view(FfiView self, SseSerializer serializer);
 
   @protected
@@ -1419,6 +1542,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_ffi_file_change(
     List<FfiFileChange> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ffi_file_line(
+    List<FfiFileLine> self,
     SseSerializer serializer,
   );
 
@@ -1582,6 +1711,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_ffi_file_browser(
+    FfiFileBrowser? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_file_view(
+    FfiFileView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_ffi_identity(
     FfiIdentity? self,
     SseSerializer serializer,
@@ -1626,6 +1767,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_ffi_transfer(
     FfiTransfer? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_tree_source(
+    FfiTreeSource? self,
     SseSerializer serializer,
   );
 

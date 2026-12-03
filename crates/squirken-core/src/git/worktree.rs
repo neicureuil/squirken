@@ -39,18 +39,21 @@ fn resolve(root: &Path, rel: &str) -> Result<PathBuf> {
     Ok(root.join(rel_path))
 }
 
-/// Read `rel` (relative to the working directory `root`) for editing.
-pub fn read(root: &Path, rel: &str) -> Result<EditableFile> {
+/// The full path of the regular file `rel` inside `root`, and its size.
+pub(super) fn regular_file(root: &Path, rel: &str) -> Result<(PathBuf, u64)> {
     let full = resolve(root, rel)?;
     let meta = std::fs::metadata(&full)?;
     if !meta.is_file() {
         return Err(GitError::Message(format!("'{rel}' isn't a regular file")));
     }
-    if meta.len() > MAX_EDIT_BYTES {
-        return Err(GitError::Message(format!(
-            "'{rel}' is too large to edit here ({} KiB)",
-            meta.len() / 1024
-        )));
+    Ok((full, meta.len()))
+}
+
+/// Read `rel` (relative to the working directory `root`) for editing.
+pub fn read(root: &Path, rel: &str) -> Result<EditableFile> {
+    let (full, size) = regular_file(root, rel)?;
+    if size > MAX_EDIT_BYTES {
+        return Err(GitError::Message(format!("'{rel}' is too large to edit here ({} KiB)", size / 1024)));
     }
     let bytes = std::fs::read(&full)?;
     if bytes.contains(&0) {

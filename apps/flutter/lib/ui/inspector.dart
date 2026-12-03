@@ -13,6 +13,7 @@ import '../theme.dart';
 import 'changes_inspector.dart';
 import 'file_row.dart';
 import 'file_tree_view.dart';
+import 'graph/graph_layout.dart';
 import 'menus.dart';
 import 'motion.dart';
 import 'pressable.dart';
@@ -125,7 +126,7 @@ class CommitDetailsView extends StatelessWidget {
           for (final parent in details.parents)
             MetaChip(
               icon: Icons.subdirectory_arrow_right,
-              text: parent.length > 7 ? parent.substring(0, 7) : parent,
+              text: shortSha(parent),
               tooltip: tr('Parents'),
               onTap: () => model.reveal(parent),
             ),

@@ -16,6 +16,7 @@ import '../model/app_model.dart';
 import '../model/scope.dart';
 import '../theme.dart';
 import 'command_palette.dart';
+import 'files_view.dart';
 import 'inspector.dart';
 import 'keys.dart';
 import 'motion.dart';
@@ -31,9 +32,16 @@ class RootView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
-    final (repoScreen, inspectorShown, paletteOpen, sheet, confirm) = AppScope.select(
+    final (repoScreen, files, inspectorShown, paletteOpen, sheet, confirm) = AppScope.select(
       context,
-      (m) => (m.view != FfiView.overview && m.snap.repo != null, m.inspectorShown, m.paletteOpen, m.sheet, m.confirm),
+      (m) => (
+        m.view != FfiView.overview && m.snap.repo != null,
+        m.view == FfiView.files,
+        m.inspectorShown,
+        m.paletteOpen,
+        m.sheet,
+        m.confirm,
+      ),
     );
     final prefs = model.prefs;
     final scheme = Theme.of(context).colorScheme;
@@ -45,7 +53,7 @@ class RootView extends StatelessWidget {
           Row(children: [
             // The column widths follow a divider drag locally; the prefs
             // take them (and save) once the drag ends.
-            _Resizable(
+            Resizable(
               width: prefs.sidebarWidth,
               min: 210,
               max: 380,
@@ -62,21 +70,23 @@ class RootView extends StatelessWidget {
                 Expanded(
                   child: ViewSwitcher(
                     duration: Motion.fast,
-                    child: repoScreen
-                        ? const RepoView(key: ValueKey('repo'))
-                        : const OverviewView(key: ValueKey('overview')),
+                    child: !repoScreen
+                        ? const OverviewView(key: ValueKey('overview'))
+                        : files
+                            ? const FilesView(key: ValueKey('files'))
+                            : const RepoView(key: ValueKey('repo')),
                   ),
                 ),
               ]),
             ),
             // The inspector slides in from the trailing edge.
             Presence<bool>(
-              value: repoScreen && inspectorShown ? true : null,
+              value: repoScreen && !files && inspectorShown ? true : null,
               builder: (context, _, animation) => SizeTransition(
                 sizeFactor: animation,
                 axis: Axis.horizontal,
                 alignment: Alignment.centerLeft,
-                child: _Resizable(
+                child: Resizable(
                   width: prefs.inspectorWidth,
                   min: 290,
                   max: 600,
@@ -160,6 +170,7 @@ class _Shortcuts extends StatelessWidget {
         key(LogicalKeyboardKey.digit1): () => model.setView(FfiView.overview),
         key(LogicalKeyboardKey.digit2): () => model.setView(FfiView.history),
         key(LogicalKeyboardKey.digit3): () => model.setView(FfiView.changes),
+        key(LogicalKeyboardKey.digit4): () => model.setView(FfiView.files),
         key(LogicalKeyboardKey.comma): () => model.openSettings(SettingsTab.general),
         key(LogicalKeyboardKey.keyF): model.openFind,
         key(LogicalKeyboardKey.keyF, shift: true): () => _remote(model, const FfiCommand.fetch()),
@@ -215,8 +226,9 @@ class _Shortcuts extends StatelessWidget {
 /// A side column of `width` with its draggable divider (after it, or
 /// before it for a trailing column). The width follows the drag here; the
 /// final one goes to `onEnd`.
-class _Resizable extends StatefulWidget {
-  const _Resizable({
+class Resizable extends StatefulWidget {
+  const Resizable({
+    super.key,
     required this.width,
     required this.min,
     required this.max,
@@ -232,14 +244,14 @@ class _Resizable extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_Resizable> createState() => _ResizableState();
+  State<Resizable> createState() => _ResizableState();
 }
 
-class _ResizableState extends State<_Resizable> {
+class _ResizableState extends State<Resizable> {
   late double _width = widget.width;
 
   @override
-  void didUpdateWidget(_Resizable old) {
+  void didUpdateWidget(Resizable old) {
     super.didUpdateWidget(old);
     if (old.width != widget.width) _width = widget.width;
   }

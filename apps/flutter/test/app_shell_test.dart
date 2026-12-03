@@ -20,6 +20,9 @@ FfiSnapshot snapshot({
   FfiSelection selection = const FfiSelection.none(),
   FfiEditSession? edit,
   FfiDiffRequest? diffRequest,
+  FfiFileBrowser? files,
+  int filesRev = 1,
+  int fileRev = 1,
 }) =>
     FfiSnapshot(
       revision: BigInt.from(revision),
@@ -29,6 +32,8 @@ FfiSnapshot snapshot({
       statusRev: BigInt.from(revision),
       detailsRev: BigInt.one,
       changesRev: BigInt.one,
+      filesRev: BigInt.from(filesRev),
+      fileRev: BigInt.from(fileRev),
       workspaces: const [FfiWorkspace(name: 'Work', repos: ['/r/demo'])],
       activeWorkspace: 0,
       overview: const [FfiOverviewRow(path: '/r/demo', name: 'demo', pullable: false)],
@@ -44,6 +49,7 @@ FfiSnapshot snapshot({
       selection: selection,
       edit: edit,
       diffRequest: diffRequest,
+      files: files,
       amend: false,
       rebaseRunning: false,
       forges: const [],
@@ -60,6 +66,13 @@ class FakeCore implements CoreHandle {
   /// Called on each command (to move the fake state along).
   void Function(FfiCommand)? onSend;
   final _signals = StreamController<CoreSignal>();
+
+  /// What the file browser lists and has open.
+  List<String> paths = const [];
+  FfiFileView? file;
+  List<FfiFileLine> lines = const [];
+
+  void event(FfiEvent e) => _signals.add(CoreSignal.event(e));
 
   void change(FfiSnapshot next) {
     snap = next;
@@ -112,6 +125,13 @@ class FakeCore implements CoreHandle {
   String? editText() => null;
   @override
   Future<List<FfiRepoChanges>> workspaceChanges() async => const [];
+  @override
+  Future<List<String>> filesList() async => paths;
+  @override
+  Future<FfiFileView?> openFile() async => file;
+  @override
+  Future<List<FfiFileLine>> fileLines({required int start, required int count}) async =>
+      lines.skip(start).take(count).toList();
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
@@ -190,6 +210,51 @@ void main() {
     await settle(tester);
     expect(find.text('commit 0'), findsOneWidget);
     expect(find.text('a.dart'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+  });
+
+  testWidgets('the file browser opens folded, shows a file and closes when left', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const repo = FfiRepoInfo(name: 'demo', path: '/r/demo', headBranch: 'main', detached: false);
+    final core = FakeCore(snapshot(repo: repo))..paths = ['README.md', 'src/main.rs'];
+    core.onSend = (c) {
+      if (c case FfiCommand_BrowseFiles(:final source?)) {
+        core.change(snapshot(revision: 2, repo: repo, files: FfiFileBrowser(source: source), filesRev: 2));
+        core.event(const FfiEvent.navigate(view: FfiView.files));
+      } else if (c case FfiCommand_OpenFile(:final path)) {
+        core.file = FfiFileView(path: path, content: const FfiFileContent.text(lineCount: 1));
+        core.lines = const [FfiFileLine(text: 'fn main() {}', spans: [])];
+        final files = FfiFileBrowser(source: const FfiTreeSource.workingTree(), openPath: path);
+        core.change(snapshot(revision: 3, repo: repo, files: files, filesRev: 2, fileRev: 2));
+      }
+    };
+    final model = AppModel(core, UiPrefs.memory());
+    await tester.pumpWidget(SquirkenApp(model: model));
+    await settle(tester);
+
+    model.setView(FfiView.files);
+    await settle(tester);
+    expect(model.view, FfiView.files);
+    expect(find.text('README.md'), findsOneWidget);
+    expect(find.text('main.rs'), findsNothing);
+
+    await tester.tap(find.text('src'));
+    await settle(tester);
+    await tester.tap(find.text('main.rs'));
+    await settle(tester);
+    expect(find.text('fn main() {}', findRichText: true), findsOneWidget);
+
+    model.setView(FfiView.history);
+    expect(core.sent.last, const FfiCommand.browseFiles());
+
+    // Another repository: its folders start folded again.
+    core.event(const FfiEvent.repoSwitched());
+    await settle(tester);
+    expect(model.collapsedFileFolders, isEmpty);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     model.dispose();

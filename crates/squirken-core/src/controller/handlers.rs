@@ -2,19 +2,23 @@
 //! background work, then the helpers both share.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::forge::{ForgeAccount, ForgeKind, RepoEntry};
 use crate::git::branch::SwitchOutcome;
 use crate::git::remote::{PullOutcome, PushOutcome, RemoteProgress};
 use crate::git::repo::Identity;
 use crate::git::stash::AutoStashOutcome;
+use crate::git::tree::TreeSource;
 use crate::git::{self, GitError};
 use crate::settings::Workspace;
 use crate::transfer::{self, TransferDone, TransferEvent};
 use crate::watcher::{RepoChange, WatchEvent};
 
 use super::command::{AfterOp, AutoStashTarget, Command, ComposerEdit, Finished, Event, Prompt, PromptKind};
-use super::state::{BulkKind, BulkOp, DiffRequest, EditSession, ForgeConn, Selection, Transfer, View, repo_display_name};
+use super::state::{
+    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, Selection, Transfer, View, repo_display_name,
+};
 use super::{Core, Effect, PAGE, load};
 
 impl Core {
@@ -504,6 +508,25 @@ impl Core {
                 self.internal.edit_gen += 1;
             }
 
+            // --- file browser ---------------------------------------------
+            Command::BrowseFiles(None) => self.close_files(),
+            Command::BrowseFiles(Some(source)) => {
+                if self.state.repo_path.is_none() {
+                    return;
+                }
+                // The open file stays open: it is re-read from the new source once listed.
+                let (paths, open) = match self.state.files.take() {
+                    Some(f) if f.source == source => (f.paths, f.open),
+                    Some(f) => (Default::default(), f.open),
+                    None => Default::default(),
+                };
+                self.state.files = Some(FileBrowser { source, paths, open });
+                self.state.files_rev += 1;
+                self.list_files();
+                self.emit(Event::Navigate(View::Files));
+            }
+            Command::OpenFile(rel) => self.read_file(rel),
+
             // --- commit composer ------------------------------------------
             Command::Commit(message) => {
                 let identity = self.state.identity.clone();
@@ -662,7 +685,10 @@ impl Core {
                 {
                     self.load_diff(r);
                 }
-                if status != self.state.status {
+                if status == self.state.status {
+                    // Same files: only the open one may have changed.
+                    self.refresh_working_files(false);
+                } else {
                     // Clean ↔ dirty adds or removes the graph's WIP row: rebuild.
                     if status.is_clean() != self.state.status.is_clean() {
                         self.reload();
@@ -673,6 +699,8 @@ impl Core {
                     let count_moved = status.total_changes() != self.state.status.total_changes();
                     self.state.status = status;
                     self.state.touch_status();
+                    // After the status: the file list is built from it.
+                    self.refresh_working_files(true);
                     // The overview row counts the changes.
                     if count_moved && let Some(path) = self.open_path() {
                         self.summarize(path);
@@ -928,6 +956,22 @@ impl Core {
                 self.notify_error(e.to_string());
                 self.clear_diff();
             }
+            Finished::FilesListed(generation, ..) if generation != self.internal.files_gen => {}
+            Finished::FilesListed(_, Ok(paths)) => self.files_listed(paths),
+            Finished::FilesListed(_, Err(e)) => {
+                // The open file was read from the previous source: don't leave it under this one.
+                self.drop_open_file();
+                self.notify_error(format!("Couldn't list the files: {e}"));
+            }
+            Finished::FileRead(generation, _) if generation != self.internal.file_gen => {}
+            Finished::FileRead(_, Ok(file)) => {
+                let Some(files) = self.state.files.as_mut() else { return };
+                if files.open.as_deref() != Some(&file) {
+                    files.open = Some(Arc::new(file));
+                    self.state.file_rev += 1;
+                }
+            }
+            Finished::FileRead(_, Err(e)) => self.notify_error(format!("Couldn't open the file: {e}")),
             Finished::EditLoaded(generation, _) if generation != self.internal.edit_gen => {}
             Finished::EditLoaded(_, Ok(file)) => {
                 // Only if that file's diff is still the one on screen.
@@ -1084,6 +1128,7 @@ impl Core {
         if switching {
             self.emit(Event::RepoSwitched);
             self.clear_diff();
+            self.close_files();
             self.state.set_details(None);
             self.state.selection = Selection::None;
             self.state.amend = false;
@@ -1097,6 +1142,8 @@ impl Core {
             self.state.set_details(None);
             self.clear_diff();
         }
+        // A checkout or a commit may have changed the working tree.
+        self.refresh_working_files(true);
         // A working-tree diff may have changed under a stage/unstage.
         let first_conflict = std::mem::take(&mut self.internal.open_first_conflict)
             .then(|| self.state.merge.as_ref().and_then(|m| m.conflicts.first().cloned()))
@@ -1427,6 +1474,72 @@ impl Core {
         s.diff_rev += 1;
     }
 
+    /// List the file browser's files (its open file is re-read once they land).
+    fn list_files(&mut self) {
+        let (Some(path), Some(files)) = (self.open_path(), &self.state.files) else { return };
+        let source = files.source.clone();
+        let status = self.state.status.clone();
+        self.internal.files_gen += 1;
+        let generation = self.internal.files_gen;
+        self.blocking(move || {
+            let result = git::repo::open(&path).and_then(|repo| git::tree::list(&repo, &source, &status));
+            Finished::FilesListed(generation, result)
+        });
+    }
+
+    /// Read `rel` from the file browser's source.
+    fn read_file(&mut self, rel: String) {
+        let (Some(path), Some(files)) = (self.open_path(), &self.state.files) else { return };
+        let source = files.source.clone();
+        self.internal.file_gen += 1;
+        let generation = self.internal.file_gen;
+        self.blocking(move || Finished::FileRead(generation, load::open_file(&path, &source, rel)));
+    }
+
+    /// A new file list: the open file is re-read where it still exists, dropped where it doesn't.
+    fn files_listed(&mut self, paths: Vec<String>) {
+        let Some(files) = self.state.files.as_mut() else { return };
+        if *files.paths != paths {
+            files.paths = Arc::new(paths);
+            self.state.files_rev += 1;
+        }
+        let Some(rel) = files.open.as_ref().map(|o| o.path.clone()) else { return };
+        if files.paths.binary_search(&rel).is_ok() {
+            self.read_file(rel);
+        } else {
+            self.drop_open_file();
+        }
+    }
+
+    fn drop_open_file(&mut self) {
+        let Some(files) = self.state.files.as_mut() else { return };
+        if files.open.take().is_some() {
+            self.internal.file_gen += 1;
+            self.state.file_rev += 1;
+        }
+    }
+
+    /// The working tree moved: a file browser showing it re-lists (`relist`), else re-reads its open file.
+    fn refresh_working_files(&mut self, relist: bool) {
+        let Some(files) = self.state.files.as_ref().filter(|f| f.source == TreeSource::WorkingTree) else { return };
+        let open = files.open.as_ref().map(|o| o.path.clone());
+        if relist {
+            self.list_files();
+        } else if let Some(rel) = open {
+            self.read_file(rel);
+        }
+    }
+
+    fn close_files(&mut self) {
+        // Loads still in flight answer a browser that no longer stands.
+        self.internal.files_gen += 1;
+        self.internal.file_gen += 1;
+        if self.state.files.take().is_some() {
+            self.state.files_rev += 1;
+            self.state.file_rev += 1;
+        }
+    }
+
     /// Drop every piece of state tied to the open repository.
     fn close_repo(&mut self) {
         self.internal.repo_gen += 1;
@@ -1454,6 +1567,7 @@ impl Core {
         s.amend_base = None;
         self.refresh_identity();
         self.clear_diff();
+        self.close_files();
         self.emit(Event::RepoClosed);
     }
 

@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use squirken_core::controller::{
-    BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, Selection, State, Transfer, View,
+    BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, OpenFile, Selection, State, Transfer, View,
 };
 use squirken_core::forge::{ForgeKind, RepoEntry};
 use squirken_core::git::diff::{DiffLineKind, DiffRow, FileDiff, ImageKind};
@@ -13,8 +13,9 @@ use squirken_core::git::merge::{ConflictFile, Region};
 use squirken_core::git::rebase::{RebaseAction, RebasePlan};
 use squirken_core::git::repo::Identity;
 use squirken_core::git::summary::RepoSummary;
+use squirken_core::git::tree::{FileContent, TreeSource};
 use squirken_core::git::{self, ChangeKind, RefKind};
-use squirken_core::syntax::{FileSpans, Token};
+use squirken_core::syntax::{FileSpans, Span, Token};
 
 fn path_str(p: &Path) -> String {
     p.display().to_string()
@@ -29,6 +30,7 @@ pub enum FfiView {
     Overview,
     History,
     Changes,
+    Files,
 }
 
 impl From<View> for FfiView {
@@ -37,6 +39,7 @@ impl From<View> for FfiView {
             View::Overview => FfiView::Overview,
             View::History => FfiView::History,
             View::Changes => FfiView::Changes,
+            View::Files => FfiView::Files,
         }
     }
 }
@@ -304,6 +307,8 @@ pub struct FfiRepoInfo {
     /// Checked-out branch, `None` when HEAD is detached.
     pub head_branch: Option<String>,
     pub detached: bool,
+    /// The commit HEAD points at (`None` on an unborn branch).
+    pub head_oid: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -488,6 +493,91 @@ pub struct FfiEditSession {
     pub path: String,
     pub dirty: bool,
     pub saving: bool,
+}
+
+/// Which version of the files the file browser shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiTreeSource {
+    WorkingTree,
+    Commit { oid: String },
+}
+
+impl From<&TreeSource> for FfiTreeSource {
+    fn from(s: &TreeSource) -> Self {
+        match s {
+            TreeSource::WorkingTree => FfiTreeSource::WorkingTree,
+            TreeSource::Commit(oid) => FfiTreeSource::Commit { oid: oid.clone() },
+        }
+    }
+}
+
+impl From<FfiTreeSource> for TreeSource {
+    fn from(s: FfiTreeSource) -> Self {
+        match s {
+            FfiTreeSource::WorkingTree => TreeSource::WorkingTree,
+            FfiTreeSource::Commit { oid } => TreeSource::Commit(oid),
+        }
+    }
+}
+
+/// The file browser, while shown: its file list is `files_list()`, its open file `open_file()`.
+#[derive(Debug, Clone)]
+
+pub struct FfiFileBrowser {
+    pub source: FfiTreeSource,
+    pub open_path: Option<String>,
+}
+
+/// One line of the file open in the file browser.
+#[derive(Debug, Clone)]
+
+pub struct FfiFileLine {
+    pub text: String,
+    pub spans: Vec<FfiSpan>,
+}
+
+/// What the file open in the file browser holds.
+#[derive(Debug, Clone)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiFileContent {
+    /// Its lines come by pages: `file_lines()`.
+    Text { line_count: u32 },
+    Binary,
+    /// Its size in bytes.
+    TooLarge { size: u64 },
+}
+
+/// The file open in the file browser.
+#[derive(Debug, Clone)]
+
+pub struct FfiFileView {
+    pub path: String,
+    pub content: FfiFileContent,
+}
+
+pub(crate) fn file_view(f: &OpenFile) -> FfiFileView {
+    let content = match &f.content {
+        FileContent::Text(text) => FfiFileContent::Text { line_count: text.lines().count() as u32 },
+        FileContent::Binary => FfiFileContent::Binary,
+        FileContent::TooLarge(size) => FfiFileContent::TooLarge { size: *size },
+    };
+    FfiFileView { path: f.path.clone(), content }
+}
+
+/// Up to `count` lines of `f` from line `start` (0-based), highlighted.
+pub(crate) fn file_lines(f: &OpenFile, start: usize, count: usize) -> Vec<FfiFileLine> {
+    let FileContent::Text(text) = &f.content else { return Vec::new() };
+    text.lines()
+        .enumerate()
+        .skip(start)
+        .take(count)
+        .map(|(i, line)| FfiFileLine {
+            text: line.to_string(),
+            spans: f.spans.as_ref().and_then(|s| s.get(i)).map(|l| ffi_spans(l)).unwrap_or_default(),
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone)]
@@ -826,6 +916,10 @@ pub struct FfiSnapshot {
     pub details_rev: u64,
     /// Moves when the workspace's changes in progress (`workspace_changes()`) change.
     pub changes_rev: u64,
+    /// Moves when the file browser's source or file list (`files_list()`) changes.
+    pub files_rev: u64,
+    /// Moves when the file browser's open file (`open_file()`) changes.
+    pub file_rev: u64,
 
     pub workspaces: Vec<FfiWorkspace>,
     pub active_workspace: u32,
@@ -851,6 +945,7 @@ pub struct FfiSnapshot {
     pub diff_request: Option<FfiDiffRequest>,
     pub conflict: Option<FfiConflictFile>,
     pub edit: Option<FfiEditSession>,
+    pub files: Option<FfiFileBrowser>,
 
     pub amend: bool,
     pub amend_base: Option<FfiAmendBase>,
@@ -888,6 +983,8 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
         status_rev: s.status_rev,
         details_rev: s.details_rev,
         changes_rev: s.changes_rev,
+        files_rev: s.files_rev,
+        file_rev: s.file_rev,
         graph_rev: s.graph_rev,
         diff_rev: s.diff_rev,
         workspaces: s
@@ -932,6 +1029,7 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             path: path_str(&i.path),
             head_branch: i.head_branch.clone(),
             detached: i.detached,
+            head_oid: i.head_oid.clone(),
         }),
         identity: (&s.identity).into(),
         default_identity: FfiIdentity {
@@ -1014,6 +1112,10 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             path: e.file.path.clone(),
             dirty: e.dirty,
             saving: e.saving,
+        }),
+        files: s.files.as_ref().map(|f| FfiFileBrowser {
+            source: (&f.source).into(),
+            open_path: f.open.as_ref().map(|o| o.path.clone()),
         }),
         amend: s.amend,
         amend_base: s.amend_base.as_ref().map(|b| FfiAmendBase { message: b.message.clone(), pushed: b.pushed }),
@@ -1158,25 +1260,25 @@ pub struct FfiDiff {
 
 fn spans(side: Option<&FileSpans>, lineno: Option<u32>) -> Vec<FfiSpan> {
     let (Some(side), Some(n)) = (side, lineno) else { return Vec::new() };
-    side.get((n as usize).wrapping_sub(1))
-        .map(|line| {
-            line.iter()
-                .map(|(start, end, token)| FfiSpan {
-                    start: *start,
-                    end: *end,
-                    token: match token {
-                        Token::Keyword => FfiToken::Keyword,
-                        Token::String => FfiToken::String,
-                        Token::Comment => FfiToken::Comment,
-                        Token::Number => FfiToken::Number,
-                        Token::Function => FfiToken::Function,
-                        Token::Type => FfiToken::Type,
-                        Token::Attribute => FfiToken::Attribute,
-                    },
-                })
-                .collect()
+    side.get((n as usize).wrapping_sub(1)).map(|line| ffi_spans(line)).unwrap_or_default()
+}
+
+fn ffi_spans(line: &[Span]) -> Vec<FfiSpan> {
+    line.iter()
+        .map(|(start, end, token)| FfiSpan {
+            start: *start,
+            end: *end,
+            token: match token {
+                Token::Keyword => FfiToken::Keyword,
+                Token::String => FfiToken::String,
+                Token::Comment => FfiToken::Comment,
+                Token::Number => FfiToken::Number,
+                Token::Function => FfiToken::Function,
+                Token::Type => FfiToken::Type,
+                Token::Attribute => FfiToken::Attribute,
+            },
         })
-        .unwrap_or_default()
+        .collect()
 }
 
 pub(crate) fn diff(s: &State, layout: FfiDiffLayout) -> Option<FfiDiff> {

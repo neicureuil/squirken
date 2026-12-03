@@ -21,9 +21,11 @@ import 'pressable.dart';
 /// `context` follows the list / tree pref and the folded folders.
 /// The rows are only widget descriptions: show them through `FileListView`
 /// (or its sliver), which builds the visible ones alone.
+/// A prebuilt `tree` (big lists) shows as a tree whatever the pref, its folders starting folded.
 List<Widget> fileListRows<T>(
   BuildContext context, {
-  required List<T> items,
+  List<T> items = const [],
+  List<TreeNode<T>>? tree,
   required String Function(T) pathOf,
   required String listKey,
   required Widget Function(T item, int depth, bool showFolder) fileRow,
@@ -31,20 +33,22 @@ List<Widget> fileListRows<T>(
   void Function(TreeNode<T> folder, Offset position)? folderMenu,
 }) {
   final model = AppScope.read(context);
-  final (tree, _) = AppScope.select(context, (m) => (m.prefs.fileTree, m.foldersRev));
-  if (!tree) return [for (final item in items) fileRow(item, 0, true)];
-  final collapsed = {
+  final (asTree, _) = AppScope.select(context, (m) => (m.prefs.fileTree, m.foldersRev));
+  if (!asTree && tree == null) return [for (final item in items) fileRow(item, 0, true)];
+  final startFolded = tree != null;
+  // The folders whose state isn't the default one (folded, or unfolded when `startFolded`).
+  final toggled = {
     for (final key in model.collapsedFileFolders)
       if (key.startsWith('$listKey:')) key.substring(listKey.length + 1),
   };
   return [
-    for (final row in flattenTree(buildFileTree(items, pathOf), collapsed))
+    for (final row in flattenTree(tree ?? buildFileTree(items, pathOf), toggled, startFolded: startFolded))
       if (row.node.isFolder)
         FolderRow(
           key: ValueKey('folder:${row.node.path}'),
           name: row.node.name,
           depth: row.depth,
-          expanded: !collapsed.contains(row.node.path),
+          expanded: toggled.contains(row.node.path) == startFolded,
           fileCount: row.node.files.length,
           leading: folderLeading?.call(row.node),
           onTap: () => model.toggleFileFolder('$listKey:${row.node.path}'),

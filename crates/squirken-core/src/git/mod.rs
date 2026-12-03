@@ -19,6 +19,7 @@ pub mod stash;
 pub mod status;
 pub mod summary;
 pub mod tag;
+pub mod tree;
 pub mod worktree;
 
 #[cfg(any(test, feature = "testutil"))]

@@ -67,7 +67,7 @@ class AppModel extends ChangeNotifier {
   // MARK: UI state
 
   /// `overview` shows the workspace dashboard; `history` and `changes` both
-  /// show the repo screen (`changes` = the WIP row is selected).
+  /// show the repo screen (`changes` = the WIP row is selected), `files` its file browser.
   FfiView view = FfiView.overview;
 
   /// The center column shows the diff instead of the graph. Set by a file
@@ -149,6 +149,103 @@ class AppModel extends ChangeNotifier {
     _openThenDo(repo, () => send(const FfiCommand.selectWorkingTree(), andThen: () => openFile(request)));
   }
 
+  // MARK: File browser
+
+  /// The file browser's files as a folder tree (pulled when `filesRev` moves).
+  List<TreeNode<String>> browserTree = const [];
+
+  /// The file open in the file browser (pulled when `fileRev` moves); its lines come by pages (`browsedLine`).
+  FfiFileView? browsedFile;
+
+  static const _filePageSize = 500;
+  final Map<int, List<FfiFileLine>> _filePages = {};
+  final Set<int> _filePagesLoading = {};
+
+  /// Bumped when a page of the open file's lines lands.
+  int filePagesRev = 0;
+
+  BigInt? _filesRev;
+  BigInt? _fileRev;
+  int _filesLoad = 0;
+  int _fileLoad = 0;
+
+  /// Whether the core was asked to show the file browser (asked once per switch).
+  bool _filesShown = false;
+
+  /// Browse the files of `source`: the core switches to the file browser once asked.
+  void browseFiles(FfiTreeSource source) {
+    _filesShown = true;
+    send(FfiCommand.browseFiles(source: source));
+  }
+
+  void openBrowsedFile(String path) => send(FfiCommand.openFile(path: path));
+
+  /// From the overview or the file browser to the graph's `v`.
+  void _toGraph(FfiView v) {
+    if (view == FfiView.overview || view == FfiView.files) view = v;
+    _syncFilesShown();
+  }
+
+  /// Left the file browser: the core stops following it.
+  void _syncFilesShown() {
+    if (view == FfiView.files || !_filesShown) return;
+    _filesShown = false;
+    core.send(command: const FfiCommand.browseFiles());
+  }
+
+  Future<void> _loadFiles() async {
+    final load = ++_filesLoad;
+    final paths = await core.filesList();
+    if (_disposed || load != _filesLoad) return;
+    browserTree = buildFileTree(paths, (p) => p);
+    notifyListeners();
+  }
+
+  Future<void> _loadOpenFile() async {
+    final load = ++_fileLoad;
+    final file = await core.openFile();
+    // The first page comes with the file: no blank lines flash.
+    final first = file?.content is FfiFileContent_Text ? await core.fileLines(start: 0, count: _filePageSize) : null;
+    if (_disposed || load != _fileLoad) return;
+    _filePages
+      ..clear()
+      ..addAll({0: ?first});
+    _filePagesLoading.clear();
+    browsedFile = file;
+    filePagesRev++;
+    notifyListeners();
+  }
+
+  /// Line `i` of the open file, or null while its page loads.
+  FfiFileLine? browsedLine(int i) {
+    final lines = _filePages[i ~/ _filePageSize];
+    if (lines == null) {
+      _loadFilePage(i ~/ _filePageSize);
+      return null;
+    }
+    final at = i % _filePageSize;
+    return at < lines.length ? lines[at] : null;
+  }
+
+  Future<void> _loadFilePage(int page) async {
+    if (!_filePagesLoading.add(page)) return;
+    final load = _fileLoad;
+    final lines = await core.fileLines(start: page * _filePageSize, count: _filePageSize);
+    if (_disposed || load != _fileLoad) return;
+    _filePagesLoading.remove(page);
+    _filePages[page] = lines;
+    filePagesRev++;
+    notifyListeners();
+  }
+
+  /// Another repository: the file browser's unfolded folders were its own.
+  void _forgetBrowsedFolders() {
+    if (collapsedFileFolders.any((k) => k.startsWith('$filesListKey:'))) {
+      collapsedFileFolders.removeWhere((k) => k.startsWith('$filesListKey:'));
+      _foldersRev++;
+    }
+  }
+
   final commitMessage = TextEditingController();
 
   /// The editor buffer while `snap.edit` is set.
@@ -169,8 +266,7 @@ class AppModel extends ChangeNotifier {
   /// Branch-tree folders in their non-default state (local: collapsed, remote: expanded).
   final Set<String> toggledFolders = {};
 
-  /// Collapsed folders of the inspector's file trees, as `<list>:<path>`
-  /// (`staged:`, `unstaged:`, `commit:`); they start expanded.
+  /// Toggled folders as `<list>:<path>`: folded in the inspector (`staged:`, `unstaged:`, `commit:`), unfolded in `files:`.
   final Set<String> collapsedFileFolders = {};
 
   void toggleFileFolder(String key) {
@@ -355,6 +451,16 @@ class AppModel extends ChangeNotifier {
   // MARK: Navigation & small actions
 
   void setView(FfiView v) {
+    // The file browser opens on what was browsed last, else the selected commit, else the working tree.
+    if (v == FfiView.files) {
+      if (snap.repo == null) return;
+      browseFiles(snap.files?.source ??
+          switch (snap.selection) {
+            FfiSelection_Commit(:final oid) => FfiTreeSource.commit(oid: oid),
+            _ => const FfiTreeSource.workingTree(),
+          });
+      return;
+    }
     // "Changes" selects the WIP row: not if that keeps the editor open.
     if (v == FfiView.changes && snap.repo != null && snap.selection is! FfiSelection_WorkingTree) {
       send(const FfiCommand.selectWorkingTree(), andThen: () => _showView(v));
@@ -365,6 +471,7 @@ class AppModel extends ChangeNotifier {
 
   void _showView(FfiView v) {
     view = v;
+    _syncFilesShown();
     final started = _syncChangesShown();
     if (v == FfiView.overview && !started) core.send(command: const FfiCommand.refreshSummaries());
     notifyListeners();
@@ -455,7 +562,7 @@ class AppModel extends ChangeNotifier {
   void reveal(String oid) {
     send(FfiCommand.selectCommit(oid: oid), andThen: () {
       diffFocus = false;
-      if (view == FfiView.overview) view = FfiView.history;
+      _toGraph(FfiView.history);
       scrollTarget = oid;
       notifyListeners();
     });
@@ -563,6 +670,7 @@ class AppModel extends ChangeNotifier {
   /// The list keys of the two sections (their folded folders are kept apart).
   static const unstagedListKey = 'unstaged';
   static const stagedListKey = 'staged';
+  static const filesListKey = 'files';
 
   /// The changes' rows in the order shown: the unstaged section, then the
   /// staged one (tree view: depth-first).
@@ -949,7 +1057,7 @@ class AppModel extends ChangeNotifier {
   void focusComposer() {
     if (snap.repo == null) return;
     showChangesTab(andThen: () {
-      if (view == FfiView.overview) view = FfiView.changes;
+      _toGraph(FfiView.changes);
       inspectorShown = true;
       _focusComposerSoon();
     });
@@ -1024,7 +1132,7 @@ class AppModel extends ChangeNotifier {
 
   void openFind() {
     if (snap.repo == null || snap.edit != null) return;
-    if (view == FfiView.overview) view = FfiView.history;
+    _toGraph(FfiView.history);
     diffFocus = false;
     findOpen = true;
     findQuery.selection = TextSelection(baseOffset: 0, extentOffset: findQuery.text.length);
@@ -1169,6 +1277,8 @@ class AppModel extends ChangeNotifier {
       statusRev: status ? s.statusRev : old.statusRev,
       detailsRev: details ? s.detailsRev : old.detailsRev,
       changesRev: s.changesRev,
+      filesRev: s.filesRev,
+      fileRev: s.fileRev,
       workspaces: s.workspaces,
       activeWorkspace: s.activeWorkspace,
       overview: s.overview,
@@ -1188,6 +1298,7 @@ class AppModel extends ChangeNotifier {
       diffRequest: s.diffRequest,
       conflict: s.conflict,
       edit: s.edit,
+      files: s.files,
       amend: s.amend,
       amendBase: s.amendBase,
       rebase: s.rebase,
@@ -1235,11 +1346,19 @@ class AppModel extends ChangeNotifier {
       _repoPath = snap.repo?.path;
       if (_repoPath != null) view = FfiView.history;
     }
-    // On the repo screen, the WIP row selected means "changes".
-    if (view != FfiView.overview) {
+    // On the repo screen, the WIP row selected means "changes"; the file browser stays while the core shows it.
+    if (view != FfiView.overview && (view != FfiView.files || snap.files == null)) {
       view = snap.selection is FfiSelection_WorkingTree ? FfiView.changes : FfiView.history;
     }
     _syncChangesShown();
+    if (full || snap.filesRev != _filesRev) {
+      _filesRev = snap.filesRev;
+      _loadFiles();
+    }
+    if (full || snap.fileRev != _fileRev) {
+      _fileRev = snap.fileRev;
+      _loadOpenFile();
+    }
     if (full || snap.changesRev != _changesRev) {
       _changesRev = snap.changesRev;
       _loadChanges();
@@ -1319,12 +1438,14 @@ class AppModel extends ChangeNotifier {
       case FfiEvent_Navigate(view: final v):
         view = v;
         if (v == FfiView.overview) diffFocus = false;
+        _syncFilesShown();
         _syncChangesShown();
       case FfiEvent_RepoSwitched():
         scrollTarget = null;
         scrollToTop = true;
+        _forgetBrowsedFolders();
       case FfiEvent_RepoClosed():
-        break;
+        _forgetBrowsedFolders();
       case FfiEvent_WorkspaceSelected(:final changed):
         paletteOpen = false;
         if (changed) overviewFilter = OverviewFilter.all;

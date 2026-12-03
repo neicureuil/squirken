@@ -34,6 +34,8 @@ pub enum View {
     History,
     /// The open repository's working tree: file list, diff, commit composer.
     Changes,
+    /// The open repository's files at a commit or in the working tree, read-only.
+    Files,
 }
 
 /// A fetch/pull fanned out over the workspace's repositories.
@@ -95,6 +97,23 @@ pub struct EditSession {
     pub saving: bool,
 }
 
+/// A file shown by the file browser, highlighted when its language is known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenFile {
+    pub path: String,
+    pub content: git::tree::FileContent,
+    pub spans: Option<crate::syntax::FileSpans>,
+}
+
+/// The file browser: which version it shows, its files and the one open.
+#[derive(Debug, Clone)]
+pub struct FileBrowser {
+    pub source: git::tree::TreeSource,
+    /// Every file path, sorted (`Arc`: taken out of the lock cheaply).
+    pub paths: Arc<Vec<String>>,
+    pub open: Option<Arc<OpenFile>>,
+}
+
 /// Live transfer progress for the status line.
 #[derive(Debug, Clone, Default)]
 pub struct Transfer {
@@ -154,6 +173,9 @@ pub struct State {
     pub diff_highlight: Option<crate::syntax::DiffHighlight>,
     pub edit: Option<EditSession>,
 
+    /// The file browser, while it is shown (`BrowseFiles(Some)` → `BrowseFiles(None)`).
+    pub files: Option<FileBrowser>,
+
     // Commit composer: "Amend last commit" ticked, and HEAD as read for it.
     pub amend: bool,
     pub amend_base: Option<git::commit::AmendBase>,
@@ -195,6 +217,10 @@ pub struct State {
     pub details_rev: u64,
     /// Bumped whenever `changes` (the workspace's changes in progress) changes.
     pub changes_rev: u64,
+    /// Bumped whenever the file browser's source or file list changes.
+    pub files_rev: u64,
+    /// Bumped whenever the file open in the file browser changes.
+    pub file_rev: u64,
     /// `(graph_rev, rows)`: when the graph became revision `graph_rev`, its
     /// first `rows` nodes were identical to the previous revision's (see
     /// `graph_changed_from`).

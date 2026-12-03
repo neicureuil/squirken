@@ -102,6 +102,21 @@ impl CoreHandle {
         self.core.workspace_changes()
     }
 
+    /// The file browser's file paths — pulled when `files_rev` moves.
+    pub fn files_list(&self) -> Vec<String> {
+        self.core.files_list()
+    }
+
+    /// The file open in the file browser — pulled when `file_rev` moves.
+    pub fn open_file(&self) -> Option<squirken_ffi::FfiFileView> {
+        self.core.open_file()
+    }
+
+    /// A page of the open file's lines.
+    pub fn file_lines(&self, start: u32, count: u32) -> Vec<squirken_ffi::FfiFileLine> {
+        self.core.file_lines(start, count)
+    }
+
     /// The edited file's starting text.
     #[frb(sync)]
     pub fn edit_text(&self) -> Option<String> {

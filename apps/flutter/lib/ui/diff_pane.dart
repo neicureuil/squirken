@@ -44,7 +44,7 @@ class DiffPane extends StatelessWidget {
         ],
       );
     }
-    return _Unavailable(icon: Icons.find_in_page_outlined, title: tr(hint));
+    return Unavailable(icon: Icons.find_in_page_outlined, title: tr(hint));
   }
 
   Widget _body(BuildContext context, AppModel model, FfiDiffRequest request) {
@@ -80,8 +80,8 @@ class DiffPane extends StatelessWidget {
 enum HunkSide { unstaged, staged }
 
 /// A centered icon + title (+ detail).
-class _Unavailable extends StatelessWidget {
-  const _Unavailable({required this.icon, required this.title, this.detail});
+class Unavailable extends StatelessWidget {
+  const Unavailable({super.key, required this.icon, required this.title, this.detail});
   final IconData icon;
   final String title;
   final String? detail;
@@ -106,8 +106,8 @@ class _Unavailable extends StatelessWidget {
 }
 
 /// The 44px strip above the diff / conflict, on the content surface.
-class _HeaderBar extends StatelessWidget {
-  const _HeaderBar({required this.children});
+class HeaderBar extends StatelessWidget {
+  const HeaderBar({super.key, required this.children});
   final List<Widget> children;
 
   @override
@@ -136,8 +136,8 @@ class _BackButton extends StatelessWidget {
 }
 
 /// A file path as a dimmed folder and the file name in bold.
-class _PathLabel extends StatelessWidget {
-  const _PathLabel(this.path);
+class PathLabel extends StatelessWidget {
+  const PathLabel(this.path, {super.key});
   final String path;
 
   @override
@@ -295,7 +295,7 @@ class DiffHeader extends StatelessWidget {
       Expanded(
         child: Row(
           children: _spaced([
-            Flexible(child: _PathLabel(request.path)),
+            Flexible(child: PathLabel(request.path)),
             ...switch (request) {
               FfiDiffRequest_Staged() => [Pill(text: tr('staged'), color: Palette.add)],
               FfiDiffRequest_Unstaged() => [Pill(text: tr('unstaged'), color: warnText(context))],
@@ -390,7 +390,7 @@ class DiffHeader extends StatelessWidget {
           break;
       }
     }
-    return _HeaderBar(children: children);
+    return HeaderBar(children: children);
   }
 }
 
@@ -525,6 +525,7 @@ class CodeLine extends StatelessWidget {
     required this.kind,
     this.oldNumber,
     this.unified = false,
+    this.marker = true,
   });
 
   /// One side of a split row.
@@ -534,7 +535,8 @@ class CodeLine extends StatelessWidget {
         spans = cell?.spans ?? const [],
         kind = cell?.kind,
         oldNumber = null,
-        unified = false;
+        unified = false,
+        marker = true;
 
   final int? number;
   final String? text;
@@ -544,6 +546,9 @@ class CodeLine extends StatelessWidget {
   /// Unified layout: the old line number too (every layout has a +/− marker).
   final int? oldNumber;
   final bool unified;
+
+  /// The +/− column (a whole file, outside a diff, has none).
+  final bool marker;
 
   @override
   Widget build(BuildContext context) {
@@ -570,20 +575,21 @@ class CodeLine extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (unified) _gutter(context, oldNumber),
           _gutter(context, number),
-          SelectionContainer.disabled(
-            child: SizedBox(
-              width: 16,
-              child: Text(
-                kind == FfiLineKind.added
-                    ? '+'
-                    : kind == FfiLineKind.removed
-                        ? '−'
-                        : ' ',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: kind == FfiLineKind.added ? Palette.add : Palette.remove),
+          if (marker)
+            SelectionContainer.disabled(
+              child: SizedBox(
+                width: 16,
+                child: Text(
+                  kind == FfiLineKind.added
+                      ? '+'
+                      : kind == FfiLineKind.removed
+                          ? '−'
+                          : ' ',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: kind == FfiLineKind.added ? Palette.add : Palette.remove),
+                ),
               ),
             ),
-          ),
           Expanded(
             child: text == null
                 ? const SizedBox.shrink()
@@ -789,7 +795,7 @@ class ConflictView extends StatelessWidget {
       // One flexible group (see `DiffHeader`): the buttons stay on the edge.
       Expanded(
         child: Row(children: [
-          Flexible(child: _PathLabel(file.path)),
+          Flexible(child: PathLabel(file.path)),
           const SizedBox(width: 10),
           Pill(text: _countLabel, color: !file.wholeFileOnly && file.conflictCount == 0 ? Palette.add : Palette.remove),
         ]),
@@ -805,11 +811,11 @@ class ConflictView extends StatelessWidget {
             () => model.send(FfiCommand.markResolved(path: file.path))),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _HeaderBar(children: header),
+      HeaderBar(children: header),
       const Divider(height: 1),
       Expanded(
         child: file.wholeFileOnly
-            ? _Unavailable(icon: Icons.swap_horiz, title: tr('Pick a whole version'), detail: _wholeFileDetail)
+            ? Unavailable(icon: Icons.swap_horiz, title: tr('Pick a whole version'), detail: _wholeFileDetail)
             : SelectionArea(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(vertical: 8),

@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Parts`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
 
 class FfiAmendBase {
   final String message;
@@ -417,6 +417,25 @@ class FfiEditSession {
           saving == other.saving;
 }
 
+/// The file browser, while shown: its file list is `files_list()`, its open file `open_file()`.
+class FfiFileBrowser {
+  final FfiTreeSource source;
+  final String? openPath;
+
+  const FfiFileBrowser({required this.source, this.openPath});
+
+  @override
+  int get hashCode => source.hashCode ^ openPath.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiFileBrowser &&
+          runtimeType == other.runtimeType &&
+          source == other.source &&
+          openPath == other.openPath;
+}
+
 class FfiFileChange {
   final String path;
   final FfiChangeKind change;
@@ -443,6 +462,58 @@ class FfiFileChange {
           change == other.change &&
           additions == other.additions &&
           deletions == other.deletions;
+}
+
+@freezed
+sealed class FfiFileContent with _$FfiFileContent {
+  const FfiFileContent._();
+
+  /// Its lines come by pages: `file_lines()`.
+  const factory FfiFileContent.text({required int lineCount}) =
+      FfiFileContent_Text;
+  const factory FfiFileContent.binary() = FfiFileContent_Binary;
+
+  /// Its size in bytes.
+  const factory FfiFileContent.tooLarge({required BigInt size}) =
+      FfiFileContent_TooLarge;
+}
+
+/// One line of the file open in the file browser.
+class FfiFileLine {
+  final String text;
+  final List<FfiSpan> spans;
+
+  const FfiFileLine({required this.text, required this.spans});
+
+  @override
+  int get hashCode => text.hashCode ^ spans.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiFileLine &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          spans == other.spans;
+}
+
+/// The file open in the file browser.
+class FfiFileView {
+  final String path;
+  final FfiFileContent content;
+
+  const FfiFileView({required this.path, required this.content});
+
+  @override
+  int get hashCode => path.hashCode ^ content.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiFileView &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          content == other.content;
 }
 
 /// A connected hosting account.
@@ -1098,16 +1169,24 @@ class FfiRepoInfo {
   final String? headBranch;
   final bool detached;
 
+  /// The commit HEAD points at (`None` on an unborn branch).
+  final String? headOid;
+
   const FfiRepoInfo({
     required this.name,
     required this.path,
     this.headBranch,
     required this.detached,
+    this.headOid,
   });
 
   @override
   int get hashCode =>
-      name.hashCode ^ path.hashCode ^ headBranch.hashCode ^ detached.hashCode;
+      name.hashCode ^
+      path.hashCode ^
+      headBranch.hashCode ^
+      detached.hashCode ^
+      headOid.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1117,7 +1196,8 @@ class FfiRepoInfo {
           name == other.name &&
           path == other.path &&
           headBranch == other.headBranch &&
-          detached == other.detached;
+          detached == other.detached &&
+          headOid == other.headOid;
 }
 
 class FfiRepoSummary {
@@ -1225,6 +1305,12 @@ class FfiSnapshot {
 
   /// Moves when the workspace's changes in progress (`workspace_changes()`) change.
   final BigInt changesRev;
+
+  /// Moves when the file browser's source or file list (`files_list()`) changes.
+  final BigInt filesRev;
+
+  /// Moves when the file browser's open file (`open_file()`) changes.
+  final BigInt fileRev;
   final List<FfiWorkspace> workspaces;
   final int activeWorkspace;
   final List<FfiOverviewRow> overview;
@@ -1250,6 +1336,7 @@ class FfiSnapshot {
   final FfiDiffRequest? diffRequest;
   final FfiConflictFile? conflict;
   final FfiEditSession? edit;
+  final FfiFileBrowser? files;
   final bool amend;
   final FfiAmendBase? amendBase;
   final FfiRebasePlan? rebase;
@@ -1273,6 +1360,8 @@ class FfiSnapshot {
     required this.statusRev,
     required this.detailsRev,
     required this.changesRev,
+    required this.filesRev,
+    required this.fileRev,
     required this.workspaces,
     required this.activeWorkspace,
     required this.overview,
@@ -1292,6 +1381,7 @@ class FfiSnapshot {
     this.diffRequest,
     this.conflict,
     this.edit,
+    this.files,
     required this.amend,
     this.amendBase,
     this.rebase,
@@ -1313,6 +1403,8 @@ class FfiSnapshot {
       statusRev.hashCode ^
       detailsRev.hashCode ^
       changesRev.hashCode ^
+      filesRev.hashCode ^
+      fileRev.hashCode ^
       workspaces.hashCode ^
       activeWorkspace.hashCode ^
       overview.hashCode ^
@@ -1332,6 +1424,7 @@ class FfiSnapshot {
       diffRequest.hashCode ^
       conflict.hashCode ^
       edit.hashCode ^
+      files.hashCode ^
       amend.hashCode ^
       amendBase.hashCode ^
       rebase.hashCode ^
@@ -1355,6 +1448,8 @@ class FfiSnapshot {
           statusRev == other.statusRev &&
           detailsRev == other.detailsRev &&
           changesRev == other.changesRev &&
+          filesRev == other.filesRev &&
+          fileRev == other.fileRev &&
           workspaces == other.workspaces &&
           activeWorkspace == other.activeWorkspace &&
           overview == other.overview &&
@@ -1374,6 +1469,7 @@ class FfiSnapshot {
           diffRequest == other.diffRequest &&
           conflict == other.conflict &&
           edit == other.edit &&
+          files == other.files &&
           amend == other.amend &&
           amendBase == other.amendBase &&
           rebase == other.rebase &&
@@ -1529,7 +1625,16 @@ class FfiTransfer {
           indeterminate == other.indeterminate;
 }
 
-enum FfiView { overview, history, changes }
+@freezed
+sealed class FfiTreeSource with _$FfiTreeSource {
+  const FfiTreeSource._();
+
+  const factory FfiTreeSource.workingTree() = FfiTreeSource_WorkingTree;
+  const factory FfiTreeSource.commit({required String oid}) =
+      FfiTreeSource_Commit;
+}
+
+enum FfiView { overview, history, changes, files }
 
 class FfiWorkspace {
   final String name;

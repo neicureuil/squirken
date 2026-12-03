@@ -31,8 +31,8 @@ pub use command::{
 };
 pub use load::{LoadedDiff, RepoData};
 pub use state::{
-    BulkKind, BulkOp, DiffRequest, EditSession, ForgeConn, ImageDiff, ImageVersion, Selection, State, Transfer, View,
-    repo_display_name,
+    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, OpenFile, Selection,
+    State, Transfer, View, repo_display_name,
 };
 
 use crate::git::repo::Identity;
@@ -103,6 +103,10 @@ struct Internal {
     /// Bumped when the file on screen changes, the diff is cleared or the
     /// edit cancelled: an `EditLoaded` for an older one is dropped.
     edit_gen: u64,
+    /// Bumped by every file browser listing, and when it closes: an older `FilesListed` is dropped.
+    files_gen: u64,
+    /// Bumped by every file browser read, and when its file closes: an older `FileRead` is dropped.
+    file_gen: u64,
     /// Sequence of working-tree status reads; the last applied one, so an
     /// older read landing late doesn't overwrite a newer status.
     status_seq: u64,
@@ -188,6 +192,7 @@ impl Core {
             diff_image: None,
             diff_highlight: None,
             edit: None,
+            files: None,
             amend: false,
             amend_base: None,
             rebase: None,
@@ -204,6 +209,8 @@ impl Core {
             status_rev: 0,
             details_rev: 0,
             changes_rev: 0,
+            files_rev: 0,
+            file_rev: 0,
             graph_prefix: (0, 0),
             repo_key: None,
         };
