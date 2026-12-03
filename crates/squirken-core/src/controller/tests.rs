@@ -927,3 +927,56 @@ fn the_file_browser_lists_reads_and_follows_its_source() {
     assert!(d.core.files.is_none());
     assert_eq!(d.core.file_rev, rev + 1);
 }
+
+fn release(version: &str, archive: bool) -> crate::update::Release {
+    crate::update::Release {
+        version: version.into(),
+        notes: String::new(),
+        page_url: "https://example.test".into(),
+        archive: archive.then(|| crate::update::Asset { name: "a.zip".into(), url: "u".into(), digest: None }),
+    }
+}
+
+#[test]
+fn a_newer_release_with_this_systems_file_is_offered() {
+    let (mut core, _) = Core::with_settings(settings(&[]));
+    let result = Ok(release("999.0.0", true));
+    let update = core.update(Finished::UpdateChecked { interactive: false, result });
+    assert_eq!(core.update, UpdateState::Available);
+    assert_eq!(core.update_release.as_ref().map(|r| r.version.as_str()), Some("999.0.0"));
+    assert!(update.events.iter().any(|e| matches!(e, Event::UpdateAvailable)));
+}
+
+#[test]
+fn an_older_release_is_not_offered() {
+    let (mut core, _) = Core::with_settings(settings(&[]));
+    core.update(Finished::UpdateChecked { interactive: true, result: Ok(release("0.0.0", true)) });
+    assert_eq!(core.update, UpdateState::UpToDate);
+    assert!(core.update_release.is_none());
+}
+
+#[test]
+fn a_check_landing_during_an_install_is_dropped() {
+    let (mut core, _) = Core::with_settings(settings(&[]));
+    core.update(Finished::UpdateInstall(crate::update::InstallEvent::Progress(0.5)));
+    core.update(Finished::UpdateChecked { interactive: true, result: Ok(release("999.0.0", true)) });
+    assert_eq!(core.update, UpdateState::Downloading(0.5));
+}
+
+#[test]
+fn only_an_interactive_check_reports_its_failure() {
+    let (mut core, _) = Core::with_settings(settings(&[]));
+    core.update(Finished::UpdateChecked { interactive: false, result: Err("offline".into()) });
+    assert_eq!(core.update, UpdateState::Idle);
+    core.update(Finished::UpdateChecked { interactive: true, result: Err("offline".into()) });
+    assert_eq!(core.update, UpdateState::Failed("offline".into()));
+}
+
+#[test]
+fn a_finished_install_asks_to_relaunch() {
+    let (mut core, _) = Core::with_settings(settings(&[]));
+    core.update(Finished::UpdateInstall(crate::update::InstallEvent::Progress(0.5)));
+    assert_eq!(core.update, UpdateState::Downloading(0.5));
+    let update = core.update(Finished::UpdateInstall(crate::update::InstallEvent::Done(Ok(()))));
+    assert!(update.events.iter().any(|e| matches!(e, Event::Relaunch)));
+}

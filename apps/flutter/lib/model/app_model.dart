@@ -6,8 +6,10 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show exit;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -39,6 +41,7 @@ class AppModel extends ChangeNotifier {
     prefs.addListener(_prefsChanged);
     _pull(full: true);
     _startTimers();
+    if (kReleaseMode) core.send(command: const FfiCommand.checkForUpdates(interactive: false));
   }
 
   final CoreHandle core;
@@ -1309,6 +1312,7 @@ class AppModel extends ChangeNotifier {
       forgeConnecting: s.forgeConnecting,
       windowFocused: s.windowFocused,
       watcherOk: s.watcherOk,
+      update: s.update,
     );
   }
 
@@ -1474,6 +1478,10 @@ class AppModel extends ChangeNotifier {
         forgeToken.clear();
         forgeUrl.clear();
         cloneAccount = account;
+      case FfiEvent_UpdateAvailable():
+        sheet ??= const UpdateSheet();
+      case FfiEvent_Relaunch():
+        exit(0);
     }
     notifyListeners();
   }

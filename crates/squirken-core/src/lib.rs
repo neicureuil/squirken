@@ -5,6 +5,7 @@
 //!   runtime     toolkit-neutral async plumbing (blocking pool, channel streams)
 //!   transfer    streaming transports (clone/fetch/pull/push) + credential prompts
 //!   watcher     filesystem watcher for the open repository
+//!   update      self-update from the GitHub releases
 //!   settings    JSON config (workspaces, recents, identity, front-end prefs)
 //!   auth        OS keychain for secrets
 //!   forge       provider-agnostic hosting types (GitHub, Gitea, Azure DevOps)
@@ -29,4 +30,5 @@ pub mod runtime;
 pub mod settings;
 pub mod syntax;
 pub mod transfer;
+pub mod update;
 pub mod watcher;

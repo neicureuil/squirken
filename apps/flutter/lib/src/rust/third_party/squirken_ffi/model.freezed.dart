@@ -2290,4 +2290,490 @@ as String,
 
 }
 
+/// @nodoc
+mixin _$FfiUpdateState {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiUpdateState()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiUpdateStateCopyWith<$Res>  {
+$FfiUpdateStateCopyWith(FfiUpdateState _, $Res Function(FfiUpdateState) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiUpdateState].
+extension FfiUpdateStatePatterns on FfiUpdateState {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiUpdateState_Idle value)?  idle,TResult Function( FfiUpdateState_Checking value)?  checking,TResult Function( FfiUpdateState_UpToDate value)?  upToDate,TResult Function( FfiUpdateState_Available value)?  available,TResult Function( FfiUpdateState_Downloading value)?  downloading,TResult Function( FfiUpdateState_Installing value)?  installing,TResult Function( FfiUpdateState_Failed value)?  failed,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiUpdateState_Idle() when idle != null:
+return idle(_that);case FfiUpdateState_Checking() when checking != null:
+return checking(_that);case FfiUpdateState_UpToDate() when upToDate != null:
+return upToDate(_that);case FfiUpdateState_Available() when available != null:
+return available(_that);case FfiUpdateState_Downloading() when downloading != null:
+return downloading(_that);case FfiUpdateState_Installing() when installing != null:
+return installing(_that);case FfiUpdateState_Failed() when failed != null:
+return failed(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiUpdateState_Idle value)  idle,required TResult Function( FfiUpdateState_Checking value)  checking,required TResult Function( FfiUpdateState_UpToDate value)  upToDate,required TResult Function( FfiUpdateState_Available value)  available,required TResult Function( FfiUpdateState_Downloading value)  downloading,required TResult Function( FfiUpdateState_Installing value)  installing,required TResult Function( FfiUpdateState_Failed value)  failed,}){
+final _that = this;
+switch (_that) {
+case FfiUpdateState_Idle():
+return idle(_that);case FfiUpdateState_Checking():
+return checking(_that);case FfiUpdateState_UpToDate():
+return upToDate(_that);case FfiUpdateState_Available():
+return available(_that);case FfiUpdateState_Downloading():
+return downloading(_that);case FfiUpdateState_Installing():
+return installing(_that);case FfiUpdateState_Failed():
+return failed(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiUpdateState_Idle value)?  idle,TResult? Function( FfiUpdateState_Checking value)?  checking,TResult? Function( FfiUpdateState_UpToDate value)?  upToDate,TResult? Function( FfiUpdateState_Available value)?  available,TResult? Function( FfiUpdateState_Downloading value)?  downloading,TResult? Function( FfiUpdateState_Installing value)?  installing,TResult? Function( FfiUpdateState_Failed value)?  failed,}){
+final _that = this;
+switch (_that) {
+case FfiUpdateState_Idle() when idle != null:
+return idle(_that);case FfiUpdateState_Checking() when checking != null:
+return checking(_that);case FfiUpdateState_UpToDate() when upToDate != null:
+return upToDate(_that);case FfiUpdateState_Available() when available != null:
+return available(_that);case FfiUpdateState_Downloading() when downloading != null:
+return downloading(_that);case FfiUpdateState_Installing() when installing != null:
+return installing(_that);case FfiUpdateState_Failed() when failed != null:
+return failed(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function()?  checking,TResult Function()?  upToDate,TResult Function()?  available,TResult Function( double fraction)?  downloading,TResult Function()?  installing,TResult Function( String message)?  failed,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiUpdateState_Idle() when idle != null:
+return idle();case FfiUpdateState_Checking() when checking != null:
+return checking();case FfiUpdateState_UpToDate() when upToDate != null:
+return upToDate();case FfiUpdateState_Available() when available != null:
+return available();case FfiUpdateState_Downloading() when downloading != null:
+return downloading(_that.fraction);case FfiUpdateState_Installing() when installing != null:
+return installing();case FfiUpdateState_Failed() when failed != null:
+return failed(_that.message);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function()  checking,required TResult Function()  upToDate,required TResult Function()  available,required TResult Function( double fraction)  downloading,required TResult Function()  installing,required TResult Function( String message)  failed,}) {final _that = this;
+switch (_that) {
+case FfiUpdateState_Idle():
+return idle();case FfiUpdateState_Checking():
+return checking();case FfiUpdateState_UpToDate():
+return upToDate();case FfiUpdateState_Available():
+return available();case FfiUpdateState_Downloading():
+return downloading(_that.fraction);case FfiUpdateState_Installing():
+return installing();case FfiUpdateState_Failed():
+return failed(_that.message);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function()?  checking,TResult? Function()?  upToDate,TResult? Function()?  available,TResult? Function( double fraction)?  downloading,TResult? Function()?  installing,TResult? Function( String message)?  failed,}) {final _that = this;
+switch (_that) {
+case FfiUpdateState_Idle() when idle != null:
+return idle();case FfiUpdateState_Checking() when checking != null:
+return checking();case FfiUpdateState_UpToDate() when upToDate != null:
+return upToDate();case FfiUpdateState_Available() when available != null:
+return available();case FfiUpdateState_Downloading() when downloading != null:
+return downloading(_that.fraction);case FfiUpdateState_Installing() when installing != null:
+return installing();case FfiUpdateState_Failed() when failed != null:
+return failed(_that.message);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiUpdateState_Idle extends FfiUpdateState {
+  const FfiUpdateState_Idle(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState_Idle);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiUpdateState.idle()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiUpdateState_Checking extends FfiUpdateState {
+  const FfiUpdateState_Checking(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState_Checking);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiUpdateState.checking()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiUpdateState_UpToDate extends FfiUpdateState {
+  const FfiUpdateState_UpToDate(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState_UpToDate);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiUpdateState.upToDate()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiUpdateState_Available extends FfiUpdateState {
+  const FfiUpdateState_Available(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState_Available);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiUpdateState.available()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiUpdateState_Downloading extends FfiUpdateState {
+  const FfiUpdateState_Downloading({required this.fraction}): super._();
+  
+
+ final  double fraction;
+
+/// Create a copy of FfiUpdateState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiUpdateState_DownloadingCopyWith<FfiUpdateState_Downloading> get copyWith => _$FfiUpdateState_DownloadingCopyWithImpl<FfiUpdateState_Downloading>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState_Downloading&&(identical(other.fraction, fraction) || other.fraction == fraction));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,fraction);
+}
+
+@override
+String toString() {
+    return 'FfiUpdateState.downloading(fraction: $fraction)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiUpdateState_DownloadingCopyWith<$Res> implements $FfiUpdateStateCopyWith<$Res> {
+  factory $FfiUpdateState_DownloadingCopyWith(FfiUpdateState_Downloading value, $Res Function(FfiUpdateState_Downloading) _then) = _$FfiUpdateState_DownloadingCopyWithImpl;
+@useResult
+$Res call({
+ double fraction
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiUpdateState_DownloadingCopyWithImpl<$Res>
+    implements $FfiUpdateState_DownloadingCopyWith<$Res> {
+  _$FfiUpdateState_DownloadingCopyWithImpl(this._self, this._then);
+
+  final FfiUpdateState_Downloading _self;
+  final $Res Function(FfiUpdateState_Downloading) _then;
+
+/// Create a copy of FfiUpdateState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? fraction = null,}) {
+  return _then(FfiUpdateState_Downloading(
+fraction: null == fraction ? _self.fraction : fraction // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiUpdateState_Installing extends FfiUpdateState {
+  const FfiUpdateState_Installing(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState_Installing);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiUpdateState.installing()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiUpdateState_Failed extends FfiUpdateState {
+  const FfiUpdateState_Failed({required this.message}): super._();
+  
+
+ final  String message;
+
+/// Create a copy of FfiUpdateState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiUpdateState_FailedCopyWith<FfiUpdateState_Failed> get copyWith => _$FfiUpdateState_FailedCopyWithImpl<FfiUpdateState_Failed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiUpdateState_Failed&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,message);
+}
+
+@override
+String toString() {
+    return 'FfiUpdateState.failed(message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiUpdateState_FailedCopyWith<$Res> implements $FfiUpdateStateCopyWith<$Res> {
+  factory $FfiUpdateState_FailedCopyWith(FfiUpdateState_Failed value, $Res Function(FfiUpdateState_Failed) _then) = _$FfiUpdateState_FailedCopyWithImpl;
+@useResult
+$Res call({
+ String message
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiUpdateState_FailedCopyWithImpl<$Res>
+    implements $FfiUpdateState_FailedCopyWith<$Res> {
+  _$FfiUpdateState_FailedCopyWithImpl(this._self, this._then);
+
+  final FfiUpdateState_Failed _self;
+  final $Res Function(FfiUpdateState_Failed) _then;
+
+/// Create a copy of FfiUpdateState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+  return _then(FfiUpdateState_Failed(
+message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
 // dart format on

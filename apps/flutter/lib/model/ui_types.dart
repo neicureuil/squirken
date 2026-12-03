@@ -124,6 +124,11 @@ class SettingsSheet extends Sheet {
   const SettingsSheet();
 }
 
+/// A newer release is available (`snap.update.release`).
+class UpdateSheet extends Sheet {
+  const UpdateSheet();
+}
+
 /// A yes/no question before something destructive (or one the core asks).
 sealed class Confirm {
   const Confirm();

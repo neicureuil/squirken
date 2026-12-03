@@ -155,6 +155,11 @@ pub enum FfiCommand {
     /// List (blank query) or search the repos of the account with this id.
     ForgeSearch { account: String, query: String },
     DisconnectForge { account: String },
+    /// Look for a newer release (`interactive: false` stays silent when it fails).
+    CheckForUpdates { interactive: bool },
+    /// Install the release found (only when `snapshot().update.can_install`).
+    InstallUpdate,
+    OpenReleasePage,
 }
 
 impl FfiCommand {
@@ -266,6 +271,9 @@ impl FfiCommand {
             F::ConnectForge { kind, url, token } => Command::ConnectForge { kind: kind.into(), url, token },
             F::ForgeSearch { account, query } => Command::ForgeSearch { account, query },
             F::DisconnectForge { account } => Command::DisconnectForge(account),
+            F::CheckForUpdates { interactive } => Command::CheckForUpdates { interactive },
+            F::InstallUpdate => Command::InstallUpdate,
+            F::OpenReleasePage => Command::OpenReleasePage,
         }
     }
 }
@@ -322,6 +330,10 @@ pub enum FfiEvent {
     RebaseEditorClosed,
     /// A hosting account was added; carries its id.
     ForgeConnected { account: String },
+    /// A newer release was found (`snapshot().update.release`).
+    UpdateAvailable,
+    /// The update is installed: quit, the new app opens once this process exits.
+    Relaunch,
 }
 
 pub(crate) fn ffi_event(event: Event) -> FfiEvent {
@@ -363,5 +375,7 @@ pub(crate) fn ffi_event(event: Event) -> FfiEvent {
         Event::PromptClosed(PromptKind::RebaseEditor) => FfiEvent::RebaseEditorClosed,
         Event::PromptClosed(PromptKind::Credentials) => FfiEvent::CredentialsClosed,
         Event::ForgeConnected(account) => FfiEvent::ForgeConnected { account },
+        Event::UpdateAvailable => FfiEvent::UpdateAvailable,
+        Event::Relaunch => FfiEvent::Relaunch,
     }
 }

@@ -207,6 +207,42 @@ class _GeneralTab extends StatelessWidget {
           ),
         ),
       ]),
+      SectionTitle(tr('Updates')),
+      const _UpdateCard(),
+    ]);
+  }
+}
+
+/// This app's version, the last update check and its action (check, or install what it found).
+class _UpdateCard extends StatelessWidget {
+  const _UpdateCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.of(context);
+    final update = model.snap.update;
+    final state = update.state;
+    final release = update.release;
+    final checking = state is FfiUpdateState_Checking;
+    final busy = state is FfiUpdateState_Downloading || state is FfiUpdateState_Installing;
+    final status = switch (state) {
+      FfiUpdateState_Checking() => tr('Checking for updates…'),
+      FfiUpdateState_UpToDate() => tr('Squirken is up to date.'),
+      _ when release != null => tr('Version %@ is available.', [release.version]),
+      _ => null,
+    };
+    return SettingsCard(children: [
+      SettingsRow(
+        title: tr('Squirken %@', [update.currentVersion]),
+        subtitle: status,
+        trailing: release != null && !checking
+            ? ModalButton.primary(tr('Install %@', [release.version]),
+                onPressed: busy ? null : () => model.openSheet(const UpdateSheet()))
+            : ModalButton(tr('Check for updates'),
+                onPressed: checking ? null : () => model.send(const FfiCommand.checkForUpdates(interactive: true))),
+      ),
+      if (busy || state is FfiUpdateState_Failed)
+        Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 12), child: UpdateProgress(state)),
     ]);
   }
 }
