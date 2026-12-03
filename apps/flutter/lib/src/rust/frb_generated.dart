@@ -1169,6 +1169,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return FfiCommand_CreateBranch(
           name: dco_decode_String(raw[1]),
           target: dco_decode_opt_String(raw[2]),
+          checkout: dco_decode_bool(raw[3]),
         );
       case 26:
         return FfiCommand_DeleteBranch(name: dco_decode_String(raw[1]));
@@ -2957,7 +2958,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 25:
         var var_name = sse_decode_String(deserializer);
         var var_target = sse_decode_opt_String(deserializer);
-        return FfiCommand_CreateBranch(name: var_name, target: var_target);
+        var var_checkout = sse_decode_bool(deserializer);
+        return FfiCommand_CreateBranch(
+          name: var_name,
+          target: var_target,
+          checkout: var_checkout,
+        );
       case 26:
         var var_name = sse_decode_String(deserializer);
         return FfiCommand_DeleteBranch(name: var_name);
@@ -5182,10 +5188,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiCommand_AutoStash(target: final target):
         sse_encode_i_32(24, serializer);
         sse_encode_box_autoadd_ffi_auto_stash_target(target, serializer);
-      case FfiCommand_CreateBranch(name: final name, target: final target):
+      case FfiCommand_CreateBranch(
+        name: final name,
+        target: final target,
+        checkout: final checkout,
+      ):
         sse_encode_i_32(25, serializer);
         sse_encode_String(name, serializer);
         sse_encode_opt_String(target, serializer);
+        sse_encode_bool(checkout, serializer);
       case FfiCommand_DeleteBranch(name: final name):
         sse_encode_i_32(26, serializer);
         sse_encode_String(name, serializer);

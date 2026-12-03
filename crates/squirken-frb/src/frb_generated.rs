@@ -1016,9 +1016,14 @@ const _: fn() = || {
         squirken_ffi::command::FfiCommand::AutoStash { target } => {
             let _: squirken_ffi::command::FfiAutoStashTarget = target;
         }
-        squirken_ffi::command::FfiCommand::CreateBranch { name, target } => {
+        squirken_ffi::command::FfiCommand::CreateBranch {
+            name,
+            target,
+            checkout,
+        } => {
             let _: String = name;
             let _: Option<String> = target;
+            let _: bool = checkout;
         }
         squirken_ffi::command::FfiCommand::DeleteBranch { name } => {
             let _: String = name;
@@ -1954,9 +1959,11 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
             25 => {
                 let mut var_name = <String>::sse_decode(deserializer);
                 let mut var_target = <Option<String>>::sse_decode(deserializer);
+                let mut var_checkout = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::CreateBranch {
                     name: var_name,
                     target: var_target,
+                    checkout: var_checkout,
                 };
             }
             26 => {
@@ -4376,10 +4383,15 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
             squirken_ffi::command::FfiCommand::AutoStash { target } => {
                 [24.into_dart(), target.into_into_dart().into_dart()].into_dart()
             }
-            squirken_ffi::command::FfiCommand::CreateBranch { name, target } => [
+            squirken_ffi::command::FfiCommand::CreateBranch {
+                name,
+                target,
+                checkout,
+            } => [
                 25.into_dart(),
                 name.into_into_dart().into_dart(),
                 target.into_into_dart().into_dart(),
+                checkout.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::DeleteBranch { name } => {
@@ -6289,10 +6301,15 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
                 <i32>::sse_encode(24, serializer);
                 <squirken_ffi::command::FfiAutoStashTarget>::sse_encode(target, serializer);
             }
-            squirken_ffi::command::FfiCommand::CreateBranch { name, target } => {
+            squirken_ffi::command::FfiCommand::CreateBranch {
+                name,
+                target,
+                checkout,
+            } => {
                 <i32>::sse_encode(25, serializer);
                 <String>::sse_encode(name, serializer);
                 <Option<String>>::sse_encode(target, serializer);
+                <bool>::sse_encode(checkout, serializer);
             }
             squirken_ffi::command::FfiCommand::DeleteBranch { name } => {
                 <i32>::sse_encode(26, serializer);

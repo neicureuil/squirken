@@ -365,6 +365,7 @@ class NewBranchForm extends StatefulWidget {
 
 class _NewBranchFormState extends State<NewBranchForm> with _Texts {
   late final _name = text();
+  bool _checkout = true;
 
   @override
   Widget build(BuildContext context) {
@@ -381,9 +382,16 @@ class _NewBranchFormState extends State<NewBranchForm> with _Texts {
       primaryEnabled: trimmed.isNotEmpty,
       onPrimary: () {
         model.openSheet(null);
-        model.send(FfiCommand.createBranch(name: trimmed, target: target));
+        model.send(FfiCommand.createBranch(name: trimmed, target: target, checkout: _checkout));
       },
-      children: [SheetField(controller: _name, hint: 'feature/my-branch', autofocus: true)],
+      children: [
+        SheetField(controller: _name, hint: 'feature/my-branch', autofocus: true),
+        CheckRow(
+          value: _checkout,
+          onChanged: (on) => setState(() => _checkout = on),
+          child: Text(tr('Checkout after creating'), style: const TextStyle(fontSize: 13)),
+        ),
+      ],
     );
   }
 }

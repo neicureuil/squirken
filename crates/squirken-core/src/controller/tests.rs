@@ -282,6 +282,50 @@ fn a_blocked_switch_prompts_then_auto_stashes() {
 }
 
 #[test]
+fn create_branch_with_checkout_switches_to_it() {
+    let t = TestRepo::new();
+    let c1 = t.commit_file("a", "1", "c1");
+    t.commit_file("a", "2", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    let events = d.send(Command::CreateBranch { name: "topic".into(), target: Some(c1.to_string()), checkout: true });
+    no_errors(&events);
+    let head = d.core.head_branch().unwrap();
+    assert_eq!((head.name.as_str(), head.target.as_deref()), ("topic", Some(c1.to_string().as_str())));
+}
+
+#[test]
+fn a_blocked_create_and_checkout_keeps_the_branch_and_prompts() {
+    let t = TestRepo::new();
+    let c1 = t.commit_file("a", "base", "c1");
+    t.commit_file("a", "main", "c2");
+    std::fs::write(t.path().join("a"), "local edit").unwrap();
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    let events = d.send(Command::CreateBranch { name: "topic".into(), target: Some(c1.to_string()), checkout: true });
+    assert!(events.iter().any(|e| matches!(e, Event::Prompt(Prompt::AutoStash(AutoStashTarget::Branch(b))) if b == "topic")));
+    assert!(d.core.branches.iter().any(|b| b.name == "topic"));
+    assert!(d.core.busy.is_none());
+}
+
+#[test]
+fn a_remote_branch_checks_out_detached() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let _origin = with_origin(&mut d, &t);
+    let branch = t.repo.head().unwrap().shorthand().unwrap().to_string();
+    let tip = t.repo.refname_to_id(&format!("refs/remotes/origin/{branch}")).unwrap();
+
+    no_errors(&d.send(Command::CheckoutCommit(tip.to_string())));
+    assert!(t.repo.head_detached().unwrap());
+    assert_eq!(t.repo.head().unwrap().target(), Some(tip));
+}
+
+#[test]
 fn a_merge_conflict_lands_on_the_first_conflict_and_abort_clears_it() {
     let t = TestRepo::new();
     t.commit_file("a", "base\n", "c1");
@@ -515,7 +559,7 @@ fn area_revisions_move_only_with_their_lists() {
     assert_eq!((d.core.refs_rev, d.core.status_rev), (refs, status));
 
     // A branch is a refs change.
-    d.send(Command::CreateBranch { name: "topic".into(), target: None });
+    d.send(Command::CreateBranch { name: "topic".into(), target: None, checkout: false });
     assert!(d.core.refs_rev > refs);
 }
 

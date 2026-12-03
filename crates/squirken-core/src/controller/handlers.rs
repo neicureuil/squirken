@@ -248,11 +248,20 @@ impl Core {
                     }
                 }
             }
-            Command::CreateBranch { name, target } => {
+            Command::CreateBranch { name, target, checkout: false } => {
                 let done = Some(format!("Created branch {name}"));
-                self.git_op(done, move |repo| match &target {
-                    Some(rev) => git::branch::create_at(repo, &name, rev),
-                    None => git::branch::create(repo, &name),
+                self.git_op(done, move |repo| create_branch(repo, &name, target.as_deref()));
+            }
+            Command::CreateBranch { name, target, checkout: true } => {
+                let Some(path) = self.open_path() else { return };
+                let name = name.trim().to_string();
+                self.state.busy = Some(format!("Switching to {name}…"));
+                self.blocking(move || {
+                    let result = git::repo::open(&path).and_then(|repo| {
+                        create_branch(&repo, &name, target.as_deref())?;
+                        git::branch::switch(&repo, &name)
+                    });
+                    Finished::BranchCreated(name, result)
                 });
             }
             Command::DeleteBranch(name) => {
@@ -803,6 +812,17 @@ impl Core {
                 self.notify_success(format!("Switched to {branch}"));
                 self.reload();
             }
+            Finished::BranchCreated(branch, Ok(SwitchOutcome::Switched)) => {
+                self.state.busy = None;
+                self.notify_success(format!("Created and switched to {branch}"));
+                self.reload();
+            }
+            // Created but blocked by local changes: show it, then offer to auto-stash.
+            Finished::BranchCreated(branch, Ok(SwitchOutcome::WouldConflict)) => {
+                self.reload();
+                self.done(Finished::SwitchAttempted(branch, Ok(SwitchOutcome::WouldConflict)));
+            }
+            Finished::BranchCreated(branch, Err(e)) => self.done(Finished::SwitchAttempted(branch, Err(e))),
             Finished::SwitchAttempted(branch, Ok(SwitchOutcome::WouldConflict)) => {
                 // Local changes block the checkout — offer to auto-stash them.
                 self.state.busy = None;
@@ -1685,6 +1705,14 @@ impl Core {
                 Finished::BulkDone(path, result)
             });
         }
+    }
+}
+
+/// Create a branch at `target`, or at HEAD when `None`.
+fn create_branch(repo: &git2::Repository, name: &str, target: Option<&str>) -> Result<(), GitError> {
+    match target {
+        Some(rev) => git::branch::create_at(repo, name, rev),
+        None => git::branch::create(repo, name),
     }
 }
 
