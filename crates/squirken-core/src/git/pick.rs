@@ -130,10 +130,7 @@ mod tests {
         t.branch("main-line");
         let feature = t.commit_file("f.txt", "feature", "add f");
         // Back to the base on a separate branch.
-        t.repo.set_head("refs/heads/main-line").unwrap();
-        t.repo
-            .checkout_head(Some(git2::build::CheckoutBuilder::new().force()))
-            .unwrap();
+        t.checkout("main-line");
         assert_eq!(read(&t, "f.txt"), None);
 
         cherry_pick(&t.repo, &feature.to_string(), &identity()).unwrap();

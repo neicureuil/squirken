@@ -211,9 +211,7 @@ class BranchRow extends StatelessWidget {
           showContextMenu(context, details.offset, [
             MenuEntry(tr('Merge %@ into %@', [dropped.name, branch.name]),
                 () => m.send(FfiCommand.mergeInto(rev: dropped.name))),
-            if (target != null)
-              MenuEntry(tr('Rebase %@ onto %@…', [branch.name, dropped.name]),
-                  () => m.send(FfiCommand.planRebase(onto: target))),
+            if (target != null) ...rebaseOntoEntries(m, dropped.name, target),
           ]);
         },
         builder: (context, candidates, _) => _tile(context, model, hidden, remote, caption, candidates.isNotEmpty),
