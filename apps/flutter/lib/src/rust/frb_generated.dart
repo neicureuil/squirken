@@ -1795,15 +1795,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiRebasePlan dco_decode_ffi_rebase_plan(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return FfiRebasePlan(
       branch: dco_decode_String(arr[0]),
       baseShort: dco_decode_String(arr[1]),
       steps: dco_decode_list_ffi_rebase_step(arr[2]),
       flattenedMerges: dco_decode_u_32(arr[3]),
-      problem: dco_decode_opt_String(arr[4]),
-      resultingCommits: dco_decode_u_32(arr[5]),
+      alreadyUpstream: dco_decode_u_32(arr[4]),
+      problem: dco_decode_opt_String(arr[5]),
+      resultingCommits: dco_decode_u_32(arr[6]),
     );
   }
 
@@ -3655,6 +3656,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_baseShort = sse_decode_String(deserializer);
     var var_steps = sse_decode_list_ffi_rebase_step(deserializer);
     var var_flattenedMerges = sse_decode_u_32(deserializer);
+    var var_alreadyUpstream = sse_decode_u_32(deserializer);
     var var_problem = sse_decode_opt_String(deserializer);
     var var_resultingCommits = sse_decode_u_32(deserializer);
     return FfiRebasePlan(
@@ -3662,6 +3664,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       baseShort: var_baseShort,
       steps: var_steps,
       flattenedMerges: var_flattenedMerges,
+      alreadyUpstream: var_alreadyUpstream,
       problem: var_problem,
       resultingCommits: var_resultingCommits,
     );
@@ -5779,6 +5782,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.baseShort, serializer);
     sse_encode_list_ffi_rebase_step(self.steps, serializer);
     sse_encode_u_32(self.flattenedMerges, serializer);
+    sse_encode_u_32(self.alreadyUpstream, serializer);
     sse_encode_opt_String(self.problem, serializer);
     sse_encode_u_32(self.resultingCommits, serializer);
   }

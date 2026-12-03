@@ -1,4 +1,6 @@
-//! Interactive rebase of the checked-out branch onto one of its ancestors.
+//! Interactive rebase of the checked-out branch onto any commit: one of its
+//! ancestors (rewrite the branch in place) or another branch's tip (replay the
+//! branch's own commits, from the merge base, on top of it).
 //!
 //! libgit2's own rebase API only replays commits as-is, so this module runs the
 //! todo list itself: each step is cherry-picked *in memory* onto the commit
@@ -12,9 +14,11 @@
 //! Supported actions: pick, reword (new subject line), squash, fixup, drop,
 //! plus reordering. Like plain `git rebase -i` (no `--rebase-merges`), merge
 //! commits in range are left out and the commits they brought in are replayed
-//! in topological order — the history comes out linear. Not supported: edit /
-//! exec stops, preserving merges.
+//! in topological order — the history comes out linear. Like `git rebase`,
+//! commits whose change is already in the base (same patch id) are left out.
+//! Not supported: edit / exec stops, preserving merges.
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use git2::{Oid, Repository, Sort, StatusOptions};
@@ -63,6 +67,8 @@ pub struct RebasePlan {
     /// Merge commits in range that are left out (their side's commits are
     /// replayed as steps), so the result is linear.
     pub flattened_merges: usize,
+    /// Commits left out because the base already has the same change.
+    pub already_upstream: usize,
 }
 
 impl RebasePlan {
@@ -107,7 +113,8 @@ pub struct RebaseOutcome {
 }
 
 /// Plan rebasing the checked-out branch onto `base` (a commit hex oid): every
-/// commit after `base` up to HEAD, oldest first, all set to pick.
+/// commit of the branch not in `base` (from their merge base up to HEAD),
+/// oldest first, all set to pick.
 pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
     let head = repo.head()?;
     if repo.head_detached().unwrap_or(false) || !head.is_branch() {
@@ -128,11 +135,14 @@ pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
             "pick an older commit: nothing comes after the branch tip".into(),
         ));
     }
-    if !repo.graph_descendant_of(tip, base_oid)? {
+    if repo.graph_descendant_of(base_oid, tip)? {
         return Err(GitError::Message(format!(
-            "that commit isn't an ancestor of '{branch}'"
+            "'{branch}' has no commits of its own past that commit — merge it to fast-forward"
         )));
     }
+    repo.merge_base(base_oid, tip)
+        .map_err(|_| GitError::Message(format!("'{branch}' and that commit share no history")))?;
+    let upstream = upstream_patch_ids(repo, base_oid, tip)?;
 
     let mut walk = repo.revwalk()?;
     walk.push(tip)?;
@@ -140,10 +150,15 @@ pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
     walk.set_sorting(Sort::TOPOLOGICAL | Sort::REVERSE)?;
     let mut steps = Vec::new();
     let mut flattened_merges = 0;
+    let mut already_upstream = 0;
     for oid in walk {
         let commit = repo.find_commit(oid?)?;
         if commit.parent_count() > 1 {
             flattened_merges += 1;
+            continue;
+        }
+        if !upstream.is_empty() && upstream.contains(&patch_id(repo, &commit)?) {
+            already_upstream += 1;
             continue;
         }
         steps.push(RebaseStep {
@@ -155,9 +170,12 @@ pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
         });
     }
     if steps.is_empty() {
-        return Err(GitError::Message(
-            "nothing to rebase: only merge commits come after that commit".into(),
-        ));
+        let why = if already_upstream > 0 {
+            "nothing to rebase: that commit already has every change of the branch"
+        } else {
+            "nothing to rebase: the branch only has merge commits past that commit"
+        };
+        return Err(GitError::Message(why.into()));
     }
 
     Ok(RebasePlan {
@@ -167,7 +185,33 @@ pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
         tip: tip.to_string(),
         steps,
         flattened_merges,
+        already_upstream,
     })
+}
+
+/// Patch ids of the base's own commits (those the branch doesn't have).
+fn upstream_patch_ids(repo: &Repository, base: Oid, tip: Oid) -> Result<HashSet<Oid>> {
+    let mut walk = repo.revwalk()?;
+    walk.push(base)?;
+    walk.hide(tip)?;
+    let mut ids = HashSet::new();
+    for oid in walk {
+        let commit = repo.find_commit(oid?)?;
+        if commit.parent_count() == 1 {
+            ids.insert(patch_id(repo, &commit)?);
+        }
+    }
+    Ok(ids)
+}
+
+/// The change a single-parent commit makes, independent of where it sits.
+fn patch_id(repo: &Repository, commit: &git2::Commit) -> Result<Oid> {
+    let parent = commit.parent(0)?.tree()?;
+    // Without binary content, two different edits of one binary file would share a patch id.
+    let mut opts = git2::DiffOptions::new();
+    opts.show_binary(true);
+    let diff = repo.diff_tree_to_tree(Some(&parent), Some(&commit.tree()?), Some(&mut opts))?;
+    Ok(diff.patchid(None)?)
 }
 
 /// Run `plan` against the repository at `repo_path`. Fails without changing
@@ -333,10 +377,85 @@ mod tests {
     }
 
     #[test]
-    fn plan_rejects_non_ancestors_and_the_tip() {
+    fn plan_rejects_the_tip() {
         let (t, _) = linear();
         let tip = t.repo.head().unwrap().target().unwrap().to_string();
         assert!(plan(&t.repo, &tip).is_err());
+    }
+
+    /// base → m1 on main; base → f1 → f2 on feature (checked out). Returns (repo, base, m1).
+    fn diverged() -> (TestRepo, Oid, Oid) {
+        let t = TestRepo::new();
+        let base = t.commit_file("base.txt", "base", "base");
+        t.branch("feature");
+        let m1 = t.commit_file("m.txt", "m", "add m");
+        t.checkout("feature");
+        t.commit_file("f1.txt", "f1", "add f1");
+        t.commit_file("f2.txt", "f2", "add f2");
+        (t, base, m1)
+    }
+
+    #[test]
+    fn rebase_onto_a_newer_branch() {
+        let (t, _, m1) = diverged();
+        let p = plan(&t.repo, &m1.to_string()).unwrap();
+        let names: Vec<_> = p.steps.iter().map(|s| s.summary.as_str()).collect();
+        assert_eq!(names, ["add f1", "add f2"]);
+        run(t.path(), &p, &identity()).unwrap();
+        assert_eq!(subjects(&t), ["base", "add m", "add f1", "add f2"]);
+        assert!(t.path().join("m.txt").exists());
+        assert_eq!(t.repo.head().unwrap().shorthand().unwrap(), "feature");
+    }
+
+    #[test]
+    fn commits_already_upstream_are_left_out() {
+        let t = TestRepo::new();
+        t.commit_file("base.txt", "base", "base");
+        t.branch("feature");
+        t.commit_file("f1.txt", "f1", "add f1 (picked)");
+        let m2 = t.commit_file("m.txt", "m", "add m");
+        t.checkout("feature");
+        t.commit_file("f1.txt", "f1", "add f1");
+        t.commit_file("f2.txt", "f2", "add f2");
+        let p = plan(&t.repo, &m2.to_string()).unwrap();
+        assert_eq!(p.already_upstream, 1);
+        let names: Vec<_> = p.steps.iter().map(|s| s.summary.as_str()).collect();
+        assert_eq!(names, ["add f2"]);
+        run(t.path(), &p, &identity()).unwrap();
+        assert_eq!(subjects(&t), ["base", "add f1 (picked)", "add m", "add f2"]);
+    }
+
+    #[test]
+    fn different_edits_of_a_binary_file_are_not_upstream() {
+        let t = TestRepo::new();
+        t.commit_file("base.txt", "base", "base");
+        t.branch("feature");
+        let m1 = t.commit_file("img.bin", "\0main", "binary on main");
+        t.checkout("feature");
+        t.commit_file("img.bin", "\0feature", "binary on feature");
+        let p = plan(&t.repo, &m1.to_string()).unwrap();
+        assert_eq!(p.already_upstream, 0);
+        assert_eq!(p.steps.len(), 1);
+    }
+
+    #[test]
+    fn unrelated_histories_are_refused() {
+        let (t, _, _) = diverged();
+        let sig = git2::Signature::now("Test User", "test@example.com").unwrap();
+        let tree = t.repo.find_tree(t.repo.treebuilder(None).unwrap().write().unwrap()).unwrap();
+        let orphan = t.repo.commit(None, &sig, &sig, "orphan", &tree, &[]).unwrap();
+        let err = plan(&t.repo, &orphan.to_string()).unwrap_err();
+        assert!(err.to_string().contains("share no history"));
+    }
+
+    #[test]
+    fn branch_behind_the_base_is_refused() {
+        let (t, base, m1) = diverged();
+        // main (at m1) is ahead of a branch sitting on base.
+        t.repo.branch("behind", &t.repo.find_commit(base).unwrap(), false).unwrap();
+        t.checkout("behind");
+        let err = plan(&t.repo, &m1.to_string()).unwrap_err();
+        assert!(err.to_string().contains("no commits of its own"));
     }
 
     #[test]

@@ -83,4 +83,12 @@ impl TestRepo {
         let head = self.repo.head().unwrap().peel_to_commit().unwrap();
         self.repo.branch(name, &head, false).unwrap();
     }
+
+    /// Switch to the local branch `name`, overwriting the working tree.
+    pub fn checkout(&self, name: &str) {
+        self.repo.set_head(&format!("refs/heads/{name}")).unwrap();
+        self.repo
+            .checkout_head(Some(git2::build::CheckoutBuilder::new().force()))
+            .unwrap();
+    }
 }

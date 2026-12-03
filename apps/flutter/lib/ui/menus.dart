@@ -10,6 +10,7 @@ import '../bridge.dart';
 import '../l10n/l10n.dart';
 import '../model/app_model.dart';
 import '../theme.dart';
+import 'graph/graph_layout.dart';
 import 'pressable.dart';
 
 /// One menu item, or a divider (`label == null`). Text only: the labels
@@ -173,6 +174,14 @@ class _MenuSeparatorState extends State<MenuSeparator> {
 
 String _head(AppModel model) => model.snap.repo?.headBranch ?? 'HEAD';
 
+/// Rebase the current branch onto `oid` (`label`: the branch or short SHA shown); none while detached or onto HEAD.
+List<MenuEntry> rebaseOntoEntries(AppModel model, String label, String oid) {
+  final repo = model.snap.repo;
+  final head = repo?.headBranch;
+  if (head == null || oid == repo?.headOid) return const [];
+  return [MenuEntry(tr('Rebase %@ onto %@…', [head, label]), () => model.send(FfiCommand.planRebase(onto: oid)))];
+}
+
 /// A commit row's menu. `branches`: the branches decorating the commit (each
 /// offered as a checkout and a merge); `tags`: its tags (each offered as a push).
 List<MenuEntry> commitMenuEntries(AppModel model, String oid,
@@ -195,18 +204,19 @@ List<MenuEntry> commitMenuEntries(AppModel model, String oid,
         for (final b in branches)
           MenuEntry(tr('Merge %@ into %@', [b.name, _head(model)]),
               () => model.send(FfiCommand.mergeInto(rev: b.name))),
+        for (final b in branches) ...rebaseOntoEntries(model, b.name, oid),
         const MenuEntry.divider(),
       ],
-      ...commitActionEntries(model, oid),
+      // A branch label already offers the rebase onto this commit.
+      ...commitActionEntries(model, oid, rebase: branches.isEmpty),
     ];
 
-List<MenuEntry> commitActionEntries(AppModel model, String oid) => [
+List<MenuEntry> commitActionEntries(AppModel model, String oid, {bool rebase = true}) => [
       MenuEntry(tr('Checkout commit (detached)'),
           () => model.send(FfiCommand.checkoutCommit(oid: oid))),
       MenuEntry(tr('Create branch here…'), () => model.openSheet(NewBranchSheet(target: oid))),
       MenuEntry(tr('Create tag here…'), () => model.openSheet(NewTagSheet(target: oid))),
-      MenuEntry(tr('Interactive rebase onto here…'),
-          () => model.send(FfiCommand.planRebase(onto: oid))),
+      if (rebase) ...rebaseOntoEntries(model, shortSha(oid), oid),
       MenuEntry(tr('Merge commit into %@', [_head(model)]),
           () => model.send(FfiCommand.mergeInto(rev: oid))),
       MenuEntry(tr('Cherry-pick commit'), () => model.send(FfiCommand.cherryPick(oid: oid))),
@@ -238,6 +248,7 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
             () => model.send(FfiCommand.switchBranch(name: branch.name))),
         MenuEntry(tr('Merge %@ into %@', [branch.name, head]),
             () => model.send(FfiCommand.mergeInto(rev: branch.name))),
+        if (branch.target != null) ...rebaseOntoEntries(model, branch.name, branch.target!),
         ...visibility(),
         MenuEntry(tr('Delete branch…'),
             () => model.openConfirm(DeleteBranchConfirm(branch.name)),
@@ -251,11 +262,12 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
             () => model.send(FfiCommand.checkoutCommit(oid: branch.target!))),
       MenuEntry(tr('Merge %@ into %@', [branch.name, head]),
           () => model.send(FfiCommand.mergeInto(rev: branch.name))),
+      if (branch.target != null) ...rebaseOntoEntries(model, branch.name, branch.target!),
       ...visibility(),
     ],
     if (branch.target != null) ...[
       const MenuEntry.divider(),
-      ...commitActionEntries(model, branch.target!),
+      ...commitActionEntries(model, branch.target!, rebase: false),
     ],
   ];
 }

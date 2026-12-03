@@ -460,6 +460,8 @@ pub struct FfiRebasePlan {
     /// Oldest first, like `git rebase -i`.
     pub steps: Vec<FfiRebaseStep>,
     pub flattened_merges: u32,
+    /// Commits left out because the base already has the same change.
+    pub already_upstream: u32,
     /// Why the plan can't run as is, if it can't.
     pub problem: Option<String>,
     pub resulting_commits: u32,
@@ -481,6 +483,7 @@ fn rebase_plan(p: &RebasePlan) -> FfiRebasePlan {
             })
             .collect(),
         flattened_merges: p.flattened_merges as u32,
+        already_upstream: p.already_upstream as u32,
         problem: p.problem(),
         resulting_commits: p.resulting_commits() as u32,
     }

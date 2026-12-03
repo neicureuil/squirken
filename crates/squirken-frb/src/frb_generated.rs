@@ -1413,6 +1413,7 @@ const _: fn() = || {
         let _: String = FfiRebasePlan.base_short;
         let _: Vec<squirken_ffi::model::FfiRebaseStep> = FfiRebasePlan.steps;
         let _: u32 = FfiRebasePlan.flattened_merges;
+        let _: u32 = FfiRebasePlan.already_upstream;
         let _: Option<String> = FfiRebasePlan.problem;
         let _: u32 = FfiRebasePlan.resulting_commits;
     }
@@ -2873,6 +2874,7 @@ impl SseDecode for squirken_ffi::model::FfiRebasePlan {
         let mut var_baseShort = <String>::sse_decode(deserializer);
         let mut var_steps = <Vec<squirken_ffi::model::FfiRebaseStep>>::sse_decode(deserializer);
         let mut var_flattenedMerges = <u32>::sse_decode(deserializer);
+        let mut var_alreadyUpstream = <u32>::sse_decode(deserializer);
         let mut var_problem = <Option<String>>::sse_decode(deserializer);
         let mut var_resultingCommits = <u32>::sse_decode(deserializer);
         return squirken_ffi::model::FfiRebasePlan {
@@ -2880,6 +2882,7 @@ impl SseDecode for squirken_ffi::model::FfiRebasePlan {
             base_short: var_baseShort,
             steps: var_steps,
             flattened_merges: var_flattenedMerges,
+            already_upstream: var_alreadyUpstream,
             problem: var_problem,
             resulting_commits: var_resultingCommits,
         };
@@ -5410,6 +5413,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiRebase
             self.0.base_short.into_into_dart().into_dart(),
             self.0.steps.into_into_dart().into_dart(),
             self.0.flattened_merges.into_into_dart().into_dart(),
+            self.0.already_upstream.into_into_dart().into_dart(),
             self.0.problem.into_into_dart().into_dart(),
             self.0.resulting_commits.into_into_dart().into_dart(),
         ]
@@ -7027,6 +7031,7 @@ impl SseEncode for squirken_ffi::model::FfiRebasePlan {
         <String>::sse_encode(self.base_short, serializer);
         <Vec<squirken_ffi::model::FfiRebaseStep>>::sse_encode(self.steps, serializer);
         <u32>::sse_encode(self.flattened_merges, serializer);
+        <u32>::sse_encode(self.already_upstream, serializer);
         <Option<String>>::sse_encode(self.problem, serializer);
         <u32>::sse_encode(self.resulting_commits, serializer);
     }

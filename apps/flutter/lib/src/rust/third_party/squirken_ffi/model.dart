@@ -982,6 +982,9 @@ class FfiRebasePlan {
   final List<FfiRebaseStep> steps;
   final int flattenedMerges;
 
+  /// Commits left out because the base already has the same change.
+  final int alreadyUpstream;
+
   /// Why the plan can't run as is, if it can't.
   final String? problem;
   final int resultingCommits;
@@ -991,6 +994,7 @@ class FfiRebasePlan {
     required this.baseShort,
     required this.steps,
     required this.flattenedMerges,
+    required this.alreadyUpstream,
     this.problem,
     required this.resultingCommits,
   });
@@ -1001,6 +1005,7 @@ class FfiRebasePlan {
       baseShort.hashCode ^
       steps.hashCode ^
       flattenedMerges.hashCode ^
+      alreadyUpstream.hashCode ^
       problem.hashCode ^
       resultingCommits.hashCode;
 
@@ -1013,6 +1018,7 @@ class FfiRebasePlan {
           baseShort == other.baseShort &&
           steps == other.steps &&
           flattenedMerges == other.flattenedMerges &&
+          alreadyUpstream == other.alreadyUpstream &&
           problem == other.problem &&
           resultingCommits == other.resultingCommits;
 }

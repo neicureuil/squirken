@@ -47,6 +47,13 @@ class RebaseEditor extends StatelessWidget {
                     [plan.flattenedMerges]),
             style: const TextStyle(fontSize: 11.5, color: Palette.modify),
           ),
+        if (plan.alreadyUpstream > 0)
+          Text(
+            plan.alreadyUpstream == 1
+                ? tr('1 commit is left out: its change is already in the base.')
+                : tr('%u commits are left out: their changes are already in the base.', [plan.alreadyUpstream]),
+            style: TextStyle(fontSize: 11.5, color: secondary(context)),
+          ),
         SizedBox(
           height: (n * 38.0 + 10).clamp(0, 380),
           child: DecoratedBox(
