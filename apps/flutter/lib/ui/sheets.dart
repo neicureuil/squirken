@@ -14,6 +14,7 @@ import '../model/app_model.dart';
 import '../model/scope.dart';
 import '../theme.dart';
 import 'form_kit.dart';
+import 'graph/graph_layout.dart';
 import 'rebase_sheet.dart';
 import 'settings.dart';
 
@@ -354,8 +355,6 @@ mixin _Texts<T extends StatefulWidget> on State<T> {
   }
 }
 
-String _short(String oid) => oid.length > 7 ? oid.substring(0, 7) : oid;
-
 class NewBranchForm extends StatefulWidget {
   const NewBranchForm({super.key, this.target});
   final String? target;
@@ -376,7 +375,7 @@ class _NewBranchFormState extends State<NewBranchForm> with _Texts {
       title: tr('New branch'),
       icon: Icons.call_split,
       subtitle: target != null
-          ? tr('From commit %@', [_short(target)])
+          ? tr('From commit %@', [shortSha(target)])
           : tr('From %@', [model.snap.repo?.headBranch ?? 'HEAD']),
       primary: tr('Create branch'),
       primaryEnabled: trimmed.isNotEmpty,
@@ -408,7 +407,7 @@ class _NewTagFormState extends State<NewTagForm> with _Texts {
     return SheetForm(
       title: tr('New tag'),
       icon: Icons.sell_outlined,
-      subtitle: target != null ? tr('On commit %@', [_short(target)]) : tr('On HEAD'),
+      subtitle: target != null ? tr('On commit %@', [shortSha(target)]) : tr('On HEAD'),
       primary: tr('Create tag'),
       primaryEnabled: trimmed.isNotEmpty,
       onPrimary: () {
@@ -533,7 +532,7 @@ class ResetForm extends StatelessWidget {
     return SheetForm(
       title: tr('Reset current branch'),
       icon: Icons.restore,
-      subtitle: tr('Move “%@” to %@. The previous tip is kept in ORIG_HEAD.', [branch, _short(oid)]),
+      subtitle: tr('Move “%@” to %@. The previous tip is kept in ORIG_HEAD.', [branch, shortSha(oid)]),
       children: [
         Column(children: [
           choice(FfiResetMode.soft, tr('Soft'), tr('Keep all changes, staged')),

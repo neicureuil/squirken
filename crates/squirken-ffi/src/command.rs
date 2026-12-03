@@ -9,7 +9,7 @@ use squirken_core::git::merge::Pick;
 use squirken_core::git::pick::ResetMode;
 use squirken_core::git::remote::{Credential, CredentialRequest};
 
-use crate::model::{FfiDiffRequest, FfiForgeKind, FfiIdentity, FfiRebaseAction, FfiView};
+use crate::model::{FfiDiffRequest, FfiForgeKind, FfiIdentity, FfiRebaseAction, FfiTreeSource, FfiView};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 
@@ -139,6 +139,10 @@ pub enum FfiCommand {
     SaveEdit { text: String },
     CancelEdit,
 
+    /// Show the file browser (`files_list()` / `open_file()`); `None` leaves it.
+    BrowseFiles { source: Option<FfiTreeSource> },
+    OpenFile { path: String },
+
     Commit { message: String },
     SetAmend { on: bool },
 
@@ -253,6 +257,8 @@ impl FfiCommand {
             F::EditDirty { dirty } => Command::EditDirty(dirty),
             F::SaveEdit { text } => Command::SaveEdit(text),
             F::CancelEdit => Command::CancelEdit,
+            F::BrowseFiles { source } => Command::BrowseFiles(source.map(Into::into)),
+            F::OpenFile { path } => Command::OpenFile(path),
             F::Commit { message } => Command::Commit(message),
             F::SetAmend { on } => Command::SetAmend(on),
             F::SaveIdentity { identity } => Command::SaveIdentity(identity.into()),

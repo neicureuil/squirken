@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use futures::StreamExt;
-use squirken_core::controller::{Command, Core, CoreMsg, Event, Prompt, PromptKind, Update};
+use squirken_core::controller::{Command, Core, CoreMsg, Event, OpenFile, Prompt, PromptKind, Update};
 use squirken_core::git::remote::CredentialRequest;
 
 pub use command::*;
@@ -307,6 +307,27 @@ impl SquirkenCore {
         model::workspace_changes(rows)
     }
 
+    /// The file browser's file paths, sorted (empty unless shown) — pulled when `snapshot().files_rev` moves.
+    pub fn files_list(&self) -> Vec<String> {
+        let paths = self.inner.read(|c| c.files.as_ref().map(|f| f.paths.clone()));
+        paths.map(|p| p.to_vec()).unwrap_or_default()
+    }
+
+    /// The file open in the file browser — pulled when `snapshot().file_rev` moves.
+    pub fn open_file(&self) -> Option<FfiFileView> {
+        self.browsed_file().map(|f| model::file_view(&f))
+    }
+
+    /// A page of the open file's lines (see `FfiFileContent::Text`).
+    pub fn file_lines(&self, start: u32, count: u32) -> Vec<FfiFileLine> {
+        let file = self.browsed_file();
+        file.map(|f| model::file_lines(&f, start as usize, count as usize)).unwrap_or_default()
+    }
+
+    fn browsed_file(&self) -> Option<Arc<OpenFile>> {
+        self.inner.read(|c| c.files.as_ref().and_then(|f| f.open.clone()))
+    }
+
     /// The file being edited, as read: the editor's starting text. Not part
     /// of `snapshot()` (pulled on every change) since it never changes during
     /// an edit session.
@@ -507,5 +528,20 @@ mod tests {
         let seen = listener.seen.lock().unwrap().clone();
         assert!(seen.len() > 20);
         assert!(seen.windows(2).all(|w| w[0] < w[1]), "out of order: {seen:?}");
+    }
+
+    #[test]
+    fn file_lines_come_by_pages_with_their_own_spans() {
+        use squirken_core::git::tree::FileContent;
+        use squirken_core::syntax::Token;
+        let file = OpenFile {
+            path: "a.rs".into(),
+            content: FileContent::Text("a\nb\nc\n".into()),
+            spans: Some(vec![vec![], vec![(0, 1, Token::Keyword)], vec![]]),
+        };
+        let page = model::file_lines(&file, 1, 5);
+        assert_eq!(page.iter().map(|l| l.text.as_str()).collect::<Vec<_>>(), ["b", "c"]);
+        assert_eq!(page[0].spans.len(), 1);
+        assert!(page[1].spans.is_empty());
     }
 }

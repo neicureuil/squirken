@@ -848,3 +848,38 @@ fn bulk_tallies_have_a_singular_form() {
     let errors = notices(&events, NoticeKind::Error);
     assert!(errors.iter().any(|e| e.starts_with("Fetched 0 of 1 repository — ")), "{errors:?}");
 }
+
+#[test]
+fn the_file_browser_lists_reads_and_follows_its_source() {
+    use crate::git::tree::{FileContent, TreeSource};
+    let t = TestRepo::new();
+    let c1 = t.commit_file("src/main.rs", "fn main() {}\n", "c1");
+    t.commit_file("README.md", "hi\n", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    let events = d.send(Command::BrowseFiles(Some(TreeSource::WorkingTree)));
+    no_errors(&events);
+    assert!(events.iter().any(|e| matches!(e, Event::Navigate(View::Files))));
+    assert_eq!(*d.core.files.as_ref().unwrap().paths, ["README.md", "src/main.rs"]);
+
+    no_errors(&d.send(Command::OpenFile("src/main.rs".into())));
+    let open = d.core.files.as_ref().unwrap().open.clone().unwrap();
+    assert_eq!(open.content, FileContent::Text("fn main() {}\n".into()));
+    assert!(open.spans.is_some());
+
+    // An older commit: the open file is re-read there, a file absent there closes.
+    no_errors(&d.send(Command::OpenFile("README.md".into())));
+    d.send(Command::BrowseFiles(Some(TreeSource::Commit(c1.to_string()))));
+    let files = d.core.files.as_ref().unwrap();
+    assert_eq!(*files.paths, ["src/main.rs"]);
+    assert!(files.open.is_none());
+
+    // A read still in flight when the browser closes is dropped.
+    let read = d.core.update(Command::OpenFile("src/main.rs".into()));
+    let rev = d.core.file_rev;
+    d.send(Command::BrowseFiles(None));
+    d.settle(read);
+    assert!(d.core.files.is_none());
+    assert_eq!(d.core.file_rev, rev + 1);
+}

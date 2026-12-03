@@ -41,7 +41,9 @@ class FileRow extends StatefulWidget {
   final bool showFolder;
 
   final String path;
-  final FfiChangeKind change;
+
+  /// The change letter (none for a file that isn't a change, in the file browser).
+  final FfiChangeKind? change;
   final bool active;
 
   /// The keyboard is on this row (↑ / ↓ in the inspector's files): outlined,
@@ -173,7 +175,7 @@ class _FileRowState extends State<FileRow> {
               const SizedBox(width: 6),
               if (_hovered && widget.hoverTrailing != null) ...[widget.hoverTrailing!, const SizedBox(width: 6)],
               if (widget.trailing case final trailing?) ...[trailing, const SizedBox(width: 4)],
-              ChangeBadge(widget.change),
+              if (widget.change case final change?) ChangeBadge(change),
             ]),
           ),
         ),

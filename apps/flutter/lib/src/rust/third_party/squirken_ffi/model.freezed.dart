@@ -421,6 +421,340 @@ as String,
 }
 
 /// @nodoc
+mixin _$FfiFileContent {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiFileContent);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiFileContent()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiFileContentCopyWith<$Res>  {
+$FfiFileContentCopyWith(FfiFileContent _, $Res Function(FfiFileContent) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiFileContent].
+extension FfiFileContentPatterns on FfiFileContent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiFileContent_Text value)?  text,TResult Function( FfiFileContent_Binary value)?  binary,TResult Function( FfiFileContent_TooLarge value)?  tooLarge,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiFileContent_Text() when text != null:
+return text(_that);case FfiFileContent_Binary() when binary != null:
+return binary(_that);case FfiFileContent_TooLarge() when tooLarge != null:
+return tooLarge(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiFileContent_Text value)  text,required TResult Function( FfiFileContent_Binary value)  binary,required TResult Function( FfiFileContent_TooLarge value)  tooLarge,}){
+final _that = this;
+switch (_that) {
+case FfiFileContent_Text():
+return text(_that);case FfiFileContent_Binary():
+return binary(_that);case FfiFileContent_TooLarge():
+return tooLarge(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiFileContent_Text value)?  text,TResult? Function( FfiFileContent_Binary value)?  binary,TResult? Function( FfiFileContent_TooLarge value)?  tooLarge,}){
+final _that = this;
+switch (_that) {
+case FfiFileContent_Text() when text != null:
+return text(_that);case FfiFileContent_Binary() when binary != null:
+return binary(_that);case FfiFileContent_TooLarge() when tooLarge != null:
+return tooLarge(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int lineCount)?  text,TResult Function()?  binary,TResult Function( BigInt size)?  tooLarge,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiFileContent_Text() when text != null:
+return text(_that.lineCount);case FfiFileContent_Binary() when binary != null:
+return binary();case FfiFileContent_TooLarge() when tooLarge != null:
+return tooLarge(_that.size);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int lineCount)  text,required TResult Function()  binary,required TResult Function( BigInt size)  tooLarge,}) {final _that = this;
+switch (_that) {
+case FfiFileContent_Text():
+return text(_that.lineCount);case FfiFileContent_Binary():
+return binary();case FfiFileContent_TooLarge():
+return tooLarge(_that.size);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int lineCount)?  text,TResult? Function()?  binary,TResult? Function( BigInt size)?  tooLarge,}) {final _that = this;
+switch (_that) {
+case FfiFileContent_Text() when text != null:
+return text(_that.lineCount);case FfiFileContent_Binary() when binary != null:
+return binary();case FfiFileContent_TooLarge() when tooLarge != null:
+return tooLarge(_that.size);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiFileContent_Text extends FfiFileContent {
+  const FfiFileContent_Text({required this.lineCount}): super._();
+  
+
+ final  int lineCount;
+
+/// Create a copy of FfiFileContent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiFileContent_TextCopyWith<FfiFileContent_Text> get copyWith => _$FfiFileContent_TextCopyWithImpl<FfiFileContent_Text>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiFileContent_Text&&(identical(other.lineCount, lineCount) || other.lineCount == lineCount));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,lineCount);
+}
+
+@override
+String toString() {
+    return 'FfiFileContent.text(lineCount: $lineCount)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiFileContent_TextCopyWith<$Res> implements $FfiFileContentCopyWith<$Res> {
+  factory $FfiFileContent_TextCopyWith(FfiFileContent_Text value, $Res Function(FfiFileContent_Text) _then) = _$FfiFileContent_TextCopyWithImpl;
+@useResult
+$Res call({
+ int lineCount
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiFileContent_TextCopyWithImpl<$Res>
+    implements $FfiFileContent_TextCopyWith<$Res> {
+  _$FfiFileContent_TextCopyWithImpl(this._self, this._then);
+
+  final FfiFileContent_Text _self;
+  final $Res Function(FfiFileContent_Text) _then;
+
+/// Create a copy of FfiFileContent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? lineCount = null,}) {
+  return _then(FfiFileContent_Text(
+lineCount: null == lineCount ? _self.lineCount : lineCount // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiFileContent_Binary extends FfiFileContent {
+  const FfiFileContent_Binary(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiFileContent_Binary);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiFileContent.binary()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiFileContent_TooLarge extends FfiFileContent {
+  const FfiFileContent_TooLarge({required this.size}): super._();
+  
+
+ final  BigInt size;
+
+/// Create a copy of FfiFileContent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiFileContent_TooLargeCopyWith<FfiFileContent_TooLarge> get copyWith => _$FfiFileContent_TooLargeCopyWithImpl<FfiFileContent_TooLarge>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiFileContent_TooLarge&&(identical(other.size, size) || other.size == size));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,size);
+}
+
+@override
+String toString() {
+    return 'FfiFileContent.tooLarge(size: $size)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiFileContent_TooLargeCopyWith<$Res> implements $FfiFileContentCopyWith<$Res> {
+  factory $FfiFileContent_TooLargeCopyWith(FfiFileContent_TooLarge value, $Res Function(FfiFileContent_TooLarge) _then) = _$FfiFileContent_TooLargeCopyWithImpl;
+@useResult
+$Res call({
+ BigInt size
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiFileContent_TooLargeCopyWithImpl<$Res>
+    implements $FfiFileContent_TooLargeCopyWith<$Res> {
+  _$FfiFileContent_TooLargeCopyWithImpl(this._self, this._then);
+
+  final FfiFileContent_TooLarge _self;
+  final $Res Function(FfiFileContent_TooLarge) _then;
+
+/// Create a copy of FfiFileContent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? size = null,}) {
+  return _then(FfiFileContent_TooLarge(
+size: null == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
+as BigInt,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$FfiRebaseAction {
 
 
@@ -1690,6 +2024,266 @@ class _$FfiSideRow_PairCopyWithImpl<$Res>
 left: freezed == left ? _self.left : left // ignore: cast_nullable_to_non_nullable
 as FfiCell?,right: freezed == right ? _self.right : right // ignore: cast_nullable_to_non_nullable
 as FfiCell?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$FfiTreeSource {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiTreeSource);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiTreeSource()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiTreeSourceCopyWith<$Res>  {
+$FfiTreeSourceCopyWith(FfiTreeSource _, $Res Function(FfiTreeSource) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiTreeSource].
+extension FfiTreeSourcePatterns on FfiTreeSource {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiTreeSource_WorkingTree value)?  workingTree,TResult Function( FfiTreeSource_Commit value)?  commit,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiTreeSource_WorkingTree() when workingTree != null:
+return workingTree(_that);case FfiTreeSource_Commit() when commit != null:
+return commit(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiTreeSource_WorkingTree value)  workingTree,required TResult Function( FfiTreeSource_Commit value)  commit,}){
+final _that = this;
+switch (_that) {
+case FfiTreeSource_WorkingTree():
+return workingTree(_that);case FfiTreeSource_Commit():
+return commit(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiTreeSource_WorkingTree value)?  workingTree,TResult? Function( FfiTreeSource_Commit value)?  commit,}){
+final _that = this;
+switch (_that) {
+case FfiTreeSource_WorkingTree() when workingTree != null:
+return workingTree(_that);case FfiTreeSource_Commit() when commit != null:
+return commit(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  workingTree,TResult Function( String oid)?  commit,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiTreeSource_WorkingTree() when workingTree != null:
+return workingTree();case FfiTreeSource_Commit() when commit != null:
+return commit(_that.oid);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  workingTree,required TResult Function( String oid)  commit,}) {final _that = this;
+switch (_that) {
+case FfiTreeSource_WorkingTree():
+return workingTree();case FfiTreeSource_Commit():
+return commit(_that.oid);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  workingTree,TResult? Function( String oid)?  commit,}) {final _that = this;
+switch (_that) {
+case FfiTreeSource_WorkingTree() when workingTree != null:
+return workingTree();case FfiTreeSource_Commit() when commit != null:
+return commit(_that.oid);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiTreeSource_WorkingTree extends FfiTreeSource {
+  const FfiTreeSource_WorkingTree(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiTreeSource_WorkingTree);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiTreeSource.workingTree()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiTreeSource_Commit extends FfiTreeSource {
+  const FfiTreeSource_Commit({required this.oid}): super._();
+  
+
+ final  String oid;
+
+/// Create a copy of FfiTreeSource
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiTreeSource_CommitCopyWith<FfiTreeSource_Commit> get copyWith => _$FfiTreeSource_CommitCopyWithImpl<FfiTreeSource_Commit>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiTreeSource_Commit&&(identical(other.oid, oid) || other.oid == oid));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,oid);
+}
+
+@override
+String toString() {
+    return 'FfiTreeSource.commit(oid: $oid)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiTreeSource_CommitCopyWith<$Res> implements $FfiTreeSourceCopyWith<$Res> {
+  factory $FfiTreeSource_CommitCopyWith(FfiTreeSource_Commit value, $Res Function(FfiTreeSource_Commit) _then) = _$FfiTreeSource_CommitCopyWithImpl;
+@useResult
+$Res call({
+ String oid
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiTreeSource_CommitCopyWithImpl<$Res>
+    implements $FfiTreeSource_CommitCopyWith<$Res> {
+  _$FfiTreeSource_CommitCopyWithImpl(this._self, this._then);
+
+  final FfiTreeSource_Commit _self;
+  final $Res Function(FfiTreeSource_Commit) _then;
+
+/// Create a copy of FfiTreeSource
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? oid = null,}) {
+  return _then(FfiTreeSource_Commit(
+oid: null == oid ? _self.oid : oid // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

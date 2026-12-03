@@ -432,17 +432,22 @@ class _TagRow extends StatelessWidget {
   }
 }
 
-/// Overview (with how many repositories need attention) and Settings; a
-/// "Polling" line only when the file watcher failed.
+/// Files (repo open), Overview (repos needing attention), Settings; "Polling" when the watcher failed.
 class _Footer extends StatelessWidget {
   const _Footer();
 
   @override
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
-    final (overview, attention, polling) = AppScope.select(
+    final (overview, files, onRepo, attention, polling) = AppScope.select(
       context,
-      (m) => (m.view == FfiView.overview || m.snap.repo == null, m.attentionCount, !m.snap.watcherOk && m.snap.repo != null),
+      (m) => (
+        m.view == FfiView.overview || m.snap.repo == null,
+        m.view == FfiView.files && m.snap.repo != null,
+        m.snap.repo != null,
+        m.attentionCount,
+        !m.snap.watcherOk && m.snap.repo != null,
+      ),
     );
     Widget row(IconData icon, String label, {bool selected = false, Widget? trailing, required VoidCallback onTap}) =>
         SidebarTile(
@@ -477,6 +482,10 @@ class _Footer extends StatelessWidget {
               ]),
             ),
           ),
+        // A second click goes back to the graph.
+        if (onRepo)
+          row(Icons.folder_copy_outlined, tr('Files'),
+              selected: files, onTap: () => model.setView(files ? FfiView.history : FfiView.files)),
         row(Icons.dashboard_outlined, tr('Overview'),
             selected: overview,
             trailing: attention > 0 ? CountBadge('$attention', color: warnText(context)) : null,

@@ -167,11 +167,13 @@ class GraphLayout {
   }
 }
 
+/// The abbreviated SHA (the first 7 characters, as git shows them).
+String shortSha(String oid) => oid.length > 7 ? oid.substring(0, 7) : oid;
+
 /// What the core no longer sends per node (it would be copied for every
 /// commit): derived on demand.
 extension GraphNodeDerived on FfiGraphNode {
-  /// The abbreviated SHA (the first 7 characters, as git shows them).
-  String get shortOid => oid.length > 7 ? oid.substring(0, 7) : oid;
+  String get shortOid => shortSha(oid);
 }
 
 extension GraphAuthors on FfiGraph {

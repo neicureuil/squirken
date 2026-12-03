@@ -30,6 +30,7 @@ List<PaletteEntry> paletteEntries(AppModel model) {
     PaletteEntry(tr('Go to overview'), _shortcut('1'), () => model.setView(FfiView.overview)),
     PaletteEntry(tr('Go to history'), _shortcut('2'), () => model.setView(FfiView.history)),
     PaletteEntry(tr('Go to changes'), _shortcut('3'), () => model.setView(FfiView.changes)),
+    PaletteEntry(tr('Browse files'), _shortcut('4'), () => model.setView(FfiView.files)),
     PaletteEntry(tr('Refresh'), _shortcut('R'), () => model.send(const FfiCommand.refresh())),
   ];
   final repo = snap.repo;

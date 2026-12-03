@@ -17,6 +17,8 @@ pub struct RepoInfo {
     pub head_branch: Option<String>,
     /// True when HEAD is detached (not on a branch).
     pub detached: bool,
+    /// The commit HEAD points at (`None` on an unborn branch).
+    pub head_oid: Option<String>,
 }
 
 /// The author/committer identity read from git config.
@@ -61,16 +63,17 @@ pub fn info(repo: &Repository) -> Result<RepoInfo> {
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "repository".to_string());
 
-    let (head_branch, detached) = match repo.head() {
+    let (head_branch, detached, head_oid) = match repo.head() {
         Ok(head) => {
+            let oid = head.target().map(|oid| oid.to_string());
             if repo.head_detached().unwrap_or(false) {
-                (None, true)
+                (None, true, oid)
             } else {
-                (head.shorthand().ok().map(str::to_string), false)
+                (head.shorthand().ok().map(str::to_string), false, oid)
             }
         }
         // Unborn branch (fresh repo, no commits yet).
-        Err(_) => (None, false),
+        Err(_) => (None, false, None),
     };
 
     Ok(RepoInfo {
@@ -78,6 +81,7 @@ pub fn info(repo: &Repository) -> Result<RepoInfo> {
         name,
         head_branch,
         detached,
+        head_oid,
     })
 }
 

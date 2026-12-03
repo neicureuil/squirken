@@ -75,13 +75,12 @@ List<TreeNode<T>> _sorted<T>(List<TreeNode<T>> nodes) => [...nodes]
     return a.name.toLowerCase().compareTo(b.name.toLowerCase());
   });
 
-/// The visible rows: every node depth-first, skipping what's under a folder
-/// whose path is in `collapsed`.
-List<TreeRow<T>> flattenTree<T>(List<TreeNode<T>> roots, Set<String> collapsed) {
+/// The visible rows, depth-first, skipping folders in `collapsed` (when `startFolded`: those not in it).
+List<TreeRow<T>> flattenTree<T>(List<TreeNode<T>> roots, Set<String> collapsed, {bool startFolded = false}) {
   final out = <TreeRow<T>>[];
   void walk(TreeNode<T> node, int depth) {
     out.add((node: node, depth: depth));
-    if (node.isFolder && !collapsed.contains(node.path)) {
+    if (node.isFolder && collapsed.contains(node.path) == startFolded) {
       for (final c in node.children) {
         walk(c, depth + 1);
       }

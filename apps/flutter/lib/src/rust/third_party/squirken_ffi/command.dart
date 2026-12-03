@@ -167,6 +167,12 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.saveEdit({required String text}) =
       FfiCommand_SaveEdit;
   const factory FfiCommand.cancelEdit() = FfiCommand_CancelEdit;
+
+  /// Show the file browser (`files_list()` / `open_file()`); `None` leaves it.
+  const factory FfiCommand.browseFiles({FfiTreeSource? source}) =
+      FfiCommand_BrowseFiles;
+  const factory FfiCommand.openFile({required String path}) =
+      FfiCommand_OpenFile;
   const factory FfiCommand.commit({required String message}) =
       FfiCommand_Commit;
   const factory FfiCommand.setAmend({required bool on_}) = FfiCommand_SetAmend;

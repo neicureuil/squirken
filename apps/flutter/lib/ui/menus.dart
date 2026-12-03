@@ -211,6 +211,7 @@ List<MenuEntry> commitActionEntries(AppModel model, String oid) => [
       MenuEntry(tr('Reset current branch to here…'), () => model.openSheet(ResetSheet(oid)),
           destructive: true),
       const MenuEntry.divider(),
+      MenuEntry(tr('Browse files at this commit'), () => model.browseFiles(FfiTreeSource.commit(oid: oid))),
       MenuEntry(tr('Copy commit SHA'), () => model.copy(oid)),
     ];
 

@@ -132,6 +132,12 @@ pub enum Command {
     SaveEdit(String),
     CancelEdit,
 
+    // File browser
+    /// Show the open repository's files at a commit or in the working tree; `None` leaves the file browser.
+    BrowseFiles(Option<git::tree::TreeSource>),
+    /// Open one of the browsed files (repo-relative path).
+    OpenFile(String),
+
     // Commit composer
     Commit(String),
     SetAmend(bool),
@@ -269,6 +275,10 @@ pub(crate) enum Finished {
     /// A file read for the editor (edit generation, file).
     EditLoaded(u64, Result<git::worktree::EditableFile, GitError>),
     EditSaved(Result<(), GitError>),
+    /// The file browser's list (files generation, the paths).
+    FilesListed(u64, Result<Vec<String>, GitError>),
+    /// A file read for the file browser (file generation, file).
+    FileRead(u64, Result<super::state::OpenFile, GitError>),
     /// A commit finished (whether it amended, the new oid).
     CommitDone(bool, Result<String, GitError>),
     AmendBaseLoaded(Result<AmendBase, GitError>),

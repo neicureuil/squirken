@@ -12,7 +12,7 @@ use crate::git::status::WorkingStatus;
 use crate::git::{self, GitError};
 use crate::syntax::DiffHighlight;
 
-use super::state::{DiffRequest, ImageDiff, ImageVersion};
+use super::state::{DiffRequest, ImageDiff, ImageVersion, OpenFile};
 
 /// Bundle of everything loaded for a repository in one blocking pass.
 #[derive(Debug, Clone)]
@@ -116,6 +116,17 @@ pub fn diff(path: &Path, request: DiffRequest) -> Result<Option<LoadedDiff>, Git
         }
         None => Ok(None),
     }
+}
+
+/// Read one file of `source` for the file browser, highlighted when its language is known.
+pub fn open_file(path: &Path, source: &git::tree::TreeSource, rel: String) -> Result<OpenFile, GitError> {
+    let repo = git::repo::open(path)?;
+    let content = git::tree::read(&repo, source, &rel)?;
+    let spans = match &content {
+        git::tree::FileContent::Text(text) => crate::syntax::highlight_file(&rel, text.as_bytes()),
+        _ => None,
+    };
+    Ok(OpenFile { path: rel, content, spans })
 }
 
 fn side(request: &DiffRequest) -> git::diff::DiffSide<'_> {
