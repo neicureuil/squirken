@@ -386,13 +386,13 @@ impl Core {
             Command::Fetch => {
                 let Some(path) = self.open_path() else { return };
                 self.start_transfer("Fetching");
-                self.transport(transfer::fetch_op(path, None));
+                self.transport(transfer::fetch_op(path, None, self.state.settings.fetch.prune));
             }
             Command::Pull | Command::Sync => {
                 let Some(path) = self.open_path() else { return };
                 self.internal.syncing = matches!(command, Command::Sync);
                 self.start_transfer(if self.internal.syncing { "Syncing" } else { "Pulling" });
-                self.transport(transfer::pull_op(path, None));
+                self.transport(transfer::pull_op(path, None, self.state.settings.fetch.prune));
             }
             Command::Push => {
                 let Some(path) = self.open_path() else { return };
@@ -553,6 +553,10 @@ impl Core {
                 if self.state.repo_path.is_some() {
                     self.git_op(None, move |repo| git::repo::write_identity(repo, &identity));
                 }
+            }
+            Command::SetFetchPrune(on) => {
+                self.state.settings.fetch.prune = on;
+                self.state.settings.save();
             }
             Command::ConnectForge { kind, url, token } => {
                 let token = token.trim().to_string();
@@ -1551,14 +1555,15 @@ impl Core {
         }
         // `bulk` drives its own activity line: `busy` may be another op's.
         self.state.bulk = Some(BulkOp { kind, pending: targets.len(), done: 0, failures: Vec::new() });
+        let prune = self.state.settings.fetch.prune;
         for path in targets {
             self.blocking(move || {
                 let quiet = |_| {};
                 // Fanned-out ops never prompt: remembered credentials only.
                 let prompt = transfer::stored_prompt();
                 let result = match kind {
-                    BulkKind::Fetch => git::remote::fetch(&path, None, &quiet, &prompt).map(|_| ()),
-                    BulkKind::Pull => git::remote::pull(&path, None, &quiet, &prompt).and_then(|o| match o {
+                    BulkKind::Fetch => git::remote::fetch(&path, None, prune, &quiet, &prompt).map(|_| ()),
+                    BulkKind::Pull => git::remote::pull(&path, None, prune, &quiet, &prompt).and_then(|o| match o {
                         PullOutcome::MergeRequired { .. } => Err(GitError::Message("needs a merge".into())),
                         _ => Ok(()),
                     }),

@@ -1161,17 +1161,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           identity: dco_decode_box_autoadd_ffi_identity(raw[1]),
         );
       case 69:
+        return FfiCommand_SetFetchPrune(on_: dco_decode_bool(raw[1]));
+      case 70:
         return FfiCommand_ConnectForge(
           kind: dco_decode_ffi_forge_kind(raw[1]),
           url: dco_decode_opt_String(raw[2]),
           token: dco_decode_String(raw[3]),
         );
-      case 70:
+      case 71:
         return FfiCommand_ForgeSearch(
           account: dco_decode_String(raw[1]),
           query: dco_decode_String(raw[2]),
         );
-      case 71:
+      case 72:
         return FfiCommand_DisconnectForge(account: dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
@@ -1775,8 +1777,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiSnapshot dco_decode_ffi_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 35)
-      throw Exception('unexpected arr length: expect 35 but see ${arr.length}');
+    if (arr.length != 36)
+      throw Exception('unexpected arr length: expect 36 but see ${arr.length}');
     return FfiSnapshot(
       revision: dco_decode_u_64(arr[0]),
       graphRev: dco_decode_u_64(arr[1]),
@@ -1792,27 +1794,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       repo: dco_decode_opt_box_autoadd_ffi_repo_info(arr[11]),
       identity: dco_decode_ffi_identity(arr[12]),
       defaultIdentity: dco_decode_ffi_identity(arr[13]),
-      branches: dco_decode_list_ffi_branch(arr[14]),
-      tags: dco_decode_list_ffi_tag(arr[15]),
-      stashes: dco_decode_list_ffi_stash(arr[16]),
-      status: dco_decode_ffi_status(arr[17]),
-      merge: dco_decode_opt_box_autoadd_ffi_merge(arr[18]),
-      refFilter: dco_decode_ffi_ref_filter(arr[19]),
-      selection: dco_decode_ffi_selection(arr[20]),
-      commitDetails: dco_decode_opt_box_autoadd_ffi_commit_details(arr[21]),
-      diffRequest: dco_decode_opt_box_autoadd_ffi_diff_request(arr[22]),
-      conflict: dco_decode_opt_box_autoadd_ffi_conflict_file(arr[23]),
-      edit: dco_decode_opt_box_autoadd_ffi_edit_session(arr[24]),
-      amend: dco_decode_bool(arr[25]),
-      amendBase: dco_decode_opt_box_autoadd_ffi_amend_base(arr[26]),
-      rebase: dco_decode_opt_box_autoadd_ffi_rebase_plan(arr[27]),
-      rebaseRunning: dco_decode_bool(arr[28]),
-      transfer: dco_decode_opt_box_autoadd_ffi_transfer(arr[29]),
-      busy: dco_decode_opt_String(arr[30]),
-      forges: dco_decode_list_ffi_forge(arr[31]),
-      forgeConnecting: dco_decode_bool(arr[32]),
-      windowFocused: dco_decode_bool(arr[33]),
-      watcherOk: dco_decode_bool(arr[34]),
+      fetchPrune: dco_decode_bool(arr[14]),
+      branches: dco_decode_list_ffi_branch(arr[15]),
+      tags: dco_decode_list_ffi_tag(arr[16]),
+      stashes: dco_decode_list_ffi_stash(arr[17]),
+      status: dco_decode_ffi_status(arr[18]),
+      merge: dco_decode_opt_box_autoadd_ffi_merge(arr[19]),
+      refFilter: dco_decode_ffi_ref_filter(arr[20]),
+      selection: dco_decode_ffi_selection(arr[21]),
+      commitDetails: dco_decode_opt_box_autoadd_ffi_commit_details(arr[22]),
+      diffRequest: dco_decode_opt_box_autoadd_ffi_diff_request(arr[23]),
+      conflict: dco_decode_opt_box_autoadd_ffi_conflict_file(arr[24]),
+      edit: dco_decode_opt_box_autoadd_ffi_edit_session(arr[25]),
+      amend: dco_decode_bool(arr[26]),
+      amendBase: dco_decode_opt_box_autoadd_ffi_amend_base(arr[27]),
+      rebase: dco_decode_opt_box_autoadd_ffi_rebase_plan(arr[28]),
+      rebaseRunning: dco_decode_bool(arr[29]),
+      transfer: dco_decode_opt_box_autoadd_ffi_transfer(arr[30]),
+      busy: dco_decode_opt_String(arr[31]),
+      forges: dco_decode_list_ffi_forge(arr[32]),
+      forgeConnecting: dco_decode_bool(arr[33]),
+      windowFocused: dco_decode_bool(arr[34]),
+      watcherOk: dco_decode_bool(arr[35]),
     );
   }
 
@@ -2842,6 +2845,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_identity = sse_decode_box_autoadd_ffi_identity(deserializer);
         return FfiCommand_SaveIdentity(identity: var_identity);
       case 69:
+        var var_on_ = sse_decode_bool(deserializer);
+        return FfiCommand_SetFetchPrune(on_: var_on_);
+      case 70:
         var var_kind = sse_decode_ffi_forge_kind(deserializer);
         var var_url = sse_decode_opt_String(deserializer);
         var var_token = sse_decode_String(deserializer);
@@ -2850,11 +2856,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           url: var_url,
           token: var_token,
         );
-      case 70:
+      case 71:
         var var_account = sse_decode_String(deserializer);
         var var_query = sse_decode_String(deserializer);
         return FfiCommand_ForgeSearch(account: var_account, query: var_query);
-      case 71:
+      case 72:
         var var_account = sse_decode_String(deserializer);
         return FfiCommand_DisconnectForge(account: var_account);
       default:
@@ -3545,6 +3551,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_repo = sse_decode_opt_box_autoadd_ffi_repo_info(deserializer);
     var var_identity = sse_decode_ffi_identity(deserializer);
     var var_defaultIdentity = sse_decode_ffi_identity(deserializer);
+    var var_fetchPrune = sse_decode_bool(deserializer);
     var var_branches = sse_decode_list_ffi_branch(deserializer);
     var var_tags = sse_decode_list_ffi_tag(deserializer);
     var var_stashes = sse_decode_list_ffi_stash(deserializer);
@@ -3587,6 +3594,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       repo: var_repo,
       identity: var_identity,
       defaultIdentity: var_defaultIdentity,
+      fetchPrune: var_fetchPrune,
       branches: var_branches,
       tags: var_tags,
       stashes: var_stashes,
@@ -4907,21 +4915,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiCommand_SaveIdentity(identity: final identity):
         sse_encode_i_32(68, serializer);
         sse_encode_box_autoadd_ffi_identity(identity, serializer);
+      case FfiCommand_SetFetchPrune(on_: final on_):
+        sse_encode_i_32(69, serializer);
+        sse_encode_bool(on_, serializer);
       case FfiCommand_ConnectForge(
         kind: final kind,
         url: final url,
         token: final token,
       ):
-        sse_encode_i_32(69, serializer);
+        sse_encode_i_32(70, serializer);
         sse_encode_ffi_forge_kind(kind, serializer);
         sse_encode_opt_String(url, serializer);
         sse_encode_String(token, serializer);
       case FfiCommand_ForgeSearch(account: final account, query: final query):
-        sse_encode_i_32(70, serializer);
+        sse_encode_i_32(71, serializer);
         sse_encode_String(account, serializer);
         sse_encode_String(query, serializer);
       case FfiCommand_DisconnectForge(account: final account):
-        sse_encode_i_32(71, serializer);
+        sse_encode_i_32(72, serializer);
         sse_encode_String(account, serializer);
     }
   }
@@ -5455,6 +5466,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_ffi_repo_info(self.repo, serializer);
     sse_encode_ffi_identity(self.identity, serializer);
     sse_encode_ffi_identity(self.defaultIdentity, serializer);
+    sse_encode_bool(self.fetchPrune, serializer);
     sse_encode_list_ffi_branch(self.branches, serializer);
     sse_encode_list_ffi_tag(self.tags, serializer);
     sse_encode_list_ffi_stash(self.stashes, serializer);

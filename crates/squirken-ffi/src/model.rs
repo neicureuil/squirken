@@ -837,6 +837,8 @@ pub struct FfiSnapshot {
     pub identity: FfiIdentity,
     /// The saved default identity (Settings › Identity).
     pub default_identity: FfiIdentity,
+    /// Fetch / pull drop remote-tracking branches deleted on the remote (Settings › General).
+    pub fetch_prune: bool,
     pub branches: Vec<FfiBranch>,
     pub tags: Vec<FfiTag>,
     pub stashes: Vec<FfiStash>,
@@ -936,6 +938,7 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             name: s.settings.author_name.clone(),
             email: s.settings.author_email.clone(),
         },
+        fetch_prune: s.settings.fetch.prune,
         branches: if !parts.refs { Vec::new() } else { s
             .branches
             .iter()

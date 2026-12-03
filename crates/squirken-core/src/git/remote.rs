@@ -307,11 +307,12 @@ fn resolve_remote_name(repo: &Repository, explicit: Option<&str>) -> String {
     "origin".to_string()
 }
 
-/// Fetch from a remote, updating remote-tracking refs and dropping those whose
+/// Fetch from a remote, updating remote-tracking refs; `prune` drops those whose
 /// branch is gone from the remote (`git fetch --prune`).
 pub fn fetch(
     repo_path: &Path,
     remote: Option<&str>,
+    prune: bool,
     on_progress: ProgressSink,
     prompt: &CredentialPrompt,
 ) -> Result<FetchOutcome> {
@@ -324,7 +325,7 @@ pub fn fetch(
     let mut fo = FetchOptions::new();
     fo.remote_callbacks(callbacks(&auth, &config, on_progress));
     fo.download_tags(AutotagOption::All);
-    fo.prune(FetchPrune::On);
+    fo.prune(if prune { FetchPrune::On } else { FetchPrune::Off });
 
     // Empty refspec slice => use the remote's configured fetch refspecs.
     let refspecs: [&str; 0] = [];
@@ -341,10 +342,11 @@ pub fn fetch(
 pub fn pull(
     repo_path: &Path,
     remote: Option<&str>,
+    prune: bool,
     on_progress: ProgressSink,
     prompt: &CredentialPrompt,
 ) -> Result<PullOutcome> {
-    fetch(repo_path, remote, on_progress, prompt)?;
+    fetch(repo_path, remote, prune, on_progress, prompt)?;
 
     let repo = Repository::open(repo_path)?;
     let head = repo.head()?;
@@ -602,7 +604,7 @@ mod tests {
         let t = TestRepo::new();
         t.commit_file("a", "1", "c1");
         let noop = |_p: RemoteProgress| {};
-        assert!(fetch(t.path(), Some("nope"), &noop, &no_prompt()).is_err());
+        assert!(fetch(t.path(), Some("nope"), true, &noop, &no_prompt()).is_err());
     }
 
     #[cfg(target_os = "macos")]
@@ -668,19 +670,21 @@ mod tests {
     }
 
     #[test]
-    fn fetch_prunes_branches_deleted_on_the_remote_but_keeps_local_tags() {
+    fn fetch_prunes_branches_deleted_on_the_remote_only_when_asked() {
         let t = TestRepo::new();
         let c1 = t.commit_file("a", "1", "c1");
         let (bare, _dir, _) = with_bare_origin(&t);
         t.branch("gone");
         let noop = |_p: RemoteProgress| {};
         push(t.path(), None, Some("gone"), false, &noop, &no_prompt()).unwrap();
-        fetch(t.path(), None, &noop, &no_prompt()).unwrap();
+        fetch(t.path(), None, true, &noop, &no_prompt()).unwrap();
         assert!(t.repo.find_reference("refs/remotes/origin/gone").is_ok());
 
         bare.find_reference("refs/heads/gone").unwrap().delete().unwrap();
         t.repo.tag_lightweight("local-only", &t.repo.find_object(c1, None).unwrap(), false).unwrap();
-        fetch(t.path(), None, &noop, &no_prompt()).unwrap();
+        fetch(t.path(), None, false, &noop, &no_prompt()).unwrap();
+        assert!(t.repo.find_reference("refs/remotes/origin/gone").is_ok(), "kept without prune");
+        fetch(t.path(), None, true, &noop, &no_prompt()).unwrap();
 
         assert!(t.repo.find_reference("refs/remotes/origin/gone").is_err(), "stale ref pruned");
         assert!(t.repo.find_reference("refs/tags/local-only").is_ok(), "local tags survive");
@@ -688,7 +692,7 @@ mod tests {
 
     fn pull_head(t: &TestRepo) -> Result<PullOutcome> {
         let noop = |_p: RemoteProgress| {};
-        pull(t.path(), None, &noop, &no_prompt())
+        pull(t.path(), None, true, &noop, &no_prompt())
     }
 
     /// origin is one commit (touching `a.txt`) ahead of the local branch, which tracks it.
@@ -775,7 +779,7 @@ mod tests {
         let u = TestRepo::new();
         u.repo.remote("origin", dir.path().to_str().unwrap()).unwrap();
         let noop = |_p: RemoteProgress| {};
-        let fetched = cancellable(|| true, || fetch(u.path(), None, &noop, &no_prompt()));
+        let fetched = cancellable(|| true, || fetch(u.path(), None, true, &noop, &no_prompt()));
         assert!(fetched.is_err());
         assert!(!cancelled(), "the flag is scoped to the call");
     }
