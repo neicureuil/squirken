@@ -79,6 +79,7 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.createBranch({
     required String name,
     String? target,
+    required bool checkout,
   }) = FfiCommand_CreateBranch;
   const factory FfiCommand.deleteBranch({required String name}) =
       FfiCommand_DeleteBranch;

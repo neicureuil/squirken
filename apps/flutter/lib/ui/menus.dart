@@ -189,6 +189,9 @@ List<MenuEntry> commitMenuEntries(AppModel model, String oid,
                   () => model.send(FfiCommand.checkoutRemote(name: b.name)))
               : MenuEntry(tr('Checkout %@', [b.name]),
                   () => model.send(FfiCommand.switchBranch(name: b.name))),
+        for (final b in branches.where((b) => b.kind == FfiRefKind.remoteBranch))
+          MenuEntry(tr('Checkout %@ (detached)', [b.name]),
+              () => model.send(FfiCommand.checkoutCommit(oid: oid))),
         for (final b in branches)
           MenuEntry(tr('Merge %@ into %@', [b.name, _head(model)]),
               () => model.send(FfiCommand.mergeInto(rev: b.name))),
@@ -243,6 +246,9 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
     ] else ...[
       MenuEntry(tr('Checkout %@', [localNameForRemote(remote: branch.name)]),
           () => model.send(FfiCommand.checkoutRemote(name: branch.name))),
+      if (branch.target != null)
+        MenuEntry(tr('Checkout %@ (detached)', [branch.name]),
+            () => model.send(FfiCommand.checkoutCommit(oid: branch.target!))),
       MenuEntry(tr('Merge %@ into %@', [branch.name, head]),
           () => model.send(FfiCommand.mergeInto(rev: branch.name))),
       ...visibility(),

@@ -70,7 +70,8 @@ pub enum Command {
     CheckoutRemote(String),
     /// Confirmed after `Prompt::AutoStash`: stash, check out, restore.
     AutoStash(AutoStashTarget),
-    CreateBranch { name: String, target: Option<String> },
+    /// Branch at `target` (HEAD when `None`), switched to when `checkout`.
+    CreateBranch { name: String, target: Option<String>, checkout: bool },
     DeleteBranch(String),
     /// Tag `rev` (HEAD when `None`).
     CreateTag { name: String, rev: Option<String> },
@@ -260,6 +261,8 @@ pub(crate) enum Finished {
     CommitDetailsLoaded(String, Result<CommitDetails, GitError>),
     CheckoutCommitAttempted(Result<SwitchOutcome, GitError>, String),
     SwitchAttempted(String, Result<SwitchOutcome, GitError>),
+    /// A branch was created, then switched to.
+    BranchCreated(String, Result<SwitchOutcome, GitError>),
     AutoStashDone(Result<AutoStashOutcome, GitError>),
     /// A git op finished; the string is its success notice (`None` = silent),
     /// then what to re-read.

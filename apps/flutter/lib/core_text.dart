@@ -78,6 +78,7 @@ abstract final class CoreText {
     _rule(r'Switched — your local changes were restored', (g) => tr('Switched — your local changes were restored')),
     _rule(r'Switched', (g) => tr('Switched')),
     _rule(r'Created branch (.+)', (g) => tr('Created branch %@', [g[1]])),
+    _rule(r'Created and switched to (.+)', (g) => tr('Created and switched to %@', [g[1]])),
     _rule(r'Deleted branch (.+)', (g) => tr('Deleted branch %@', [g[1]])),
     _rule(r'Created tag (.+)', (g) => tr('Created tag %@', [g[1]])),
     _rule(r'Deleted tag (.+)', (g) => tr('Deleted tag %@', [g[1]])),
