@@ -5,8 +5,8 @@
 #
 # `version` and `sha256` are rewritten by .github/workflows/cask.yml each time a release is published.
 cask "squirken" do
-  version "0.0.3"
-  sha256 "a167c4e51aea28df265a9bd0cfbea20e3fde77afaf37efaf15ff95fc888df631"
+  version "0.0.4"
+  sha256 "328fac933e707838661938ce774cec1c557038fb3cb14cb35924a5e15c73af8f"
 
   url "https://github.com/neicureuil/squirken/releases/download/v#{version}/Squirken-#{version}-macos-arm64.zip"
   name "Squirken"
