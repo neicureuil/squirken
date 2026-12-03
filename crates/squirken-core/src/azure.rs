@@ -5,8 +5,6 @@
 //! authenticates with a personal access token sent as HTTP Basic auth with an
 //! empty user name.
 
-use std::time::Duration;
-
 use serde::Deserialize;
 
 use crate::forge::RepoEntry;
@@ -32,16 +30,10 @@ pub fn normalize_org(input: &str) -> String {
 }
 
 fn client() -> Result<reqwest::Client, String> {
-    use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, USER_AGENT};
+    use reqwest::header::{ACCEPT, HeaderMap, HeaderValue};
     let mut headers = HeaderMap::new();
-    headers.insert(USER_AGENT, HeaderValue::from_static("Squirken"));
     headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
-    reqwest::Client::builder()
-        .default_headers(headers)
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())
+    crate::forge::http_client(headers)
 }
 
 /// GET `url` with the token and decode its JSON. A rejected token comes back

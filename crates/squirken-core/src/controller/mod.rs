@@ -32,7 +32,7 @@ pub use command::{
 pub use load::{LoadedDiff, RepoData};
 pub use state::{
     BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, OpenFile, Selection,
-    State, Transfer, View, repo_display_name,
+    State, Transfer, UpdateState, View, repo_display_name,
 };
 
 use crate::git::repo::Identity;
@@ -200,6 +200,9 @@ impl Core {
             transfer: None,
             busy: None,
             forge_connecting: false,
+            update: UpdateState::Idle,
+            update_release: None,
+            update_app: crate::update::installable_app(),
             window_focused: true,
             watcher_ok: true,
             revision: 0,

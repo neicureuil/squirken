@@ -1162,6 +1162,11 @@ const _: fn() = || {
         squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
             let _: String = account;
         }
+        squirken_ffi::command::FfiCommand::CheckForUpdates { interactive } => {
+            let _: bool = interactive;
+        }
+        squirken_ffi::command::FfiCommand::InstallUpdate => {}
+        squirken_ffi::command::FfiCommand::OpenReleasePage => {}
     }
     {
         let FfiCommitDetails = None::<squirken_ffi::model::FfiCommitDetails>.unwrap();
@@ -1267,6 +1272,8 @@ const _: fn() = || {
         squirken_ffi::command::FfiEvent::ForgeConnected { account } => {
             let _: String = account;
         }
+        squirken_ffi::command::FfiEvent::UpdateAvailable => {}
+        squirken_ffi::command::FfiEvent::Relaunch => {}
     }
     {
         let FfiFileBrowser = None::<squirken_ffi::model::FfiFileBrowser>.unwrap();
@@ -1455,6 +1462,11 @@ const _: fn() = || {
         }
     }
     {
+        let FfiRelease = None::<squirken_ffi::model::FfiRelease>.unwrap();
+        let _: String = FfiRelease.version;
+        let _: String = FfiRelease.notes;
+    }
+    {
         let FfiRepoChanges = None::<squirken_ffi::model::FfiRepoChanges>.unwrap();
         let _: String = FfiRepoChanges.path;
         let _: String = FfiRepoChanges.name;
@@ -1546,6 +1558,7 @@ const _: fn() = || {
         let _: bool = FfiSnapshot.forge_connecting;
         let _: bool = FfiSnapshot.window_focused;
         let _: bool = FfiSnapshot.watcher_ok;
+        let _: squirken_ffi::model::FfiUpdate = FfiSnapshot.update;
     }
     {
         let FfiSpan = None::<squirken_ffi::model::FfiSpan>.unwrap();
@@ -1587,6 +1600,26 @@ const _: fn() = || {
         squirken_ffi::model::FfiTreeSource::WorkingTree => {}
         squirken_ffi::model::FfiTreeSource::Commit { oid } => {
             let _: String = oid;
+        }
+    }
+    {
+        let FfiUpdate = None::<squirken_ffi::model::FfiUpdate>.unwrap();
+        let _: squirken_ffi::model::FfiUpdateState = FfiUpdate.state;
+        let _: String = FfiUpdate.current_version;
+        let _: Option<squirken_ffi::model::FfiRelease> = FfiUpdate.release;
+        let _: bool = FfiUpdate.can_install;
+    }
+    match None::<squirken_ffi::model::FfiUpdateState>.unwrap() {
+        squirken_ffi::model::FfiUpdateState::Idle => {}
+        squirken_ffi::model::FfiUpdateState::Checking => {}
+        squirken_ffi::model::FfiUpdateState::UpToDate => {}
+        squirken_ffi::model::FfiUpdateState::Available => {}
+        squirken_ffi::model::FfiUpdateState::Downloading { fraction } => {
+            let _: f32 = fraction;
+        }
+        squirken_ffi::model::FfiUpdateState::Installing => {}
+        squirken_ffi::model::FfiUpdateState::Failed { message } => {
+            let _: String = message;
         }
     }
     {
@@ -2218,6 +2251,18 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     account: var_account,
                 };
             }
+            75 => {
+                let mut var_interactive = <bool>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::CheckForUpdates {
+                    interactive: var_interactive,
+                };
+            }
+            76 => {
+                return squirken_ffi::command::FfiCommand::InstallUpdate;
+            }
+            77 => {
+                return squirken_ffi::command::FfiCommand::OpenReleasePage;
+            }
             _ => {
                 unimplemented!("");
             }
@@ -2450,6 +2495,12 @@ impl SseDecode for squirken_ffi::command::FfiEvent {
                 return squirken_ffi::command::FfiEvent::ForgeConnected {
                     account: var_account,
                 };
+            }
+            16 => {
+                return squirken_ffi::command::FfiEvent::UpdateAvailable;
+            }
+            17 => {
+                return squirken_ffi::command::FfiEvent::Relaunch;
             }
             _ => {
                 unimplemented!("");
@@ -2977,6 +3028,18 @@ impl SseDecode for squirken_ffi::model::FfiRegion {
     }
 }
 
+impl SseDecode for squirken_ffi::model::FfiRelease {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_version = <String>::sse_decode(deserializer);
+        let mut var_notes = <String>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiRelease {
+            version: var_version,
+            notes: var_notes,
+        };
+    }
+}
+
 impl SseDecode for squirken_ffi::model::FfiRepoChanges {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3161,6 +3224,7 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
         let mut var_forgeConnecting = <bool>::sse_decode(deserializer);
         let mut var_windowFocused = <bool>::sse_decode(deserializer);
         let mut var_watcherOk = <bool>::sse_decode(deserializer);
+        let mut var_update = <squirken_ffi::model::FfiUpdate>::sse_decode(deserializer);
         return squirken_ffi::model::FfiSnapshot {
             revision: var_revision,
             graph_rev: var_graphRev,
@@ -3201,6 +3265,7 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
             forge_connecting: var_forgeConnecting,
             window_focused: var_windowFocused,
             watcher_ok: var_watcherOk,
+            update: var_update,
         };
     }
 }
@@ -3317,6 +3382,61 @@ impl SseDecode for squirken_ffi::model::FfiTreeSource {
             1 => {
                 let mut var_oid = <String>::sse_decode(deserializer);
                 return squirken_ffi::model::FfiTreeSource::Commit { oid: var_oid };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for squirken_ffi::model::FfiUpdate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_state = <squirken_ffi::model::FfiUpdateState>::sse_decode(deserializer);
+        let mut var_currentVersion = <String>::sse_decode(deserializer);
+        let mut var_release = <Option<squirken_ffi::model::FfiRelease>>::sse_decode(deserializer);
+        let mut var_canInstall = <bool>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiUpdate {
+            state: var_state,
+            current_version: var_currentVersion,
+            release: var_release,
+            can_install: var_canInstall,
+        };
+    }
+}
+
+impl SseDecode for squirken_ffi::model::FfiUpdateState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return squirken_ffi::model::FfiUpdateState::Idle;
+            }
+            1 => {
+                return squirken_ffi::model::FfiUpdateState::Checking;
+            }
+            2 => {
+                return squirken_ffi::model::FfiUpdateState::UpToDate;
+            }
+            3 => {
+                return squirken_ffi::model::FfiUpdateState::Available;
+            }
+            4 => {
+                let mut var_fraction = <f32>::sse_decode(deserializer);
+                return squirken_ffi::model::FfiUpdateState::Downloading {
+                    fraction: var_fraction,
+                };
+            }
+            5 => {
+                return squirken_ffi::model::FfiUpdateState::Installing;
+            }
+            6 => {
+                let mut var_message = <String>::sse_decode(deserializer);
+                return squirken_ffi::model::FfiUpdateState::Failed {
+                    message: var_message,
+                };
             }
             _ => {
                 unimplemented!("");
@@ -3900,6 +4020,17 @@ impl SseDecode for Option<squirken_ffi::model::FfiRebasePlan> {
             return Some(<squirken_ffi::model::FfiRebasePlan>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<squirken_ffi::model::FfiRelease> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<squirken_ffi::model::FfiRelease>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4558,6 +4689,11 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
                 [74.into_dart(), account.into_into_dart().into_dart()].into_dart()
             }
+            squirken_ffi::command::FfiCommand::CheckForUpdates { interactive } => {
+                [75.into_dart(), interactive.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::InstallUpdate => [76.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::OpenReleasePage => [77.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -4808,6 +4944,8 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiEven
             squirken_ffi::command::FfiEvent::ForgeConnected { account } => {
                 [15.into_dart(), account.into_into_dart().into_dart()].into_dart()
             }
+            squirken_ffi::command::FfiEvent::UpdateAvailable => [16.into_dart()].into_dart(),
+            squirken_ffi::command::FfiEvent::Relaunch => [17.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -5561,6 +5699,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiRegion
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiRelease> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.version.into_into_dart().into_dart(),
+            self.0.notes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiRelease>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiRelease>>
+    for squirken_ffi::model::FfiRelease
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiRelease> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiRepoChanges> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -5766,6 +5925,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiSnapsh
             self.0.forge_connecting.into_into_dart().into_dart(),
             self.0.window_focused.into_into_dart().into_dart(),
             self.0.watcher_ok.into_into_dart().into_dart(),
+            self.0.update.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5961,6 +6121,61 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiTreeSo
     for squirken_ffi::model::FfiTreeSource
 {
     fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiTreeSource> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiUpdate> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.state.into_into_dart().into_dart(),
+            self.0.current_version.into_into_dart().into_dart(),
+            self.0.release.into_into_dart().into_dart(),
+            self.0.can_install.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiUpdate>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiUpdate>>
+    for squirken_ffi::model::FfiUpdate
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiUpdate> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiUpdateState> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            squirken_ffi::model::FfiUpdateState::Idle => [0.into_dart()].into_dart(),
+            squirken_ffi::model::FfiUpdateState::Checking => [1.into_dart()].into_dart(),
+            squirken_ffi::model::FfiUpdateState::UpToDate => [2.into_dart()].into_dart(),
+            squirken_ffi::model::FfiUpdateState::Available => [3.into_dart()].into_dart(),
+            squirken_ffi::model::FfiUpdateState::Downloading { fraction } => {
+                [4.into_dart(), fraction.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::model::FfiUpdateState::Installing => [5.into_dart()].into_dart(),
+            squirken_ffi::model::FfiUpdateState::Failed { message } => {
+                [6.into_dart(), message.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiUpdateState>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiUpdateState>>
+    for squirken_ffi::model::FfiUpdateState
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiUpdateState> {
         self.into()
     }
 }
@@ -6516,6 +6731,16 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
                 <i32>::sse_encode(74, serializer);
                 <String>::sse_encode(account, serializer);
             }
+            squirken_ffi::command::FfiCommand::CheckForUpdates { interactive } => {
+                <i32>::sse_encode(75, serializer);
+                <bool>::sse_encode(interactive, serializer);
+            }
+            squirken_ffi::command::FfiCommand::InstallUpdate => {
+                <i32>::sse_encode(76, serializer);
+            }
+            squirken_ffi::command::FfiCommand::OpenReleasePage => {
+                <i32>::sse_encode(77, serializer);
+            }
             _ => {
                 unimplemented!("");
             }
@@ -6694,6 +6919,12 @@ impl SseEncode for squirken_ffi::command::FfiEvent {
             squirken_ffi::command::FfiEvent::ForgeConnected { account } => {
                 <i32>::sse_encode(15, serializer);
                 <String>::sse_encode(account, serializer);
+            }
+            squirken_ffi::command::FfiEvent::UpdateAvailable => {
+                <i32>::sse_encode(16, serializer);
+            }
+            squirken_ffi::command::FfiEvent::Relaunch => {
+                <i32>::sse_encode(17, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -7112,6 +7343,14 @@ impl SseEncode for squirken_ffi::model::FfiRegion {
     }
 }
 
+impl SseEncode for squirken_ffi::model::FfiRelease {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.version, serializer);
+        <String>::sse_encode(self.notes, serializer);
+    }
+}
+
 impl SseEncode for squirken_ffi::model::FfiRepoChanges {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7259,6 +7498,7 @@ impl SseEncode for squirken_ffi::model::FfiSnapshot {
         <bool>::sse_encode(self.forge_connecting, serializer);
         <bool>::sse_encode(self.window_focused, serializer);
         <bool>::sse_encode(self.watcher_ok, serializer);
+        <squirken_ffi::model::FfiUpdate>::sse_encode(self.update, serializer);
     }
 }
 
@@ -7347,6 +7587,50 @@ impl SseEncode for squirken_ffi::model::FfiTreeSource {
             squirken_ffi::model::FfiTreeSource::Commit { oid } => {
                 <i32>::sse_encode(1, serializer);
                 <String>::sse_encode(oid, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for squirken_ffi::model::FfiUpdate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <squirken_ffi::model::FfiUpdateState>::sse_encode(self.state, serializer);
+        <String>::sse_encode(self.current_version, serializer);
+        <Option<squirken_ffi::model::FfiRelease>>::sse_encode(self.release, serializer);
+        <bool>::sse_encode(self.can_install, serializer);
+    }
+}
+
+impl SseEncode for squirken_ffi::model::FfiUpdateState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            squirken_ffi::model::FfiUpdateState::Idle => {
+                <i32>::sse_encode(0, serializer);
+            }
+            squirken_ffi::model::FfiUpdateState::Checking => {
+                <i32>::sse_encode(1, serializer);
+            }
+            squirken_ffi::model::FfiUpdateState::UpToDate => {
+                <i32>::sse_encode(2, serializer);
+            }
+            squirken_ffi::model::FfiUpdateState::Available => {
+                <i32>::sse_encode(3, serializer);
+            }
+            squirken_ffi::model::FfiUpdateState::Downloading { fraction } => {
+                <i32>::sse_encode(4, serializer);
+                <f32>::sse_encode(fraction, serializer);
+            }
+            squirken_ffi::model::FfiUpdateState::Installing => {
+                <i32>::sse_encode(5, serializer);
+            }
+            squirken_ffi::model::FfiUpdateState::Failed { message } => {
+                <i32>::sse_encode(6, serializer);
+                <String>::sse_encode(message, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -7822,6 +8106,16 @@ impl SseEncode for Option<squirken_ffi::model::FfiRebasePlan> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <squirken_ffi::model::FfiRebasePlan>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<squirken_ffi::model::FfiRelease> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <squirken_ffi::model::FfiRelease>::sse_encode(value, serializer);
         }
     }
 }

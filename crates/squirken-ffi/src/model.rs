@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use squirken_core::controller::{
-    BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, OpenFile, Selection, State, Transfer, View,
+    BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, OpenFile, Selection, State, Transfer, UpdateState, View,
 };
 use squirken_core::forge::{ForgeKind, RepoEntry};
 use squirken_core::git::diff::{DiffLineKind, DiffRow, FileDiff, ImageKind};
@@ -963,6 +963,7 @@ pub struct FfiSnapshot {
     pub forge_connecting: bool,
     pub window_focused: bool,
     pub watcher_ok: bool,
+    pub update: FfiUpdate,
 }
 
 /// Which long lists a snapshot carries (the others come back empty).
@@ -1130,6 +1131,57 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
         forge_connecting: s.forge_connecting,
         window_focused: s.window_focused,
         watcher_ok: s.watcher_ok,
+        update: update(s),
+    }
+}
+
+// --- self-update ------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+/// Where the self-update stands.
+pub enum FfiUpdateState {
+    Idle,
+    Checking,
+    UpToDate,
+    Available,
+    Downloading { fraction: f32 },
+    Installing,
+    Failed { message: String },
+}
+
+/// The newer release found by the last check.
+#[derive(Debug, Clone)]
+pub struct FfiRelease {
+    pub version: String,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiUpdate {
+    pub state: FfiUpdateState,
+    /// This app's version.
+    pub current_version: String,
+    pub release: Option<FfiRelease>,
+    /// The release can be installed in place (else only its page is offered: `OpenReleasePage`).
+    pub can_install: bool,
+}
+
+fn update(s: &State) -> FfiUpdate {
+    FfiUpdate {
+        state: match &s.update {
+            UpdateState::Idle => FfiUpdateState::Idle,
+            UpdateState::Checking => FfiUpdateState::Checking,
+            UpdateState::UpToDate => FfiUpdateState::UpToDate,
+            UpdateState::Available => FfiUpdateState::Available,
+            UpdateState::Downloading(fraction) => FfiUpdateState::Downloading { fraction: *fraction },
+            UpdateState::Installing => FfiUpdateState::Installing,
+            UpdateState::Failed(message) => FfiUpdateState::Failed { message: message.clone() },
+        },
+        current_version: squirken_core::update::app_version().to_string(),
+        release: s.update_release.as_ref().map(|r| FfiRelease { version: r.version.clone(), notes: r.notes.clone() }),
+        can_install: s.update_app.is_some() && s.update_release.as_ref().is_some_and(|r| r.archive.is_some()),
     }
 }
 

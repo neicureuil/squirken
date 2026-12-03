@@ -154,6 +154,13 @@ pub enum Command {
     ForgeSearch { account: String, query: String },
     /// Forget the account with this id and its token.
     DisconnectForge(String),
+
+    // Self-update
+    /// Look for a newer release; a background check (`interactive: false`) stays silent when it fails.
+    CheckForUpdates { interactive: bool },
+    /// Install the release found, when `State::update_app` can be replaced and the release has this system's file.
+    InstallUpdate,
+    OpenReleasePage,
 }
 
 /// What an auto-stash checkout targets.
@@ -222,6 +229,10 @@ pub enum Event {
     PromptClosed(PromptKind),
     /// A hosting account was added (or its token refreshed); carries its id.
     ForgeConnected(String),
+    /// A newer release was found (`State::update_release`).
+    UpdateAvailable,
+    /// The update is installed: quit, the new app opens once this process exits.
+    Relaunch,
 }
 
 /// A message for `Core::update`: a command, or background work finishing.
@@ -287,6 +298,8 @@ pub(crate) enum Finished {
     AmendBaseLoaded(Result<AmendBase, GitError>),
     ForgeTokenVerified { kind: ForgeKind, url: Option<String>, token: String, result: Result<String, String> },
     ForgeReposLoaded { account: String, result: Result<Vec<RepoEntry>, String> },
+    UpdateChecked { interactive: bool, result: Result<crate::update::Release, String> },
+    UpdateInstall(crate::update::InstallEvent),
 }
 
 /// What a finished git op re-reads.

@@ -2,8 +2,6 @@
 //! effects); errors collapse to `String`. Unlike GitHub (octocrab), Gitea is
 //! self-hosted, so every call takes the instance's base URL.
 
-use std::time::Duration;
-
 use serde::Deserialize;
 
 use crate::forge::RepoEntry;
@@ -51,18 +49,12 @@ fn api_base(base: &str) -> String {
 }
 
 fn client(token: &str) -> Result<reqwest::Client, String> {
-    use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, USER_AGENT};
+    use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
     let mut headers = HeaderMap::new();
     let mut auth = HeaderValue::from_str(&format!("token {token}")).map_err(|e| e.to_string())?;
     auth.set_sensitive(true);
     headers.insert(AUTHORIZATION, auth);
-    headers.insert(USER_AGENT, HeaderValue::from_static("Squirken"));
-    reqwest::Client::builder()
-        .default_headers(headers)
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())
+    crate::forge::http_client(headers)
 }
 
 fn convert(r: GiteaRepo) -> RepoEntry {

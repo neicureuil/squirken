@@ -90,6 +90,10 @@ List<PaletteEntry> paletteEntries(AppModel model) {
       model.prefs.theme = model.prefs.theme == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     }),
     PaletteEntry(tr('Settings'), tr('App'), () => model.openSettings(SettingsTab.general)),
+    PaletteEntry(tr('Check for updates'), tr('App'), () {
+      model.openSettings(SettingsTab.general);
+      model.send(const FfiCommand.checkForUpdates(interactive: true));
+    }),
   ]);
   return out;
 }

@@ -13,11 +13,13 @@ use crate::git::tree::TreeSource;
 use crate::git::{self, GitError};
 use crate::settings::Workspace;
 use crate::transfer::{self, TransferDone, TransferEvent};
+use crate::update::{self, InstallEvent};
 use crate::watcher::{RepoChange, WatchEvent};
 
 use super::command::{AfterOp, AutoStashTarget, Command, ComposerEdit, Finished, Event, Prompt, PromptKind};
 use super::state::{
-    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, Selection, Transfer, View, repo_display_name,
+    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, Selection, Transfer, UpdateState, View,
+    repo_display_name,
 };
 use super::{Core, Effect, PAGE, load};
 
@@ -645,6 +647,35 @@ impl Core {
                 self.state.settings.forge_accounts.retain(|a| a.id() != id);
                 self.state.settings.save();
             }
+            Command::CheckForUpdates { interactive } => {
+                if self.state.update.is_busy() {
+                    return;
+                }
+                self.state.update = UpdateState::Checking;
+                self.spawn(Effect::future(async move {
+                    Finished::UpdateChecked { interactive, result: update::check().await }.into()
+                }));
+            }
+            Command::InstallUpdate => {
+                let release = self.state.update_release.as_ref();
+                let (Some(asset), Some(app)) = (release.and_then(|r| r.archive.clone()), self.state.update_app.clone())
+                else {
+                    return;
+                };
+                if self.state.update.is_busy() {
+                    return;
+                }
+                use futures::StreamExt;
+                let version = release.map(|r| r.version.clone()).unwrap_or_default();
+                self.state.update = UpdateState::Downloading(0.0);
+                let events = update::install(asset, version, app);
+                self.spawn(Effect::stream(events.map(|e| Finished::UpdateInstall(e).into())));
+            }
+            Command::OpenReleasePage => {
+                if let Some(release) = &self.state.update_release {
+                    update::open_page(&release.page_url);
+                }
+            }
         }
     }
 
@@ -1083,6 +1114,23 @@ impl Core {
                     Err(e) => self.notify_error(e),
                 }
             }
+            // An install started meanwhile owns the state.
+            Finished::UpdateChecked { .. } if self.state.update.is_busy() && self.state.update != UpdateState::Checking => {}
+            Finished::UpdateChecked { interactive, result } => match result {
+                Ok(release) if update::is_newer(&release.version, update::app_version()) => {
+                    self.state.update_release = Some(release);
+                    self.state.update = UpdateState::Available;
+                    self.emit(Event::UpdateAvailable);
+                }
+                Ok(_) => self.state.update = if interactive { UpdateState::UpToDate } else { UpdateState::Idle },
+                Err(e) => self.state.update = if interactive { UpdateState::Failed(e) } else { UpdateState::Idle },
+            },
+            Finished::UpdateInstall(event) => match event {
+                InstallEvent::Progress(p) => self.state.update = UpdateState::Downloading(p),
+                InstallEvent::Installing => self.state.update = UpdateState::Installing,
+                InstallEvent::Done(Ok(())) => self.emit(Event::Relaunch),
+                InstallEvent::Done(Err(e)) => self.state.update = UpdateState::Failed(e),
+            },
         }
     }
 

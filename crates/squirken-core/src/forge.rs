@@ -3,7 +3,21 @@
 //! Each provider module decodes its own API into these so the UI can list and
 //! clone repositories uniformly.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
+
+/// An HTTP client with Squirken's user agent, the usual timeouts and these extra headers.
+pub(crate) fn http_client(mut headers: reqwest::header::HeaderMap) -> Result<reqwest::Client, String> {
+    use reqwest::header::{HeaderValue, USER_AGENT};
+    headers.insert(USER_AGENT, HeaderValue::from_static("Squirken"));
+    reqwest::Client::builder()
+        .default_headers(headers)
+        .connect_timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|e| e.to_string())
+}
 
 /// A repository surfaced from a hosting provider, trimmed to what the UI shows.
 #[derive(Debug, Clone)]

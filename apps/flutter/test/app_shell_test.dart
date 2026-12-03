@@ -56,6 +56,7 @@ FfiSnapshot snapshot({
       forgeConnecting: false,
       windowFocused: true,
       watcherOk: true,
+      update: const FfiUpdate(state: FfiUpdateState.idle(), currentVersion: '0.0.3', canInstall: false),
     );
 
 class FakeCore implements CoreHandle {

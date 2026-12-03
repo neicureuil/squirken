@@ -123,6 +123,27 @@ pub struct Transfer {
     pub indeterminate: bool,
 }
 
+/// Where the self-update stands.
+#[derive(Debug, Clone, PartialEq)]
+pub enum UpdateState {
+    Idle,
+    Checking,
+    UpToDate,
+    /// `State::update_release` is newer than this app.
+    Available,
+    /// Downloaded fraction, 0 to 1.
+    Downloading(f32),
+    Installing,
+    Failed(String),
+}
+
+impl UpdateState {
+    /// A check, download or install is running.
+    pub fn is_busy(&self) -> bool {
+        matches!(self, UpdateState::Checking | UpdateState::Downloading(_) | UpdateState::Installing)
+    }
+}
+
 /// Everything a front end reads. Mutated only by `Core::update`.
 #[derive(Debug)]
 pub struct State {
@@ -193,6 +214,13 @@ pub struct State {
     pub forges: Vec<ForgeConn>,
     /// A token is being verified (the "add an account" form).
     pub forge_connecting: bool,
+
+    // Self-update.
+    pub update: UpdateState,
+    /// The newer release found by the last check.
+    pub update_release: Option<crate::update::Release>,
+    /// The `.app` an update can replace in place (`None`: only the release page is offered).
+    pub update_app: Option<PathBuf>,
 
     /// Whether the window has focus (a regained focus reloads).
     pub window_focused: bool,

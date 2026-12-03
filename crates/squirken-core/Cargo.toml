@@ -8,7 +8,7 @@ description = "Squirken core — UI-agnostic git layer, services and headless co
 
 [features]
 # Exposes `git::testutil::TestRepo` to other crates' tests (the FFI driver's).
-testutil = ["dep:tempfile"]
+testutil = []
 
 [dependencies]
 # Git — libgit2 bindings. All git operations go through here; never shell out.
@@ -21,7 +21,9 @@ auth-git2.workspace = true
 keyring.workspace = true
 # Hosting integrations: GitHub (octocrab), Gitea and Azure DevOps (REST via reqwest).
 octocrab.workspace = true
-reqwest.workspace = true
+reqwest = { workspace = true, features = ["blocking"] }
+# Checksum of the self-update download.
+sha2.workspace = true
 # Async runtime: blocking pool for git work, channels for the transport bridge.
 tokio.workspace = true
 futures.workspace = true
@@ -38,7 +40,5 @@ image.workspace = true
 # Syntax token classes for the diff view (colors come from each UI).
 syntect.workspace = true
 two-face.workspace = true
-tempfile = { workspace = true, optional = true }
-
-[dev-dependencies]
+# Self-update work folder; `git::testutil::TestRepo`'s throwaway repos.
 tempfile.workspace = true

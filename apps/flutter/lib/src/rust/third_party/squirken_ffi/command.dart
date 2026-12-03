@@ -199,6 +199,14 @@ sealed class FfiCommand with _$FfiCommand {
   }) = FfiCommand_ForgeSearch;
   const factory FfiCommand.disconnectForge({required String account}) =
       FfiCommand_DisconnectForge;
+
+  /// Look for a newer release (`interactive: false` stays silent when it fails).
+  const factory FfiCommand.checkForUpdates({required bool interactive}) =
+      FfiCommand_CheckForUpdates;
+
+  /// Install the release found (only when `snapshot().update.can_install`).
+  const factory FfiCommand.installUpdate() = FfiCommand_InstallUpdate;
+  const factory FfiCommand.openReleasePage() = FfiCommand_OpenReleasePage;
 }
 
 class FfiCredentialAnswer {
@@ -289,6 +297,12 @@ sealed class FfiEvent with _$FfiEvent {
   /// A hosting account was added; carries its id.
   const factory FfiEvent.forgeConnected({required String account}) =
       FfiEvent_ForgeConnected;
+
+  /// A newer release was found (`snapshot().update.release`).
+  const factory FfiEvent.updateAvailable() = FfiEvent_UpdateAvailable;
+
+  /// The update is installed: quit, the new app opens once this process exits.
+  const factory FfiEvent.relaunch() = FfiEvent_Relaunch;
 }
 
 enum FfiHunkOp { stage, unstage, discard }

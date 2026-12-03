@@ -18,6 +18,9 @@ cask "squirken" do
     strategy :github_latest
   end
 
+  # The app replaces itself in place (Settings › General › Updates).
+  auto_updates true
+
   depends_on arch: :arm64
   depends_on macos: :sonoma
 

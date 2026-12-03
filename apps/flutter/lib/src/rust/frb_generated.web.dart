@@ -121,6 +121,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiRebasePlan dco_decode_box_autoadd_ffi_rebase_plan(dynamic raw);
 
   @protected
+  FfiRelease dco_decode_box_autoadd_ffi_release(dynamic raw);
+
+  @protected
   FfiRepoInfo dco_decode_box_autoadd_ffi_repo_info(dynamic raw);
 
   @protected
@@ -292,6 +295,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiRegion dco_decode_ffi_region(dynamic raw);
 
   @protected
+  FfiRelease dco_decode_ffi_release(dynamic raw);
+
+  @protected
   FfiRepoChanges dco_decode_ffi_repo_changes(dynamic raw);
 
   @protected
@@ -335,6 +341,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTreeSource dco_decode_ffi_tree_source(dynamic raw);
+
+  @protected
+  FfiUpdate dco_decode_ffi_update(dynamic raw);
+
+  @protected
+  FfiUpdateState dco_decode_ffi_update_state(dynamic raw);
 
   @protected
   FfiView dco_decode_ffi_view(dynamic raw);
@@ -478,6 +490,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiRebasePlan? dco_decode_opt_box_autoadd_ffi_rebase_plan(dynamic raw);
+
+  @protected
+  FfiRelease? dco_decode_opt_box_autoadd_ffi_release(dynamic raw);
 
   @protected
   FfiRepoInfo? dco_decode_opt_box_autoadd_ffi_repo_info(dynamic raw);
@@ -629,6 +644,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiRebasePlan sse_decode_box_autoadd_ffi_rebase_plan(
     SseDeserializer deserializer,
   );
+
+  @protected
+  FfiRelease sse_decode_box_autoadd_ffi_release(SseDeserializer deserializer);
 
   @protected
   FfiRepoInfo sse_decode_box_autoadd_ffi_repo_info(
@@ -812,6 +830,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiRegion sse_decode_ffi_region(SseDeserializer deserializer);
 
   @protected
+  FfiRelease sse_decode_ffi_release(SseDeserializer deserializer);
+
+  @protected
   FfiRepoChanges sse_decode_ffi_repo_changes(SseDeserializer deserializer);
 
   @protected
@@ -855,6 +876,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTreeSource sse_decode_ffi_tree_source(SseDeserializer deserializer);
+
+  @protected
+  FfiUpdate sse_decode_ffi_update(SseDeserializer deserializer);
+
+  @protected
+  FfiUpdateState sse_decode_ffi_update_state(SseDeserializer deserializer);
 
   @protected
   FfiView sse_decode_ffi_view(SseDeserializer deserializer);
@@ -1038,6 +1065,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiRebasePlan? sse_decode_opt_box_autoadd_ffi_rebase_plan(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FfiRelease? sse_decode_opt_box_autoadd_ffi_release(
     SseDeserializer deserializer,
   );
 
@@ -1229,6 +1261,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_ffi_rebase_plan(
     FfiRebasePlan self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ffi_release(
+    FfiRelease self,
     SseSerializer serializer,
   );
 
@@ -1455,6 +1493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ffi_region(FfiRegion self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ffi_release(FfiRelease self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ffi_repo_changes(
     FfiRepoChanges self,
     SseSerializer serializer,
@@ -1507,6 +1548,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ffi_tree_source(FfiTreeSource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_update(FfiUpdate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_update_state(
+    FfiUpdateState self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_ffi_view(FfiView self, SseSerializer serializer);
@@ -1751,6 +1801,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_ffi_rebase_plan(
     FfiRebasePlan? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_release(
+    FfiRelease? self,
     SseSerializer serializer,
   );
 

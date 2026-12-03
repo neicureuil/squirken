@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Parts`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
 
 class FfiAmendBase {
   final String message;
@@ -1118,6 +1118,25 @@ sealed class FfiRegion with _$FfiRegion {
   }) = FfiRegion_Conflict;
 }
 
+/// The newer release found by the last check.
+class FfiRelease {
+  final String version;
+  final String notes;
+
+  const FfiRelease({required this.version, required this.notes});
+
+  @override
+  int get hashCode => version.hashCode ^ notes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiRelease &&
+          runtimeType == other.runtimeType &&
+          version == other.version &&
+          notes == other.notes;
+}
+
 /// One repository's column of the workspace's side-by-side changes: `files`
 /// once read (empty: clean), `error` if they couldn't be, `loading` until then.
 class FfiRepoChanges {
@@ -1357,6 +1376,7 @@ class FfiSnapshot {
   final bool forgeConnecting;
   final bool windowFocused;
   final bool watcherOk;
+  final FfiUpdate update;
 
   const FfiSnapshot({
     required this.revision,
@@ -1398,6 +1418,7 @@ class FfiSnapshot {
     required this.forgeConnecting,
     required this.windowFocused,
     required this.watcherOk,
+    required this.update,
   });
 
   @override
@@ -1440,7 +1461,8 @@ class FfiSnapshot {
       forges.hashCode ^
       forgeConnecting.hashCode ^
       windowFocused.hashCode ^
-      watcherOk.hashCode;
+      watcherOk.hashCode ^
+      update.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1485,7 +1507,8 @@ class FfiSnapshot {
           forges == other.forges &&
           forgeConnecting == other.forgeConnecting &&
           windowFocused == other.windowFocused &&
-          watcherOk == other.watcherOk;
+          watcherOk == other.watcherOk &&
+          update == other.update;
 }
 
 /// A highlighted run: byte range `start..end` of the line.
@@ -1638,6 +1661,56 @@ sealed class FfiTreeSource with _$FfiTreeSource {
   const factory FfiTreeSource.workingTree() = FfiTreeSource_WorkingTree;
   const factory FfiTreeSource.commit({required String oid}) =
       FfiTreeSource_Commit;
+}
+
+class FfiUpdate {
+  final FfiUpdateState state;
+
+  /// This app's version.
+  final String currentVersion;
+  final FfiRelease? release;
+
+  /// The release can be installed in place (else only its page is offered: `OpenReleasePage`).
+  final bool canInstall;
+
+  const FfiUpdate({
+    required this.state,
+    required this.currentVersion,
+    this.release,
+    required this.canInstall,
+  });
+
+  @override
+  int get hashCode =>
+      state.hashCode ^
+      currentVersion.hashCode ^
+      release.hashCode ^
+      canInstall.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiUpdate &&
+          runtimeType == other.runtimeType &&
+          state == other.state &&
+          currentVersion == other.currentVersion &&
+          release == other.release &&
+          canInstall == other.canInstall;
+}
+
+@freezed
+sealed class FfiUpdateState with _$FfiUpdateState {
+  const FfiUpdateState._();
+
+  const factory FfiUpdateState.idle() = FfiUpdateState_Idle;
+  const factory FfiUpdateState.checking() = FfiUpdateState_Checking;
+  const factory FfiUpdateState.upToDate() = FfiUpdateState_UpToDate;
+  const factory FfiUpdateState.available() = FfiUpdateState_Available;
+  const factory FfiUpdateState.downloading({required double fraction}) =
+      FfiUpdateState_Downloading;
+  const factory FfiUpdateState.installing() = FfiUpdateState_Installing;
+  const factory FfiUpdateState.failed({required String message}) =
+      FfiUpdateState_Failed;
 }
 
 enum FfiView { overview, history, changes, files }

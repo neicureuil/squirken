@@ -352,7 +352,7 @@ extension FfiCommandPatterns on FfiCommand {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiCommand_OpenRepo value)?  openRepo,TResult Function( FfiCommand_Refresh value)?  refresh,TResult Function( FfiCommand_WindowFocused value)?  windowFocused,TResult Function( FfiCommand_PollWorkingTree value)?  pollWorkingTree,TResult Function( FfiCommand_SelectWorkspace value)?  selectWorkspace,TResult Function( FfiCommand_CreateWorkspace value)?  createWorkspace,TResult Function( FfiCommand_UpdateWorkspace value)?  updateWorkspace,TResult Function( FfiCommand_DeleteWorkspace value)?  deleteWorkspace,TResult Function( FfiCommand_RemoveRepoFromWorkspace value)?  removeRepoFromWorkspace,TResult Function( FfiCommand_ScanFolder value)?  scanFolder,TResult Function( FfiCommand_RefreshSummaries value)?  refreshSummaries,TResult Function( FfiCommand_ShowWorkspaceChanges value)?  showWorkspaceChanges,TResult Function( FfiCommand_FetchAll value)?  fetchAll,TResult Function( FfiCommand_PullAll value)?  pullAll,TResult Function( FfiCommand_LoadMore value)?  loadMore,TResult Function( FfiCommand_SelectCommit value)?  selectCommit,TResult Function( FfiCommand_SelectWorkingTree value)?  selectWorkingTree,TResult Function( FfiCommand_CloseDrawer value)?  closeDrawer,TResult Function( FfiCommand_CheckoutCommit value)?  checkoutCommit,TResult Function( FfiCommand_SetBranchesHidden value)?  setBranchesHidden,TResult Function( FfiCommand_ToggleSolo value)?  toggleSolo,TResult Function( FfiCommand_ClearRefFilter value)?  clearRefFilter,TResult Function( FfiCommand_SwitchBranch value)?  switchBranch,TResult Function( FfiCommand_CheckoutRemote value)?  checkoutRemote,TResult Function( FfiCommand_AutoStash value)?  autoStash,TResult Function( FfiCommand_CreateBranch value)?  createBranch,TResult Function( FfiCommand_DeleteBranch value)?  deleteBranch,TResult Function( FfiCommand_CreateTag value)?  createTag,TResult Function( FfiCommand_DeleteTag value)?  deleteTag,TResult Function( FfiCommand_PushTag value)?  pushTag,TResult Function( FfiCommand_CherryPick value)?  cherryPick,TResult Function( FfiCommand_RevertCommit value)?  revertCommit,TResult Function( FfiCommand_ResetTo value)?  resetTo,TResult Function( FfiCommand_PlanRebase value)?  planRebase,TResult Function( FfiCommand_RebaseSetAction value)?  rebaseSetAction,TResult Function( FfiCommand_RebaseMove value)?  rebaseMove,TResult Function( FfiCommand_RunRebase value)?  runRebase,TResult Function( FfiCommand_CancelRebase value)?  cancelRebase,TResult Function( FfiCommand_SaveStash value)?  saveStash,TResult Function( FfiCommand_ApplyStash value)?  applyStash,TResult Function( FfiCommand_DropStash value)?  dropStash,TResult Function( FfiCommand_MergeInto value)?  mergeInto,TResult Function( FfiCommand_AbortMerge value)?  abortMerge,TResult Function( FfiCommand_ShowConflict value)?  showConflict,TResult Function( FfiCommand_ResolveBlock value)?  resolveBlock,TResult Function( FfiCommand_ResolveFile value)?  resolveFile,TResult Function( FfiCommand_MarkResolved value)?  markResolved,TResult Function( FfiCommand_Fetch value)?  fetch,TResult Function( FfiCommand_Pull value)?  pull,TResult Function( FfiCommand_Push value)?  push,TResult Function( FfiCommand_ForcePush value)?  forcePush,TResult Function( FfiCommand_Sync value)?  sync_,TResult Function( FfiCommand_AnswerCredentials value)?  answerCredentials,TResult Function( FfiCommand_CloneRepo value)?  cloneRepo,TResult Function( FfiCommand_StageFile value)?  stageFile,TResult Function( FfiCommand_UnstageFile value)?  unstageFile,TResult Function( FfiCommand_DiscardFile value)?  discardFile,TResult Function( FfiCommand_StageAll value)?  stageAll,TResult Function( FfiCommand_UnstageAll value)?  unstageAll,TResult Function( FfiCommand_ApplyHunk value)?  applyHunk,TResult Function( FfiCommand_ShowDiff value)?  showDiff,TResult Function( FfiCommand_CloseDiff value)?  closeDiff,TResult Function( FfiCommand_StartEdit value)?  startEdit,TResult Function( FfiCommand_EditDirty value)?  editDirty,TResult Function( FfiCommand_SaveEdit value)?  saveEdit,TResult Function( FfiCommand_CancelEdit value)?  cancelEdit,TResult Function( FfiCommand_BrowseFiles value)?  browseFiles,TResult Function( FfiCommand_OpenFile value)?  openFile,TResult Function( FfiCommand_Commit value)?  commit,TResult Function( FfiCommand_SetAmend value)?  setAmend,TResult Function( FfiCommand_SaveIdentity value)?  saveIdentity,TResult Function( FfiCommand_SetFetchPrune value)?  setFetchPrune,TResult Function( FfiCommand_ConnectForge value)?  connectForge,TResult Function( FfiCommand_ForgeSearch value)?  forgeSearch,TResult Function( FfiCommand_DisconnectForge value)?  disconnectForge,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiCommand_OpenRepo value)?  openRepo,TResult Function( FfiCommand_Refresh value)?  refresh,TResult Function( FfiCommand_WindowFocused value)?  windowFocused,TResult Function( FfiCommand_PollWorkingTree value)?  pollWorkingTree,TResult Function( FfiCommand_SelectWorkspace value)?  selectWorkspace,TResult Function( FfiCommand_CreateWorkspace value)?  createWorkspace,TResult Function( FfiCommand_UpdateWorkspace value)?  updateWorkspace,TResult Function( FfiCommand_DeleteWorkspace value)?  deleteWorkspace,TResult Function( FfiCommand_RemoveRepoFromWorkspace value)?  removeRepoFromWorkspace,TResult Function( FfiCommand_ScanFolder value)?  scanFolder,TResult Function( FfiCommand_RefreshSummaries value)?  refreshSummaries,TResult Function( FfiCommand_ShowWorkspaceChanges value)?  showWorkspaceChanges,TResult Function( FfiCommand_FetchAll value)?  fetchAll,TResult Function( FfiCommand_PullAll value)?  pullAll,TResult Function( FfiCommand_LoadMore value)?  loadMore,TResult Function( FfiCommand_SelectCommit value)?  selectCommit,TResult Function( FfiCommand_SelectWorkingTree value)?  selectWorkingTree,TResult Function( FfiCommand_CloseDrawer value)?  closeDrawer,TResult Function( FfiCommand_CheckoutCommit value)?  checkoutCommit,TResult Function( FfiCommand_SetBranchesHidden value)?  setBranchesHidden,TResult Function( FfiCommand_ToggleSolo value)?  toggleSolo,TResult Function( FfiCommand_ClearRefFilter value)?  clearRefFilter,TResult Function( FfiCommand_SwitchBranch value)?  switchBranch,TResult Function( FfiCommand_CheckoutRemote value)?  checkoutRemote,TResult Function( FfiCommand_AutoStash value)?  autoStash,TResult Function( FfiCommand_CreateBranch value)?  createBranch,TResult Function( FfiCommand_DeleteBranch value)?  deleteBranch,TResult Function( FfiCommand_CreateTag value)?  createTag,TResult Function( FfiCommand_DeleteTag value)?  deleteTag,TResult Function( FfiCommand_PushTag value)?  pushTag,TResult Function( FfiCommand_CherryPick value)?  cherryPick,TResult Function( FfiCommand_RevertCommit value)?  revertCommit,TResult Function( FfiCommand_ResetTo value)?  resetTo,TResult Function( FfiCommand_PlanRebase value)?  planRebase,TResult Function( FfiCommand_RebaseSetAction value)?  rebaseSetAction,TResult Function( FfiCommand_RebaseMove value)?  rebaseMove,TResult Function( FfiCommand_RunRebase value)?  runRebase,TResult Function( FfiCommand_CancelRebase value)?  cancelRebase,TResult Function( FfiCommand_SaveStash value)?  saveStash,TResult Function( FfiCommand_ApplyStash value)?  applyStash,TResult Function( FfiCommand_DropStash value)?  dropStash,TResult Function( FfiCommand_MergeInto value)?  mergeInto,TResult Function( FfiCommand_AbortMerge value)?  abortMerge,TResult Function( FfiCommand_ShowConflict value)?  showConflict,TResult Function( FfiCommand_ResolveBlock value)?  resolveBlock,TResult Function( FfiCommand_ResolveFile value)?  resolveFile,TResult Function( FfiCommand_MarkResolved value)?  markResolved,TResult Function( FfiCommand_Fetch value)?  fetch,TResult Function( FfiCommand_Pull value)?  pull,TResult Function( FfiCommand_Push value)?  push,TResult Function( FfiCommand_ForcePush value)?  forcePush,TResult Function( FfiCommand_Sync value)?  sync_,TResult Function( FfiCommand_AnswerCredentials value)?  answerCredentials,TResult Function( FfiCommand_CloneRepo value)?  cloneRepo,TResult Function( FfiCommand_StageFile value)?  stageFile,TResult Function( FfiCommand_UnstageFile value)?  unstageFile,TResult Function( FfiCommand_DiscardFile value)?  discardFile,TResult Function( FfiCommand_StageAll value)?  stageAll,TResult Function( FfiCommand_UnstageAll value)?  unstageAll,TResult Function( FfiCommand_ApplyHunk value)?  applyHunk,TResult Function( FfiCommand_ShowDiff value)?  showDiff,TResult Function( FfiCommand_CloseDiff value)?  closeDiff,TResult Function( FfiCommand_StartEdit value)?  startEdit,TResult Function( FfiCommand_EditDirty value)?  editDirty,TResult Function( FfiCommand_SaveEdit value)?  saveEdit,TResult Function( FfiCommand_CancelEdit value)?  cancelEdit,TResult Function( FfiCommand_BrowseFiles value)?  browseFiles,TResult Function( FfiCommand_OpenFile value)?  openFile,TResult Function( FfiCommand_Commit value)?  commit,TResult Function( FfiCommand_SetAmend value)?  setAmend,TResult Function( FfiCommand_SaveIdentity value)?  saveIdentity,TResult Function( FfiCommand_SetFetchPrune value)?  setFetchPrune,TResult Function( FfiCommand_ConnectForge value)?  connectForge,TResult Function( FfiCommand_ForgeSearch value)?  forgeSearch,TResult Function( FfiCommand_DisconnectForge value)?  disconnectForge,TResult Function( FfiCommand_CheckForUpdates value)?  checkForUpdates,TResult Function( FfiCommand_InstallUpdate value)?  installUpdate,TResult Function( FfiCommand_OpenReleasePage value)?  openReleasePage,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case FfiCommand_OpenRepo() when openRepo != null:
@@ -430,7 +430,10 @@ return saveIdentity(_that);case FfiCommand_SetFetchPrune() when setFetchPrune !=
 return setFetchPrune(_that);case FfiCommand_ConnectForge() when connectForge != null:
 return connectForge(_that);case FfiCommand_ForgeSearch() when forgeSearch != null:
 return forgeSearch(_that);case FfiCommand_DisconnectForge() when disconnectForge != null:
-return disconnectForge(_that);case _:
+return disconnectForge(_that);case FfiCommand_CheckForUpdates() when checkForUpdates != null:
+return checkForUpdates(_that);case FfiCommand_InstallUpdate() when installUpdate != null:
+return installUpdate(_that);case FfiCommand_OpenReleasePage() when openReleasePage != null:
+return openReleasePage(_that);case _:
   return orElse();
 
 }
@@ -448,7 +451,7 @@ return disconnectForge(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiCommand_OpenRepo value)  openRepo,required TResult Function( FfiCommand_Refresh value)  refresh,required TResult Function( FfiCommand_WindowFocused value)  windowFocused,required TResult Function( FfiCommand_PollWorkingTree value)  pollWorkingTree,required TResult Function( FfiCommand_SelectWorkspace value)  selectWorkspace,required TResult Function( FfiCommand_CreateWorkspace value)  createWorkspace,required TResult Function( FfiCommand_UpdateWorkspace value)  updateWorkspace,required TResult Function( FfiCommand_DeleteWorkspace value)  deleteWorkspace,required TResult Function( FfiCommand_RemoveRepoFromWorkspace value)  removeRepoFromWorkspace,required TResult Function( FfiCommand_ScanFolder value)  scanFolder,required TResult Function( FfiCommand_RefreshSummaries value)  refreshSummaries,required TResult Function( FfiCommand_ShowWorkspaceChanges value)  showWorkspaceChanges,required TResult Function( FfiCommand_FetchAll value)  fetchAll,required TResult Function( FfiCommand_PullAll value)  pullAll,required TResult Function( FfiCommand_LoadMore value)  loadMore,required TResult Function( FfiCommand_SelectCommit value)  selectCommit,required TResult Function( FfiCommand_SelectWorkingTree value)  selectWorkingTree,required TResult Function( FfiCommand_CloseDrawer value)  closeDrawer,required TResult Function( FfiCommand_CheckoutCommit value)  checkoutCommit,required TResult Function( FfiCommand_SetBranchesHidden value)  setBranchesHidden,required TResult Function( FfiCommand_ToggleSolo value)  toggleSolo,required TResult Function( FfiCommand_ClearRefFilter value)  clearRefFilter,required TResult Function( FfiCommand_SwitchBranch value)  switchBranch,required TResult Function( FfiCommand_CheckoutRemote value)  checkoutRemote,required TResult Function( FfiCommand_AutoStash value)  autoStash,required TResult Function( FfiCommand_CreateBranch value)  createBranch,required TResult Function( FfiCommand_DeleteBranch value)  deleteBranch,required TResult Function( FfiCommand_CreateTag value)  createTag,required TResult Function( FfiCommand_DeleteTag value)  deleteTag,required TResult Function( FfiCommand_PushTag value)  pushTag,required TResult Function( FfiCommand_CherryPick value)  cherryPick,required TResult Function( FfiCommand_RevertCommit value)  revertCommit,required TResult Function( FfiCommand_ResetTo value)  resetTo,required TResult Function( FfiCommand_PlanRebase value)  planRebase,required TResult Function( FfiCommand_RebaseSetAction value)  rebaseSetAction,required TResult Function( FfiCommand_RebaseMove value)  rebaseMove,required TResult Function( FfiCommand_RunRebase value)  runRebase,required TResult Function( FfiCommand_CancelRebase value)  cancelRebase,required TResult Function( FfiCommand_SaveStash value)  saveStash,required TResult Function( FfiCommand_ApplyStash value)  applyStash,required TResult Function( FfiCommand_DropStash value)  dropStash,required TResult Function( FfiCommand_MergeInto value)  mergeInto,required TResult Function( FfiCommand_AbortMerge value)  abortMerge,required TResult Function( FfiCommand_ShowConflict value)  showConflict,required TResult Function( FfiCommand_ResolveBlock value)  resolveBlock,required TResult Function( FfiCommand_ResolveFile value)  resolveFile,required TResult Function( FfiCommand_MarkResolved value)  markResolved,required TResult Function( FfiCommand_Fetch value)  fetch,required TResult Function( FfiCommand_Pull value)  pull,required TResult Function( FfiCommand_Push value)  push,required TResult Function( FfiCommand_ForcePush value)  forcePush,required TResult Function( FfiCommand_Sync value)  sync_,required TResult Function( FfiCommand_AnswerCredentials value)  answerCredentials,required TResult Function( FfiCommand_CloneRepo value)  cloneRepo,required TResult Function( FfiCommand_StageFile value)  stageFile,required TResult Function( FfiCommand_UnstageFile value)  unstageFile,required TResult Function( FfiCommand_DiscardFile value)  discardFile,required TResult Function( FfiCommand_StageAll value)  stageAll,required TResult Function( FfiCommand_UnstageAll value)  unstageAll,required TResult Function( FfiCommand_ApplyHunk value)  applyHunk,required TResult Function( FfiCommand_ShowDiff value)  showDiff,required TResult Function( FfiCommand_CloseDiff value)  closeDiff,required TResult Function( FfiCommand_StartEdit value)  startEdit,required TResult Function( FfiCommand_EditDirty value)  editDirty,required TResult Function( FfiCommand_SaveEdit value)  saveEdit,required TResult Function( FfiCommand_CancelEdit value)  cancelEdit,required TResult Function( FfiCommand_BrowseFiles value)  browseFiles,required TResult Function( FfiCommand_OpenFile value)  openFile,required TResult Function( FfiCommand_Commit value)  commit,required TResult Function( FfiCommand_SetAmend value)  setAmend,required TResult Function( FfiCommand_SaveIdentity value)  saveIdentity,required TResult Function( FfiCommand_SetFetchPrune value)  setFetchPrune,required TResult Function( FfiCommand_ConnectForge value)  connectForge,required TResult Function( FfiCommand_ForgeSearch value)  forgeSearch,required TResult Function( FfiCommand_DisconnectForge value)  disconnectForge,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiCommand_OpenRepo value)  openRepo,required TResult Function( FfiCommand_Refresh value)  refresh,required TResult Function( FfiCommand_WindowFocused value)  windowFocused,required TResult Function( FfiCommand_PollWorkingTree value)  pollWorkingTree,required TResult Function( FfiCommand_SelectWorkspace value)  selectWorkspace,required TResult Function( FfiCommand_CreateWorkspace value)  createWorkspace,required TResult Function( FfiCommand_UpdateWorkspace value)  updateWorkspace,required TResult Function( FfiCommand_DeleteWorkspace value)  deleteWorkspace,required TResult Function( FfiCommand_RemoveRepoFromWorkspace value)  removeRepoFromWorkspace,required TResult Function( FfiCommand_ScanFolder value)  scanFolder,required TResult Function( FfiCommand_RefreshSummaries value)  refreshSummaries,required TResult Function( FfiCommand_ShowWorkspaceChanges value)  showWorkspaceChanges,required TResult Function( FfiCommand_FetchAll value)  fetchAll,required TResult Function( FfiCommand_PullAll value)  pullAll,required TResult Function( FfiCommand_LoadMore value)  loadMore,required TResult Function( FfiCommand_SelectCommit value)  selectCommit,required TResult Function( FfiCommand_SelectWorkingTree value)  selectWorkingTree,required TResult Function( FfiCommand_CloseDrawer value)  closeDrawer,required TResult Function( FfiCommand_CheckoutCommit value)  checkoutCommit,required TResult Function( FfiCommand_SetBranchesHidden value)  setBranchesHidden,required TResult Function( FfiCommand_ToggleSolo value)  toggleSolo,required TResult Function( FfiCommand_ClearRefFilter value)  clearRefFilter,required TResult Function( FfiCommand_SwitchBranch value)  switchBranch,required TResult Function( FfiCommand_CheckoutRemote value)  checkoutRemote,required TResult Function( FfiCommand_AutoStash value)  autoStash,required TResult Function( FfiCommand_CreateBranch value)  createBranch,required TResult Function( FfiCommand_DeleteBranch value)  deleteBranch,required TResult Function( FfiCommand_CreateTag value)  createTag,required TResult Function( FfiCommand_DeleteTag value)  deleteTag,required TResult Function( FfiCommand_PushTag value)  pushTag,required TResult Function( FfiCommand_CherryPick value)  cherryPick,required TResult Function( FfiCommand_RevertCommit value)  revertCommit,required TResult Function( FfiCommand_ResetTo value)  resetTo,required TResult Function( FfiCommand_PlanRebase value)  planRebase,required TResult Function( FfiCommand_RebaseSetAction value)  rebaseSetAction,required TResult Function( FfiCommand_RebaseMove value)  rebaseMove,required TResult Function( FfiCommand_RunRebase value)  runRebase,required TResult Function( FfiCommand_CancelRebase value)  cancelRebase,required TResult Function( FfiCommand_SaveStash value)  saveStash,required TResult Function( FfiCommand_ApplyStash value)  applyStash,required TResult Function( FfiCommand_DropStash value)  dropStash,required TResult Function( FfiCommand_MergeInto value)  mergeInto,required TResult Function( FfiCommand_AbortMerge value)  abortMerge,required TResult Function( FfiCommand_ShowConflict value)  showConflict,required TResult Function( FfiCommand_ResolveBlock value)  resolveBlock,required TResult Function( FfiCommand_ResolveFile value)  resolveFile,required TResult Function( FfiCommand_MarkResolved value)  markResolved,required TResult Function( FfiCommand_Fetch value)  fetch,required TResult Function( FfiCommand_Pull value)  pull,required TResult Function( FfiCommand_Push value)  push,required TResult Function( FfiCommand_ForcePush value)  forcePush,required TResult Function( FfiCommand_Sync value)  sync_,required TResult Function( FfiCommand_AnswerCredentials value)  answerCredentials,required TResult Function( FfiCommand_CloneRepo value)  cloneRepo,required TResult Function( FfiCommand_StageFile value)  stageFile,required TResult Function( FfiCommand_UnstageFile value)  unstageFile,required TResult Function( FfiCommand_DiscardFile value)  discardFile,required TResult Function( FfiCommand_StageAll value)  stageAll,required TResult Function( FfiCommand_UnstageAll value)  unstageAll,required TResult Function( FfiCommand_ApplyHunk value)  applyHunk,required TResult Function( FfiCommand_ShowDiff value)  showDiff,required TResult Function( FfiCommand_CloseDiff value)  closeDiff,required TResult Function( FfiCommand_StartEdit value)  startEdit,required TResult Function( FfiCommand_EditDirty value)  editDirty,required TResult Function( FfiCommand_SaveEdit value)  saveEdit,required TResult Function( FfiCommand_CancelEdit value)  cancelEdit,required TResult Function( FfiCommand_BrowseFiles value)  browseFiles,required TResult Function( FfiCommand_OpenFile value)  openFile,required TResult Function( FfiCommand_Commit value)  commit,required TResult Function( FfiCommand_SetAmend value)  setAmend,required TResult Function( FfiCommand_SaveIdentity value)  saveIdentity,required TResult Function( FfiCommand_SetFetchPrune value)  setFetchPrune,required TResult Function( FfiCommand_ConnectForge value)  connectForge,required TResult Function( FfiCommand_ForgeSearch value)  forgeSearch,required TResult Function( FfiCommand_DisconnectForge value)  disconnectForge,required TResult Function( FfiCommand_CheckForUpdates value)  checkForUpdates,required TResult Function( FfiCommand_InstallUpdate value)  installUpdate,required TResult Function( FfiCommand_OpenReleasePage value)  openReleasePage,}){
 final _that = this;
 switch (_that) {
 case FfiCommand_OpenRepo():
@@ -526,7 +529,10 @@ return saveIdentity(_that);case FfiCommand_SetFetchPrune():
 return setFetchPrune(_that);case FfiCommand_ConnectForge():
 return connectForge(_that);case FfiCommand_ForgeSearch():
 return forgeSearch(_that);case FfiCommand_DisconnectForge():
-return disconnectForge(_that);}
+return disconnectForge(_that);case FfiCommand_CheckForUpdates():
+return checkForUpdates(_that);case FfiCommand_InstallUpdate():
+return installUpdate(_that);case FfiCommand_OpenReleasePage():
+return openReleasePage(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -540,7 +546,7 @@ return disconnectForge(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiCommand_OpenRepo value)?  openRepo,TResult? Function( FfiCommand_Refresh value)?  refresh,TResult? Function( FfiCommand_WindowFocused value)?  windowFocused,TResult? Function( FfiCommand_PollWorkingTree value)?  pollWorkingTree,TResult? Function( FfiCommand_SelectWorkspace value)?  selectWorkspace,TResult? Function( FfiCommand_CreateWorkspace value)?  createWorkspace,TResult? Function( FfiCommand_UpdateWorkspace value)?  updateWorkspace,TResult? Function( FfiCommand_DeleteWorkspace value)?  deleteWorkspace,TResult? Function( FfiCommand_RemoveRepoFromWorkspace value)?  removeRepoFromWorkspace,TResult? Function( FfiCommand_ScanFolder value)?  scanFolder,TResult? Function( FfiCommand_RefreshSummaries value)?  refreshSummaries,TResult? Function( FfiCommand_ShowWorkspaceChanges value)?  showWorkspaceChanges,TResult? Function( FfiCommand_FetchAll value)?  fetchAll,TResult? Function( FfiCommand_PullAll value)?  pullAll,TResult? Function( FfiCommand_LoadMore value)?  loadMore,TResult? Function( FfiCommand_SelectCommit value)?  selectCommit,TResult? Function( FfiCommand_SelectWorkingTree value)?  selectWorkingTree,TResult? Function( FfiCommand_CloseDrawer value)?  closeDrawer,TResult? Function( FfiCommand_CheckoutCommit value)?  checkoutCommit,TResult? Function( FfiCommand_SetBranchesHidden value)?  setBranchesHidden,TResult? Function( FfiCommand_ToggleSolo value)?  toggleSolo,TResult? Function( FfiCommand_ClearRefFilter value)?  clearRefFilter,TResult? Function( FfiCommand_SwitchBranch value)?  switchBranch,TResult? Function( FfiCommand_CheckoutRemote value)?  checkoutRemote,TResult? Function( FfiCommand_AutoStash value)?  autoStash,TResult? Function( FfiCommand_CreateBranch value)?  createBranch,TResult? Function( FfiCommand_DeleteBranch value)?  deleteBranch,TResult? Function( FfiCommand_CreateTag value)?  createTag,TResult? Function( FfiCommand_DeleteTag value)?  deleteTag,TResult? Function( FfiCommand_PushTag value)?  pushTag,TResult? Function( FfiCommand_CherryPick value)?  cherryPick,TResult? Function( FfiCommand_RevertCommit value)?  revertCommit,TResult? Function( FfiCommand_ResetTo value)?  resetTo,TResult? Function( FfiCommand_PlanRebase value)?  planRebase,TResult? Function( FfiCommand_RebaseSetAction value)?  rebaseSetAction,TResult? Function( FfiCommand_RebaseMove value)?  rebaseMove,TResult? Function( FfiCommand_RunRebase value)?  runRebase,TResult? Function( FfiCommand_CancelRebase value)?  cancelRebase,TResult? Function( FfiCommand_SaveStash value)?  saveStash,TResult? Function( FfiCommand_ApplyStash value)?  applyStash,TResult? Function( FfiCommand_DropStash value)?  dropStash,TResult? Function( FfiCommand_MergeInto value)?  mergeInto,TResult? Function( FfiCommand_AbortMerge value)?  abortMerge,TResult? Function( FfiCommand_ShowConflict value)?  showConflict,TResult? Function( FfiCommand_ResolveBlock value)?  resolveBlock,TResult? Function( FfiCommand_ResolveFile value)?  resolveFile,TResult? Function( FfiCommand_MarkResolved value)?  markResolved,TResult? Function( FfiCommand_Fetch value)?  fetch,TResult? Function( FfiCommand_Pull value)?  pull,TResult? Function( FfiCommand_Push value)?  push,TResult? Function( FfiCommand_ForcePush value)?  forcePush,TResult? Function( FfiCommand_Sync value)?  sync_,TResult? Function( FfiCommand_AnswerCredentials value)?  answerCredentials,TResult? Function( FfiCommand_CloneRepo value)?  cloneRepo,TResult? Function( FfiCommand_StageFile value)?  stageFile,TResult? Function( FfiCommand_UnstageFile value)?  unstageFile,TResult? Function( FfiCommand_DiscardFile value)?  discardFile,TResult? Function( FfiCommand_StageAll value)?  stageAll,TResult? Function( FfiCommand_UnstageAll value)?  unstageAll,TResult? Function( FfiCommand_ApplyHunk value)?  applyHunk,TResult? Function( FfiCommand_ShowDiff value)?  showDiff,TResult? Function( FfiCommand_CloseDiff value)?  closeDiff,TResult? Function( FfiCommand_StartEdit value)?  startEdit,TResult? Function( FfiCommand_EditDirty value)?  editDirty,TResult? Function( FfiCommand_SaveEdit value)?  saveEdit,TResult? Function( FfiCommand_CancelEdit value)?  cancelEdit,TResult? Function( FfiCommand_BrowseFiles value)?  browseFiles,TResult? Function( FfiCommand_OpenFile value)?  openFile,TResult? Function( FfiCommand_Commit value)?  commit,TResult? Function( FfiCommand_SetAmend value)?  setAmend,TResult? Function( FfiCommand_SaveIdentity value)?  saveIdentity,TResult? Function( FfiCommand_SetFetchPrune value)?  setFetchPrune,TResult? Function( FfiCommand_ConnectForge value)?  connectForge,TResult? Function( FfiCommand_ForgeSearch value)?  forgeSearch,TResult? Function( FfiCommand_DisconnectForge value)?  disconnectForge,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiCommand_OpenRepo value)?  openRepo,TResult? Function( FfiCommand_Refresh value)?  refresh,TResult? Function( FfiCommand_WindowFocused value)?  windowFocused,TResult? Function( FfiCommand_PollWorkingTree value)?  pollWorkingTree,TResult? Function( FfiCommand_SelectWorkspace value)?  selectWorkspace,TResult? Function( FfiCommand_CreateWorkspace value)?  createWorkspace,TResult? Function( FfiCommand_UpdateWorkspace value)?  updateWorkspace,TResult? Function( FfiCommand_DeleteWorkspace value)?  deleteWorkspace,TResult? Function( FfiCommand_RemoveRepoFromWorkspace value)?  removeRepoFromWorkspace,TResult? Function( FfiCommand_ScanFolder value)?  scanFolder,TResult? Function( FfiCommand_RefreshSummaries value)?  refreshSummaries,TResult? Function( FfiCommand_ShowWorkspaceChanges value)?  showWorkspaceChanges,TResult? Function( FfiCommand_FetchAll value)?  fetchAll,TResult? Function( FfiCommand_PullAll value)?  pullAll,TResult? Function( FfiCommand_LoadMore value)?  loadMore,TResult? Function( FfiCommand_SelectCommit value)?  selectCommit,TResult? Function( FfiCommand_SelectWorkingTree value)?  selectWorkingTree,TResult? Function( FfiCommand_CloseDrawer value)?  closeDrawer,TResult? Function( FfiCommand_CheckoutCommit value)?  checkoutCommit,TResult? Function( FfiCommand_SetBranchesHidden value)?  setBranchesHidden,TResult? Function( FfiCommand_ToggleSolo value)?  toggleSolo,TResult? Function( FfiCommand_ClearRefFilter value)?  clearRefFilter,TResult? Function( FfiCommand_SwitchBranch value)?  switchBranch,TResult? Function( FfiCommand_CheckoutRemote value)?  checkoutRemote,TResult? Function( FfiCommand_AutoStash value)?  autoStash,TResult? Function( FfiCommand_CreateBranch value)?  createBranch,TResult? Function( FfiCommand_DeleteBranch value)?  deleteBranch,TResult? Function( FfiCommand_CreateTag value)?  createTag,TResult? Function( FfiCommand_DeleteTag value)?  deleteTag,TResult? Function( FfiCommand_PushTag value)?  pushTag,TResult? Function( FfiCommand_CherryPick value)?  cherryPick,TResult? Function( FfiCommand_RevertCommit value)?  revertCommit,TResult? Function( FfiCommand_ResetTo value)?  resetTo,TResult? Function( FfiCommand_PlanRebase value)?  planRebase,TResult? Function( FfiCommand_RebaseSetAction value)?  rebaseSetAction,TResult? Function( FfiCommand_RebaseMove value)?  rebaseMove,TResult? Function( FfiCommand_RunRebase value)?  runRebase,TResult? Function( FfiCommand_CancelRebase value)?  cancelRebase,TResult? Function( FfiCommand_SaveStash value)?  saveStash,TResult? Function( FfiCommand_ApplyStash value)?  applyStash,TResult? Function( FfiCommand_DropStash value)?  dropStash,TResult? Function( FfiCommand_MergeInto value)?  mergeInto,TResult? Function( FfiCommand_AbortMerge value)?  abortMerge,TResult? Function( FfiCommand_ShowConflict value)?  showConflict,TResult? Function( FfiCommand_ResolveBlock value)?  resolveBlock,TResult? Function( FfiCommand_ResolveFile value)?  resolveFile,TResult? Function( FfiCommand_MarkResolved value)?  markResolved,TResult? Function( FfiCommand_Fetch value)?  fetch,TResult? Function( FfiCommand_Pull value)?  pull,TResult? Function( FfiCommand_Push value)?  push,TResult? Function( FfiCommand_ForcePush value)?  forcePush,TResult? Function( FfiCommand_Sync value)?  sync_,TResult? Function( FfiCommand_AnswerCredentials value)?  answerCredentials,TResult? Function( FfiCommand_CloneRepo value)?  cloneRepo,TResult? Function( FfiCommand_StageFile value)?  stageFile,TResult? Function( FfiCommand_UnstageFile value)?  unstageFile,TResult? Function( FfiCommand_DiscardFile value)?  discardFile,TResult? Function( FfiCommand_StageAll value)?  stageAll,TResult? Function( FfiCommand_UnstageAll value)?  unstageAll,TResult? Function( FfiCommand_ApplyHunk value)?  applyHunk,TResult? Function( FfiCommand_ShowDiff value)?  showDiff,TResult? Function( FfiCommand_CloseDiff value)?  closeDiff,TResult? Function( FfiCommand_StartEdit value)?  startEdit,TResult? Function( FfiCommand_EditDirty value)?  editDirty,TResult? Function( FfiCommand_SaveEdit value)?  saveEdit,TResult? Function( FfiCommand_CancelEdit value)?  cancelEdit,TResult? Function( FfiCommand_BrowseFiles value)?  browseFiles,TResult? Function( FfiCommand_OpenFile value)?  openFile,TResult? Function( FfiCommand_Commit value)?  commit,TResult? Function( FfiCommand_SetAmend value)?  setAmend,TResult? Function( FfiCommand_SaveIdentity value)?  saveIdentity,TResult? Function( FfiCommand_SetFetchPrune value)?  setFetchPrune,TResult? Function( FfiCommand_ConnectForge value)?  connectForge,TResult? Function( FfiCommand_ForgeSearch value)?  forgeSearch,TResult? Function( FfiCommand_DisconnectForge value)?  disconnectForge,TResult? Function( FfiCommand_CheckForUpdates value)?  checkForUpdates,TResult? Function( FfiCommand_InstallUpdate value)?  installUpdate,TResult? Function( FfiCommand_OpenReleasePage value)?  openReleasePage,}){
 final _that = this;
 switch (_that) {
 case FfiCommand_OpenRepo() when openRepo != null:
@@ -618,7 +624,10 @@ return saveIdentity(_that);case FfiCommand_SetFetchPrune() when setFetchPrune !=
 return setFetchPrune(_that);case FfiCommand_ConnectForge() when connectForge != null:
 return connectForge(_that);case FfiCommand_ForgeSearch() when forgeSearch != null:
 return forgeSearch(_that);case FfiCommand_DisconnectForge() when disconnectForge != null:
-return disconnectForge(_that);case _:
+return disconnectForge(_that);case FfiCommand_CheckForUpdates() when checkForUpdates != null:
+return checkForUpdates(_that);case FfiCommand_InstallUpdate() when installUpdate != null:
+return installUpdate(_that);case FfiCommand_OpenReleasePage() when openReleasePage != null:
+return openReleasePage(_that);case _:
   return null;
 
 }
@@ -635,7 +644,7 @@ return disconnectForge(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String path)?  openRepo,TResult Function()?  refresh,TResult Function( bool focused)?  windowFocused,TResult Function()?  pollWorkingTree,TResult Function( int index)?  selectWorkspace,TResult Function( String name)?  createWorkspace,TResult Function( String name,  FfiIdentity? identity)?  updateWorkspace,TResult Function()?  deleteWorkspace,TResult Function( String path)?  removeRepoFromWorkspace,TResult Function( String path,  bool deep)?  scanFolder,TResult Function()?  refreshSummaries,TResult Function( bool shown)?  showWorkspaceChanges,TResult Function()?  fetchAll,TResult Function()?  pullAll,TResult Function()?  loadMore,TResult Function( String oid)?  selectCommit,TResult Function()?  selectWorkingTree,TResult Function()?  closeDrawer,TResult Function( String oid)?  checkoutCommit,TResult Function( List<String> refs,  bool hidden)?  setBranchesHidden,TResult Function( String fullRef)?  toggleSolo,TResult Function()?  clearRefFilter,TResult Function( String name)?  switchBranch,TResult Function( String name)?  checkoutRemote,TResult Function( FfiAutoStashTarget target)?  autoStash,TResult Function( String name,  String? target,  bool checkout)?  createBranch,TResult Function( String name)?  deleteBranch,TResult Function( String name,  String? rev)?  createTag,TResult Function( String name)?  deleteTag,TResult Function( String name)?  pushTag,TResult Function( String oid)?  cherryPick,TResult Function( String oid)?  revertCommit,TResult Function( String oid,  FfiResetMode mode)?  resetTo,TResult Function( String onto)?  planRebase,TResult Function( int index,  FfiRebaseAction action)?  rebaseSetAction,TResult Function( int index,  int delta)?  rebaseMove,TResult Function()?  runRebase,TResult Function()?  cancelRebase,TResult Function( String message,  List<String> paths)?  saveStash,TResult Function( int index,  String oid,  bool pop)?  applyStash,TResult Function( int index,  String oid)?  dropStash,TResult Function( String rev)?  mergeInto,TResult Function()?  abortMerge,TResult Function( String path)?  showConflict,TResult Function( String path,  int block,  FfiPick pick)?  resolveBlock,TResult Function( String path,  FfiPick pick)?  resolveFile,TResult Function( String path)?  markResolved,TResult Function()?  fetch,TResult Function()?  pull,TResult Function()?  push,TResult Function()?  forcePush,TResult Function()?  sync_,TResult Function( FfiCredentialAnswer? answer)?  answerCredentials,TResult Function( String url)?  cloneRepo,TResult Function( String path)?  stageFile,TResult Function( String path)?  unstageFile,TResult Function( String path)?  discardFile,TResult Function()?  stageAll,TResult Function()?  unstageAll,TResult Function( int index,  String header,  FfiHunkOp op)?  applyHunk,TResult Function( FfiDiffRequest request)?  showDiff,TResult Function()?  closeDiff,TResult Function()?  startEdit,TResult Function( bool dirty)?  editDirty,TResult Function( String text)?  saveEdit,TResult Function()?  cancelEdit,TResult Function( FfiTreeSource? source)?  browseFiles,TResult Function( String path)?  openFile,TResult Function( String message)?  commit,TResult Function( bool on_)?  setAmend,TResult Function( FfiIdentity identity)?  saveIdentity,TResult Function( bool on_)?  setFetchPrune,TResult Function( FfiForgeKind kind,  String? url,  String token)?  connectForge,TResult Function( String account,  String query)?  forgeSearch,TResult Function( String account)?  disconnectForge,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String path)?  openRepo,TResult Function()?  refresh,TResult Function( bool focused)?  windowFocused,TResult Function()?  pollWorkingTree,TResult Function( int index)?  selectWorkspace,TResult Function( String name)?  createWorkspace,TResult Function( String name,  FfiIdentity? identity)?  updateWorkspace,TResult Function()?  deleteWorkspace,TResult Function( String path)?  removeRepoFromWorkspace,TResult Function( String path,  bool deep)?  scanFolder,TResult Function()?  refreshSummaries,TResult Function( bool shown)?  showWorkspaceChanges,TResult Function()?  fetchAll,TResult Function()?  pullAll,TResult Function()?  loadMore,TResult Function( String oid)?  selectCommit,TResult Function()?  selectWorkingTree,TResult Function()?  closeDrawer,TResult Function( String oid)?  checkoutCommit,TResult Function( List<String> refs,  bool hidden)?  setBranchesHidden,TResult Function( String fullRef)?  toggleSolo,TResult Function()?  clearRefFilter,TResult Function( String name)?  switchBranch,TResult Function( String name)?  checkoutRemote,TResult Function( FfiAutoStashTarget target)?  autoStash,TResult Function( String name,  String? target,  bool checkout)?  createBranch,TResult Function( String name)?  deleteBranch,TResult Function( String name,  String? rev)?  createTag,TResult Function( String name)?  deleteTag,TResult Function( String name)?  pushTag,TResult Function( String oid)?  cherryPick,TResult Function( String oid)?  revertCommit,TResult Function( String oid,  FfiResetMode mode)?  resetTo,TResult Function( String onto)?  planRebase,TResult Function( int index,  FfiRebaseAction action)?  rebaseSetAction,TResult Function( int index,  int delta)?  rebaseMove,TResult Function()?  runRebase,TResult Function()?  cancelRebase,TResult Function( String message,  List<String> paths)?  saveStash,TResult Function( int index,  String oid,  bool pop)?  applyStash,TResult Function( int index,  String oid)?  dropStash,TResult Function( String rev)?  mergeInto,TResult Function()?  abortMerge,TResult Function( String path)?  showConflict,TResult Function( String path,  int block,  FfiPick pick)?  resolveBlock,TResult Function( String path,  FfiPick pick)?  resolveFile,TResult Function( String path)?  markResolved,TResult Function()?  fetch,TResult Function()?  pull,TResult Function()?  push,TResult Function()?  forcePush,TResult Function()?  sync_,TResult Function( FfiCredentialAnswer? answer)?  answerCredentials,TResult Function( String url)?  cloneRepo,TResult Function( String path)?  stageFile,TResult Function( String path)?  unstageFile,TResult Function( String path)?  discardFile,TResult Function()?  stageAll,TResult Function()?  unstageAll,TResult Function( int index,  String header,  FfiHunkOp op)?  applyHunk,TResult Function( FfiDiffRequest request)?  showDiff,TResult Function()?  closeDiff,TResult Function()?  startEdit,TResult Function( bool dirty)?  editDirty,TResult Function( String text)?  saveEdit,TResult Function()?  cancelEdit,TResult Function( FfiTreeSource? source)?  browseFiles,TResult Function( String path)?  openFile,TResult Function( String message)?  commit,TResult Function( bool on_)?  setAmend,TResult Function( FfiIdentity identity)?  saveIdentity,TResult Function( bool on_)?  setFetchPrune,TResult Function( FfiForgeKind kind,  String? url,  String token)?  connectForge,TResult Function( String account,  String query)?  forgeSearch,TResult Function( String account)?  disconnectForge,TResult Function( bool interactive)?  checkForUpdates,TResult Function()?  installUpdate,TResult Function()?  openReleasePage,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case FfiCommand_OpenRepo() when openRepo != null:
 return openRepo(_that.path);case FfiCommand_Refresh() when refresh != null:
@@ -712,7 +721,10 @@ return saveIdentity(_that.identity);case FfiCommand_SetFetchPrune() when setFetc
 return setFetchPrune(_that.on_);case FfiCommand_ConnectForge() when connectForge != null:
 return connectForge(_that.kind,_that.url,_that.token);case FfiCommand_ForgeSearch() when forgeSearch != null:
 return forgeSearch(_that.account,_that.query);case FfiCommand_DisconnectForge() when disconnectForge != null:
-return disconnectForge(_that.account);case _:
+return disconnectForge(_that.account);case FfiCommand_CheckForUpdates() when checkForUpdates != null:
+return checkForUpdates(_that.interactive);case FfiCommand_InstallUpdate() when installUpdate != null:
+return installUpdate();case FfiCommand_OpenReleasePage() when openReleasePage != null:
+return openReleasePage();case _:
   return orElse();
 
 }
@@ -730,7 +742,7 @@ return disconnectForge(_that.account);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String path)  openRepo,required TResult Function()  refresh,required TResult Function( bool focused)  windowFocused,required TResult Function()  pollWorkingTree,required TResult Function( int index)  selectWorkspace,required TResult Function( String name)  createWorkspace,required TResult Function( String name,  FfiIdentity? identity)  updateWorkspace,required TResult Function()  deleteWorkspace,required TResult Function( String path)  removeRepoFromWorkspace,required TResult Function( String path,  bool deep)  scanFolder,required TResult Function()  refreshSummaries,required TResult Function( bool shown)  showWorkspaceChanges,required TResult Function()  fetchAll,required TResult Function()  pullAll,required TResult Function()  loadMore,required TResult Function( String oid)  selectCommit,required TResult Function()  selectWorkingTree,required TResult Function()  closeDrawer,required TResult Function( String oid)  checkoutCommit,required TResult Function( List<String> refs,  bool hidden)  setBranchesHidden,required TResult Function( String fullRef)  toggleSolo,required TResult Function()  clearRefFilter,required TResult Function( String name)  switchBranch,required TResult Function( String name)  checkoutRemote,required TResult Function( FfiAutoStashTarget target)  autoStash,required TResult Function( String name,  String? target,  bool checkout)  createBranch,required TResult Function( String name)  deleteBranch,required TResult Function( String name,  String? rev)  createTag,required TResult Function( String name)  deleteTag,required TResult Function( String name)  pushTag,required TResult Function( String oid)  cherryPick,required TResult Function( String oid)  revertCommit,required TResult Function( String oid,  FfiResetMode mode)  resetTo,required TResult Function( String onto)  planRebase,required TResult Function( int index,  FfiRebaseAction action)  rebaseSetAction,required TResult Function( int index,  int delta)  rebaseMove,required TResult Function()  runRebase,required TResult Function()  cancelRebase,required TResult Function( String message,  List<String> paths)  saveStash,required TResult Function( int index,  String oid,  bool pop)  applyStash,required TResult Function( int index,  String oid)  dropStash,required TResult Function( String rev)  mergeInto,required TResult Function()  abortMerge,required TResult Function( String path)  showConflict,required TResult Function( String path,  int block,  FfiPick pick)  resolveBlock,required TResult Function( String path,  FfiPick pick)  resolveFile,required TResult Function( String path)  markResolved,required TResult Function()  fetch,required TResult Function()  pull,required TResult Function()  push,required TResult Function()  forcePush,required TResult Function()  sync_,required TResult Function( FfiCredentialAnswer? answer)  answerCredentials,required TResult Function( String url)  cloneRepo,required TResult Function( String path)  stageFile,required TResult Function( String path)  unstageFile,required TResult Function( String path)  discardFile,required TResult Function()  stageAll,required TResult Function()  unstageAll,required TResult Function( int index,  String header,  FfiHunkOp op)  applyHunk,required TResult Function( FfiDiffRequest request)  showDiff,required TResult Function()  closeDiff,required TResult Function()  startEdit,required TResult Function( bool dirty)  editDirty,required TResult Function( String text)  saveEdit,required TResult Function()  cancelEdit,required TResult Function( FfiTreeSource? source)  browseFiles,required TResult Function( String path)  openFile,required TResult Function( String message)  commit,required TResult Function( bool on_)  setAmend,required TResult Function( FfiIdentity identity)  saveIdentity,required TResult Function( bool on_)  setFetchPrune,required TResult Function( FfiForgeKind kind,  String? url,  String token)  connectForge,required TResult Function( String account,  String query)  forgeSearch,required TResult Function( String account)  disconnectForge,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String path)  openRepo,required TResult Function()  refresh,required TResult Function( bool focused)  windowFocused,required TResult Function()  pollWorkingTree,required TResult Function( int index)  selectWorkspace,required TResult Function( String name)  createWorkspace,required TResult Function( String name,  FfiIdentity? identity)  updateWorkspace,required TResult Function()  deleteWorkspace,required TResult Function( String path)  removeRepoFromWorkspace,required TResult Function( String path,  bool deep)  scanFolder,required TResult Function()  refreshSummaries,required TResult Function( bool shown)  showWorkspaceChanges,required TResult Function()  fetchAll,required TResult Function()  pullAll,required TResult Function()  loadMore,required TResult Function( String oid)  selectCommit,required TResult Function()  selectWorkingTree,required TResult Function()  closeDrawer,required TResult Function( String oid)  checkoutCommit,required TResult Function( List<String> refs,  bool hidden)  setBranchesHidden,required TResult Function( String fullRef)  toggleSolo,required TResult Function()  clearRefFilter,required TResult Function( String name)  switchBranch,required TResult Function( String name)  checkoutRemote,required TResult Function( FfiAutoStashTarget target)  autoStash,required TResult Function( String name,  String? target,  bool checkout)  createBranch,required TResult Function( String name)  deleteBranch,required TResult Function( String name,  String? rev)  createTag,required TResult Function( String name)  deleteTag,required TResult Function( String name)  pushTag,required TResult Function( String oid)  cherryPick,required TResult Function( String oid)  revertCommit,required TResult Function( String oid,  FfiResetMode mode)  resetTo,required TResult Function( String onto)  planRebase,required TResult Function( int index,  FfiRebaseAction action)  rebaseSetAction,required TResult Function( int index,  int delta)  rebaseMove,required TResult Function()  runRebase,required TResult Function()  cancelRebase,required TResult Function( String message,  List<String> paths)  saveStash,required TResult Function( int index,  String oid,  bool pop)  applyStash,required TResult Function( int index,  String oid)  dropStash,required TResult Function( String rev)  mergeInto,required TResult Function()  abortMerge,required TResult Function( String path)  showConflict,required TResult Function( String path,  int block,  FfiPick pick)  resolveBlock,required TResult Function( String path,  FfiPick pick)  resolveFile,required TResult Function( String path)  markResolved,required TResult Function()  fetch,required TResult Function()  pull,required TResult Function()  push,required TResult Function()  forcePush,required TResult Function()  sync_,required TResult Function( FfiCredentialAnswer? answer)  answerCredentials,required TResult Function( String url)  cloneRepo,required TResult Function( String path)  stageFile,required TResult Function( String path)  unstageFile,required TResult Function( String path)  discardFile,required TResult Function()  stageAll,required TResult Function()  unstageAll,required TResult Function( int index,  String header,  FfiHunkOp op)  applyHunk,required TResult Function( FfiDiffRequest request)  showDiff,required TResult Function()  closeDiff,required TResult Function()  startEdit,required TResult Function( bool dirty)  editDirty,required TResult Function( String text)  saveEdit,required TResult Function()  cancelEdit,required TResult Function( FfiTreeSource? source)  browseFiles,required TResult Function( String path)  openFile,required TResult Function( String message)  commit,required TResult Function( bool on_)  setAmend,required TResult Function( FfiIdentity identity)  saveIdentity,required TResult Function( bool on_)  setFetchPrune,required TResult Function( FfiForgeKind kind,  String? url,  String token)  connectForge,required TResult Function( String account,  String query)  forgeSearch,required TResult Function( String account)  disconnectForge,required TResult Function( bool interactive)  checkForUpdates,required TResult Function()  installUpdate,required TResult Function()  openReleasePage,}) {final _that = this;
 switch (_that) {
 case FfiCommand_OpenRepo():
 return openRepo(_that.path);case FfiCommand_Refresh():
@@ -807,7 +819,10 @@ return saveIdentity(_that.identity);case FfiCommand_SetFetchPrune():
 return setFetchPrune(_that.on_);case FfiCommand_ConnectForge():
 return connectForge(_that.kind,_that.url,_that.token);case FfiCommand_ForgeSearch():
 return forgeSearch(_that.account,_that.query);case FfiCommand_DisconnectForge():
-return disconnectForge(_that.account);}
+return disconnectForge(_that.account);case FfiCommand_CheckForUpdates():
+return checkForUpdates(_that.interactive);case FfiCommand_InstallUpdate():
+return installUpdate();case FfiCommand_OpenReleasePage():
+return openReleasePage();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -821,7 +836,7 @@ return disconnectForge(_that.account);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String path)?  openRepo,TResult? Function()?  refresh,TResult? Function( bool focused)?  windowFocused,TResult? Function()?  pollWorkingTree,TResult? Function( int index)?  selectWorkspace,TResult? Function( String name)?  createWorkspace,TResult? Function( String name,  FfiIdentity? identity)?  updateWorkspace,TResult? Function()?  deleteWorkspace,TResult? Function( String path)?  removeRepoFromWorkspace,TResult? Function( String path,  bool deep)?  scanFolder,TResult? Function()?  refreshSummaries,TResult? Function( bool shown)?  showWorkspaceChanges,TResult? Function()?  fetchAll,TResult? Function()?  pullAll,TResult? Function()?  loadMore,TResult? Function( String oid)?  selectCommit,TResult? Function()?  selectWorkingTree,TResult? Function()?  closeDrawer,TResult? Function( String oid)?  checkoutCommit,TResult? Function( List<String> refs,  bool hidden)?  setBranchesHidden,TResult? Function( String fullRef)?  toggleSolo,TResult? Function()?  clearRefFilter,TResult? Function( String name)?  switchBranch,TResult? Function( String name)?  checkoutRemote,TResult? Function( FfiAutoStashTarget target)?  autoStash,TResult? Function( String name,  String? target,  bool checkout)?  createBranch,TResult? Function( String name)?  deleteBranch,TResult? Function( String name,  String? rev)?  createTag,TResult? Function( String name)?  deleteTag,TResult? Function( String name)?  pushTag,TResult? Function( String oid)?  cherryPick,TResult? Function( String oid)?  revertCommit,TResult? Function( String oid,  FfiResetMode mode)?  resetTo,TResult? Function( String onto)?  planRebase,TResult? Function( int index,  FfiRebaseAction action)?  rebaseSetAction,TResult? Function( int index,  int delta)?  rebaseMove,TResult? Function()?  runRebase,TResult? Function()?  cancelRebase,TResult? Function( String message,  List<String> paths)?  saveStash,TResult? Function( int index,  String oid,  bool pop)?  applyStash,TResult? Function( int index,  String oid)?  dropStash,TResult? Function( String rev)?  mergeInto,TResult? Function()?  abortMerge,TResult? Function( String path)?  showConflict,TResult? Function( String path,  int block,  FfiPick pick)?  resolveBlock,TResult? Function( String path,  FfiPick pick)?  resolveFile,TResult? Function( String path)?  markResolved,TResult? Function()?  fetch,TResult? Function()?  pull,TResult? Function()?  push,TResult? Function()?  forcePush,TResult? Function()?  sync_,TResult? Function( FfiCredentialAnswer? answer)?  answerCredentials,TResult? Function( String url)?  cloneRepo,TResult? Function( String path)?  stageFile,TResult? Function( String path)?  unstageFile,TResult? Function( String path)?  discardFile,TResult? Function()?  stageAll,TResult? Function()?  unstageAll,TResult? Function( int index,  String header,  FfiHunkOp op)?  applyHunk,TResult? Function( FfiDiffRequest request)?  showDiff,TResult? Function()?  closeDiff,TResult? Function()?  startEdit,TResult? Function( bool dirty)?  editDirty,TResult? Function( String text)?  saveEdit,TResult? Function()?  cancelEdit,TResult? Function( FfiTreeSource? source)?  browseFiles,TResult? Function( String path)?  openFile,TResult? Function( String message)?  commit,TResult? Function( bool on_)?  setAmend,TResult? Function( FfiIdentity identity)?  saveIdentity,TResult? Function( bool on_)?  setFetchPrune,TResult? Function( FfiForgeKind kind,  String? url,  String token)?  connectForge,TResult? Function( String account,  String query)?  forgeSearch,TResult? Function( String account)?  disconnectForge,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String path)?  openRepo,TResult? Function()?  refresh,TResult? Function( bool focused)?  windowFocused,TResult? Function()?  pollWorkingTree,TResult? Function( int index)?  selectWorkspace,TResult? Function( String name)?  createWorkspace,TResult? Function( String name,  FfiIdentity? identity)?  updateWorkspace,TResult? Function()?  deleteWorkspace,TResult? Function( String path)?  removeRepoFromWorkspace,TResult? Function( String path,  bool deep)?  scanFolder,TResult? Function()?  refreshSummaries,TResult? Function( bool shown)?  showWorkspaceChanges,TResult? Function()?  fetchAll,TResult? Function()?  pullAll,TResult? Function()?  loadMore,TResult? Function( String oid)?  selectCommit,TResult? Function()?  selectWorkingTree,TResult? Function()?  closeDrawer,TResult? Function( String oid)?  checkoutCommit,TResult? Function( List<String> refs,  bool hidden)?  setBranchesHidden,TResult? Function( String fullRef)?  toggleSolo,TResult? Function()?  clearRefFilter,TResult? Function( String name)?  switchBranch,TResult? Function( String name)?  checkoutRemote,TResult? Function( FfiAutoStashTarget target)?  autoStash,TResult? Function( String name,  String? target,  bool checkout)?  createBranch,TResult? Function( String name)?  deleteBranch,TResult? Function( String name,  String? rev)?  createTag,TResult? Function( String name)?  deleteTag,TResult? Function( String name)?  pushTag,TResult? Function( String oid)?  cherryPick,TResult? Function( String oid)?  revertCommit,TResult? Function( String oid,  FfiResetMode mode)?  resetTo,TResult? Function( String onto)?  planRebase,TResult? Function( int index,  FfiRebaseAction action)?  rebaseSetAction,TResult? Function( int index,  int delta)?  rebaseMove,TResult? Function()?  runRebase,TResult? Function()?  cancelRebase,TResult? Function( String message,  List<String> paths)?  saveStash,TResult? Function( int index,  String oid,  bool pop)?  applyStash,TResult? Function( int index,  String oid)?  dropStash,TResult? Function( String rev)?  mergeInto,TResult? Function()?  abortMerge,TResult? Function( String path)?  showConflict,TResult? Function( String path,  int block,  FfiPick pick)?  resolveBlock,TResult? Function( String path,  FfiPick pick)?  resolveFile,TResult? Function( String path)?  markResolved,TResult? Function()?  fetch,TResult? Function()?  pull,TResult? Function()?  push,TResult? Function()?  forcePush,TResult? Function()?  sync_,TResult? Function( FfiCredentialAnswer? answer)?  answerCredentials,TResult? Function( String url)?  cloneRepo,TResult? Function( String path)?  stageFile,TResult? Function( String path)?  unstageFile,TResult? Function( String path)?  discardFile,TResult? Function()?  stageAll,TResult? Function()?  unstageAll,TResult? Function( int index,  String header,  FfiHunkOp op)?  applyHunk,TResult? Function( FfiDiffRequest request)?  showDiff,TResult? Function()?  closeDiff,TResult? Function()?  startEdit,TResult? Function( bool dirty)?  editDirty,TResult? Function( String text)?  saveEdit,TResult? Function()?  cancelEdit,TResult? Function( FfiTreeSource? source)?  browseFiles,TResult? Function( String path)?  openFile,TResult? Function( String message)?  commit,TResult? Function( bool on_)?  setAmend,TResult? Function( FfiIdentity identity)?  saveIdentity,TResult? Function( bool on_)?  setFetchPrune,TResult? Function( FfiForgeKind kind,  String? url,  String token)?  connectForge,TResult? Function( String account,  String query)?  forgeSearch,TResult? Function( String account)?  disconnectForge,TResult? Function( bool interactive)?  checkForUpdates,TResult? Function()?  installUpdate,TResult? Function()?  openReleasePage,}) {final _that = this;
 switch (_that) {
 case FfiCommand_OpenRepo() when openRepo != null:
 return openRepo(_that.path);case FfiCommand_Refresh() when refresh != null:
@@ -898,7 +913,10 @@ return saveIdentity(_that.identity);case FfiCommand_SetFetchPrune() when setFetc
 return setFetchPrune(_that.on_);case FfiCommand_ConnectForge() when connectForge != null:
 return connectForge(_that.kind,_that.url,_that.token);case FfiCommand_ForgeSearch() when forgeSearch != null:
 return forgeSearch(_that.account,_that.query);case FfiCommand_DisconnectForge() when disconnectForge != null:
-return disconnectForge(_that.account);case _:
+return disconnectForge(_that.account);case FfiCommand_CheckForUpdates() when checkForUpdates != null:
+return checkForUpdates(_that.interactive);case FfiCommand_InstallUpdate() when installUpdate != null:
+return installUpdate();case FfiCommand_OpenReleasePage() when openReleasePage != null:
+return openReleasePage();case _:
   return null;
 
 }
@@ -5272,6 +5290,138 @@ as String,
 }
 
 /// @nodoc
+
+
+class FfiCommand_CheckForUpdates extends FfiCommand {
+  const FfiCommand_CheckForUpdates({required this.interactive}): super._();
+  
+
+ final  bool interactive;
+
+/// Create a copy of FfiCommand
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiCommand_CheckForUpdatesCopyWith<FfiCommand_CheckForUpdates> get copyWith => _$FfiCommand_CheckForUpdatesCopyWithImpl<FfiCommand_CheckForUpdates>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiCommand_CheckForUpdates&&(identical(other.interactive, interactive) || other.interactive == interactive));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,interactive);
+}
+
+@override
+String toString() {
+    return 'FfiCommand.checkForUpdates(interactive: $interactive)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiCommand_CheckForUpdatesCopyWith<$Res> implements $FfiCommandCopyWith<$Res> {
+  factory $FfiCommand_CheckForUpdatesCopyWith(FfiCommand_CheckForUpdates value, $Res Function(FfiCommand_CheckForUpdates) _then) = _$FfiCommand_CheckForUpdatesCopyWithImpl;
+@useResult
+$Res call({
+ bool interactive
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiCommand_CheckForUpdatesCopyWithImpl<$Res>
+    implements $FfiCommand_CheckForUpdatesCopyWith<$Res> {
+  _$FfiCommand_CheckForUpdatesCopyWithImpl(this._self, this._then);
+
+  final FfiCommand_CheckForUpdates _self;
+  final $Res Function(FfiCommand_CheckForUpdates) _then;
+
+/// Create a copy of FfiCommand
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? interactive = null,}) {
+  return _then(FfiCommand_CheckForUpdates(
+interactive: null == interactive ? _self.interactive : interactive // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiCommand_InstallUpdate extends FfiCommand {
+  const FfiCommand_InstallUpdate(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiCommand_InstallUpdate);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiCommand.installUpdate()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiCommand_OpenReleasePage extends FfiCommand {
+  const FfiCommand_OpenReleasePage(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiCommand_OpenReleasePage);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiCommand.openReleasePage()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
 mixin _$FfiEvent {
 
 
@@ -5315,7 +5465,7 @@ extension FfiEventPatterns on FfiEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiEvent_Notify value)?  notify,TResult Function( FfiEvent_Navigate value)?  navigate,TResult Function( FfiEvent_RepoSwitched value)?  repoSwitched,TResult Function( FfiEvent_RepoClosed value)?  repoClosed,TResult Function( FfiEvent_WorkspaceSelected value)?  workspaceSelected,TResult Function( FfiEvent_IdentityDetected value)?  identityDetected,TResult Function( FfiEvent_ComposerPrefill value)?  composerPrefill,TResult Function( FfiEvent_ComposerClearIf value)?  composerClearIf,TResult Function( FfiEvent_ComposerClear value)?  composerClear,TResult Function( FfiEvent_AutoStashNeeded value)?  autoStashNeeded,TResult Function( FfiEvent_ForcePushNeeded value)?  forcePushNeeded,TResult Function( FfiEvent_CredentialsNeeded value)?  credentialsNeeded,TResult Function( FfiEvent_CredentialsClosed value)?  credentialsClosed,TResult Function( FfiEvent_RebaseEditorOpened value)?  rebaseEditorOpened,TResult Function( FfiEvent_RebaseEditorClosed value)?  rebaseEditorClosed,TResult Function( FfiEvent_ForgeConnected value)?  forgeConnected,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiEvent_Notify value)?  notify,TResult Function( FfiEvent_Navigate value)?  navigate,TResult Function( FfiEvent_RepoSwitched value)?  repoSwitched,TResult Function( FfiEvent_RepoClosed value)?  repoClosed,TResult Function( FfiEvent_WorkspaceSelected value)?  workspaceSelected,TResult Function( FfiEvent_IdentityDetected value)?  identityDetected,TResult Function( FfiEvent_ComposerPrefill value)?  composerPrefill,TResult Function( FfiEvent_ComposerClearIf value)?  composerClearIf,TResult Function( FfiEvent_ComposerClear value)?  composerClear,TResult Function( FfiEvent_AutoStashNeeded value)?  autoStashNeeded,TResult Function( FfiEvent_ForcePushNeeded value)?  forcePushNeeded,TResult Function( FfiEvent_CredentialsNeeded value)?  credentialsNeeded,TResult Function( FfiEvent_CredentialsClosed value)?  credentialsClosed,TResult Function( FfiEvent_RebaseEditorOpened value)?  rebaseEditorOpened,TResult Function( FfiEvent_RebaseEditorClosed value)?  rebaseEditorClosed,TResult Function( FfiEvent_ForgeConnected value)?  forgeConnected,TResult Function( FfiEvent_UpdateAvailable value)?  updateAvailable,TResult Function( FfiEvent_Relaunch value)?  relaunch,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case FfiEvent_Notify() when notify != null:
@@ -5334,7 +5484,9 @@ return credentialsNeeded(_that);case FfiEvent_CredentialsClosed() when credentia
 return credentialsClosed(_that);case FfiEvent_RebaseEditorOpened() when rebaseEditorOpened != null:
 return rebaseEditorOpened(_that);case FfiEvent_RebaseEditorClosed() when rebaseEditorClosed != null:
 return rebaseEditorClosed(_that);case FfiEvent_ForgeConnected() when forgeConnected != null:
-return forgeConnected(_that);case _:
+return forgeConnected(_that);case FfiEvent_UpdateAvailable() when updateAvailable != null:
+return updateAvailable(_that);case FfiEvent_Relaunch() when relaunch != null:
+return relaunch(_that);case _:
   return orElse();
 
 }
@@ -5352,7 +5504,7 @@ return forgeConnected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiEvent_Notify value)  notify,required TResult Function( FfiEvent_Navigate value)  navigate,required TResult Function( FfiEvent_RepoSwitched value)  repoSwitched,required TResult Function( FfiEvent_RepoClosed value)  repoClosed,required TResult Function( FfiEvent_WorkspaceSelected value)  workspaceSelected,required TResult Function( FfiEvent_IdentityDetected value)  identityDetected,required TResult Function( FfiEvent_ComposerPrefill value)  composerPrefill,required TResult Function( FfiEvent_ComposerClearIf value)  composerClearIf,required TResult Function( FfiEvent_ComposerClear value)  composerClear,required TResult Function( FfiEvent_AutoStashNeeded value)  autoStashNeeded,required TResult Function( FfiEvent_ForcePushNeeded value)  forcePushNeeded,required TResult Function( FfiEvent_CredentialsNeeded value)  credentialsNeeded,required TResult Function( FfiEvent_CredentialsClosed value)  credentialsClosed,required TResult Function( FfiEvent_RebaseEditorOpened value)  rebaseEditorOpened,required TResult Function( FfiEvent_RebaseEditorClosed value)  rebaseEditorClosed,required TResult Function( FfiEvent_ForgeConnected value)  forgeConnected,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiEvent_Notify value)  notify,required TResult Function( FfiEvent_Navigate value)  navigate,required TResult Function( FfiEvent_RepoSwitched value)  repoSwitched,required TResult Function( FfiEvent_RepoClosed value)  repoClosed,required TResult Function( FfiEvent_WorkspaceSelected value)  workspaceSelected,required TResult Function( FfiEvent_IdentityDetected value)  identityDetected,required TResult Function( FfiEvent_ComposerPrefill value)  composerPrefill,required TResult Function( FfiEvent_ComposerClearIf value)  composerClearIf,required TResult Function( FfiEvent_ComposerClear value)  composerClear,required TResult Function( FfiEvent_AutoStashNeeded value)  autoStashNeeded,required TResult Function( FfiEvent_ForcePushNeeded value)  forcePushNeeded,required TResult Function( FfiEvent_CredentialsNeeded value)  credentialsNeeded,required TResult Function( FfiEvent_CredentialsClosed value)  credentialsClosed,required TResult Function( FfiEvent_RebaseEditorOpened value)  rebaseEditorOpened,required TResult Function( FfiEvent_RebaseEditorClosed value)  rebaseEditorClosed,required TResult Function( FfiEvent_ForgeConnected value)  forgeConnected,required TResult Function( FfiEvent_UpdateAvailable value)  updateAvailable,required TResult Function( FfiEvent_Relaunch value)  relaunch,}){
 final _that = this;
 switch (_that) {
 case FfiEvent_Notify():
@@ -5371,7 +5523,9 @@ return credentialsNeeded(_that);case FfiEvent_CredentialsClosed():
 return credentialsClosed(_that);case FfiEvent_RebaseEditorOpened():
 return rebaseEditorOpened(_that);case FfiEvent_RebaseEditorClosed():
 return rebaseEditorClosed(_that);case FfiEvent_ForgeConnected():
-return forgeConnected(_that);}
+return forgeConnected(_that);case FfiEvent_UpdateAvailable():
+return updateAvailable(_that);case FfiEvent_Relaunch():
+return relaunch(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -5385,7 +5539,7 @@ return forgeConnected(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiEvent_Notify value)?  notify,TResult? Function( FfiEvent_Navigate value)?  navigate,TResult? Function( FfiEvent_RepoSwitched value)?  repoSwitched,TResult? Function( FfiEvent_RepoClosed value)?  repoClosed,TResult? Function( FfiEvent_WorkspaceSelected value)?  workspaceSelected,TResult? Function( FfiEvent_IdentityDetected value)?  identityDetected,TResult? Function( FfiEvent_ComposerPrefill value)?  composerPrefill,TResult? Function( FfiEvent_ComposerClearIf value)?  composerClearIf,TResult? Function( FfiEvent_ComposerClear value)?  composerClear,TResult? Function( FfiEvent_AutoStashNeeded value)?  autoStashNeeded,TResult? Function( FfiEvent_ForcePushNeeded value)?  forcePushNeeded,TResult? Function( FfiEvent_CredentialsNeeded value)?  credentialsNeeded,TResult? Function( FfiEvent_CredentialsClosed value)?  credentialsClosed,TResult? Function( FfiEvent_RebaseEditorOpened value)?  rebaseEditorOpened,TResult? Function( FfiEvent_RebaseEditorClosed value)?  rebaseEditorClosed,TResult? Function( FfiEvent_ForgeConnected value)?  forgeConnected,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiEvent_Notify value)?  notify,TResult? Function( FfiEvent_Navigate value)?  navigate,TResult? Function( FfiEvent_RepoSwitched value)?  repoSwitched,TResult? Function( FfiEvent_RepoClosed value)?  repoClosed,TResult? Function( FfiEvent_WorkspaceSelected value)?  workspaceSelected,TResult? Function( FfiEvent_IdentityDetected value)?  identityDetected,TResult? Function( FfiEvent_ComposerPrefill value)?  composerPrefill,TResult? Function( FfiEvent_ComposerClearIf value)?  composerClearIf,TResult? Function( FfiEvent_ComposerClear value)?  composerClear,TResult? Function( FfiEvent_AutoStashNeeded value)?  autoStashNeeded,TResult? Function( FfiEvent_ForcePushNeeded value)?  forcePushNeeded,TResult? Function( FfiEvent_CredentialsNeeded value)?  credentialsNeeded,TResult? Function( FfiEvent_CredentialsClosed value)?  credentialsClosed,TResult? Function( FfiEvent_RebaseEditorOpened value)?  rebaseEditorOpened,TResult? Function( FfiEvent_RebaseEditorClosed value)?  rebaseEditorClosed,TResult? Function( FfiEvent_ForgeConnected value)?  forgeConnected,TResult? Function( FfiEvent_UpdateAvailable value)?  updateAvailable,TResult? Function( FfiEvent_Relaunch value)?  relaunch,}){
 final _that = this;
 switch (_that) {
 case FfiEvent_Notify() when notify != null:
@@ -5404,7 +5558,9 @@ return credentialsNeeded(_that);case FfiEvent_CredentialsClosed() when credentia
 return credentialsClosed(_that);case FfiEvent_RebaseEditorOpened() when rebaseEditorOpened != null:
 return rebaseEditorOpened(_that);case FfiEvent_RebaseEditorClosed() when rebaseEditorClosed != null:
 return rebaseEditorClosed(_that);case FfiEvent_ForgeConnected() when forgeConnected != null:
-return forgeConnected(_that);case _:
+return forgeConnected(_that);case FfiEvent_UpdateAvailable() when updateAvailable != null:
+return updateAvailable(_that);case FfiEvent_Relaunch() when relaunch != null:
+return relaunch(_that);case _:
   return null;
 
 }
@@ -5421,7 +5577,7 @@ return forgeConnected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( FfiNoticeKind kind,  String text)?  notify,TResult Function( FfiView view)?  navigate,TResult Function()?  repoSwitched,TResult Function()?  repoClosed,TResult Function( bool changed)?  workspaceSelected,TResult Function( FfiIdentity identity)?  identityDetected,TResult Function( String text)?  composerPrefill,TResult Function( String text)?  composerClearIf,TResult Function()?  composerClear,TResult Function( FfiAutoStashTarget target)?  autoStashNeeded,TResult Function( String? branch)?  forcePushNeeded,TResult Function( String target,  bool ssh,  String? username)?  credentialsNeeded,TResult Function()?  credentialsClosed,TResult Function()?  rebaseEditorOpened,TResult Function()?  rebaseEditorClosed,TResult Function( String account)?  forgeConnected,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( FfiNoticeKind kind,  String text)?  notify,TResult Function( FfiView view)?  navigate,TResult Function()?  repoSwitched,TResult Function()?  repoClosed,TResult Function( bool changed)?  workspaceSelected,TResult Function( FfiIdentity identity)?  identityDetected,TResult Function( String text)?  composerPrefill,TResult Function( String text)?  composerClearIf,TResult Function()?  composerClear,TResult Function( FfiAutoStashTarget target)?  autoStashNeeded,TResult Function( String? branch)?  forcePushNeeded,TResult Function( String target,  bool ssh,  String? username)?  credentialsNeeded,TResult Function()?  credentialsClosed,TResult Function()?  rebaseEditorOpened,TResult Function()?  rebaseEditorClosed,TResult Function( String account)?  forgeConnected,TResult Function()?  updateAvailable,TResult Function()?  relaunch,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case FfiEvent_Notify() when notify != null:
 return notify(_that.kind,_that.text);case FfiEvent_Navigate() when navigate != null:
@@ -5439,7 +5595,9 @@ return credentialsNeeded(_that.target,_that.ssh,_that.username);case FfiEvent_Cr
 return credentialsClosed();case FfiEvent_RebaseEditorOpened() when rebaseEditorOpened != null:
 return rebaseEditorOpened();case FfiEvent_RebaseEditorClosed() when rebaseEditorClosed != null:
 return rebaseEditorClosed();case FfiEvent_ForgeConnected() when forgeConnected != null:
-return forgeConnected(_that.account);case _:
+return forgeConnected(_that.account);case FfiEvent_UpdateAvailable() when updateAvailable != null:
+return updateAvailable();case FfiEvent_Relaunch() when relaunch != null:
+return relaunch();case _:
   return orElse();
 
 }
@@ -5457,7 +5615,7 @@ return forgeConnected(_that.account);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( FfiNoticeKind kind,  String text)  notify,required TResult Function( FfiView view)  navigate,required TResult Function()  repoSwitched,required TResult Function()  repoClosed,required TResult Function( bool changed)  workspaceSelected,required TResult Function( FfiIdentity identity)  identityDetected,required TResult Function( String text)  composerPrefill,required TResult Function( String text)  composerClearIf,required TResult Function()  composerClear,required TResult Function( FfiAutoStashTarget target)  autoStashNeeded,required TResult Function( String? branch)  forcePushNeeded,required TResult Function( String target,  bool ssh,  String? username)  credentialsNeeded,required TResult Function()  credentialsClosed,required TResult Function()  rebaseEditorOpened,required TResult Function()  rebaseEditorClosed,required TResult Function( String account)  forgeConnected,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( FfiNoticeKind kind,  String text)  notify,required TResult Function( FfiView view)  navigate,required TResult Function()  repoSwitched,required TResult Function()  repoClosed,required TResult Function( bool changed)  workspaceSelected,required TResult Function( FfiIdentity identity)  identityDetected,required TResult Function( String text)  composerPrefill,required TResult Function( String text)  composerClearIf,required TResult Function()  composerClear,required TResult Function( FfiAutoStashTarget target)  autoStashNeeded,required TResult Function( String? branch)  forcePushNeeded,required TResult Function( String target,  bool ssh,  String? username)  credentialsNeeded,required TResult Function()  credentialsClosed,required TResult Function()  rebaseEditorOpened,required TResult Function()  rebaseEditorClosed,required TResult Function( String account)  forgeConnected,required TResult Function()  updateAvailable,required TResult Function()  relaunch,}) {final _that = this;
 switch (_that) {
 case FfiEvent_Notify():
 return notify(_that.kind,_that.text);case FfiEvent_Navigate():
@@ -5475,7 +5633,9 @@ return credentialsNeeded(_that.target,_that.ssh,_that.username);case FfiEvent_Cr
 return credentialsClosed();case FfiEvent_RebaseEditorOpened():
 return rebaseEditorOpened();case FfiEvent_RebaseEditorClosed():
 return rebaseEditorClosed();case FfiEvent_ForgeConnected():
-return forgeConnected(_that.account);}
+return forgeConnected(_that.account);case FfiEvent_UpdateAvailable():
+return updateAvailable();case FfiEvent_Relaunch():
+return relaunch();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -5489,7 +5649,7 @@ return forgeConnected(_that.account);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( FfiNoticeKind kind,  String text)?  notify,TResult? Function( FfiView view)?  navigate,TResult? Function()?  repoSwitched,TResult? Function()?  repoClosed,TResult? Function( bool changed)?  workspaceSelected,TResult? Function( FfiIdentity identity)?  identityDetected,TResult? Function( String text)?  composerPrefill,TResult? Function( String text)?  composerClearIf,TResult? Function()?  composerClear,TResult? Function( FfiAutoStashTarget target)?  autoStashNeeded,TResult? Function( String? branch)?  forcePushNeeded,TResult? Function( String target,  bool ssh,  String? username)?  credentialsNeeded,TResult? Function()?  credentialsClosed,TResult? Function()?  rebaseEditorOpened,TResult? Function()?  rebaseEditorClosed,TResult? Function( String account)?  forgeConnected,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( FfiNoticeKind kind,  String text)?  notify,TResult? Function( FfiView view)?  navigate,TResult? Function()?  repoSwitched,TResult? Function()?  repoClosed,TResult? Function( bool changed)?  workspaceSelected,TResult? Function( FfiIdentity identity)?  identityDetected,TResult? Function( String text)?  composerPrefill,TResult? Function( String text)?  composerClearIf,TResult? Function()?  composerClear,TResult? Function( FfiAutoStashTarget target)?  autoStashNeeded,TResult? Function( String? branch)?  forcePushNeeded,TResult? Function( String target,  bool ssh,  String? username)?  credentialsNeeded,TResult? Function()?  credentialsClosed,TResult? Function()?  rebaseEditorOpened,TResult? Function()?  rebaseEditorClosed,TResult? Function( String account)?  forgeConnected,TResult? Function()?  updateAvailable,TResult? Function()?  relaunch,}) {final _that = this;
 switch (_that) {
 case FfiEvent_Notify() when notify != null:
 return notify(_that.kind,_that.text);case FfiEvent_Navigate() when navigate != null:
@@ -5507,7 +5667,9 @@ return credentialsNeeded(_that.target,_that.ssh,_that.username);case FfiEvent_Cr
 return credentialsClosed();case FfiEvent_RebaseEditorOpened() when rebaseEditorOpened != null:
 return rebaseEditorOpened();case FfiEvent_RebaseEditorClosed() when rebaseEditorClosed != null:
 return rebaseEditorClosed();case FfiEvent_ForgeConnected() when forgeConnected != null:
-return forgeConnected(_that.account);case _:
+return forgeConnected(_that.account);case FfiEvent_UpdateAvailable() when updateAvailable != null:
+return updateAvailable();case FfiEvent_Relaunch() when relaunch != null:
+return relaunch();case _:
   return null;
 
 }
@@ -6401,5 +6563,69 @@ as String,
 
 
 }
+
+/// @nodoc
+
+
+class FfiEvent_UpdateAvailable extends FfiEvent {
+  const FfiEvent_UpdateAvailable(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiEvent_UpdateAvailable);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiEvent.updateAvailable()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiEvent_Relaunch extends FfiEvent {
+  const FfiEvent_Relaunch(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiEvent_Relaunch);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiEvent.relaunch()';
+}
+
+
+}
+
+
+
 
 // dart format on

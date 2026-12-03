@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../bridge.dart';
+import '../core_text.dart';
 import '../l10n/l10n.dart';
 import '../model/app_model.dart';
 import '../model/scope.dart';
@@ -38,6 +39,7 @@ class SheetHost extends StatelessWidget {
       CredentialsSheet(:final target, :final ssh, :final username) =>
         CredentialsForm(key: key, target: target, ssh: ssh, username: username ?? ''),
       SettingsSheet() => SettingsView(key: key),
+      UpdateSheet() => UpdateForm(key: key),
     };
   }
 }
@@ -58,6 +60,7 @@ class SheetForm extends StatefulWidget {
     this.destructive = false,
     this.onPrimary,
     this.onCancel,
+    this.cancelLabel,
     this.submitWithModifier = false,
     required this.children,
   });
@@ -77,6 +80,9 @@ class SheetForm extends StatefulWidget {
 
   /// Runs before the sheet closes on Cancel / Escape.
   final VoidCallback? onCancel;
+
+  /// Replaces "Cancel" on the secondary button.
+  final String? cancelLabel;
 
   /// Return alone doesn't submit (a field uses it); ⌘↩ / Ctrl+↩ does.
   final bool submitWithModifier;
@@ -155,7 +161,7 @@ class _SheetFormState extends State<SheetForm> {
                 ),
               ),
               ModalFooter(children: [
-                ModalButton(tr('Cancel'), onPressed: _cancel),
+                ModalButton(widget.cancelLabel ?? tr('Cancel'), onPressed: _cancel),
                 if (widget.primary != null)
                   widget.destructive
                       ? ModalButton.destructive(widget.primary!,
@@ -689,6 +695,59 @@ class FormGroup extends StatelessWidget {
             ),
         ],
       );
+}
+
+/// A newer release: its notes, then install it in place (macOS) or open its page.
+class UpdateForm extends StatelessWidget {
+  const UpdateForm({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.of(context);
+    final update = model.snap.update;
+    final release = update.release;
+    if (release == null) return const SizedBox.shrink();
+    final busy = update.state is FfiUpdateState_Downloading || update.state is FfiUpdateState_Installing;
+    return SheetForm(
+      title: tr('Squirken %@ is available', [release.version]),
+      subtitle: tr('You have version %@.', [update.currentVersion]),
+      icon: Icons.system_update_alt,
+      width: 520,
+      cancelLabel: tr('Later'),
+      primary: update.canInstall ? tr('Install and relaunch') : tr('Open release page'),
+      primaryEnabled: !busy,
+      onPrimary: () => model.send(
+          update.canInstall ? const FfiCommand.installUpdate() : const FfiCommand.openReleasePage()),
+      children: [
+        if (release.notes.trim().isNotEmpty)
+          SelectableText(release.notes.trim(), style: const TextStyle(fontSize: 12.5, height: 1.45)),
+        UpdateProgress(update.state),
+      ],
+    );
+  }
+}
+
+/// The update's download bar, or why it failed; nothing otherwise.
+class UpdateProgress extends StatelessWidget {
+  const UpdateProgress(this.state, {super.key});
+  final FfiUpdateState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final caption = TextStyle(fontSize: 11.5, color: secondary(context));
+    Widget bar(double? value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LinearProgressIndicator(value: value, minHeight: 4, borderRadius: BorderRadius.circular(2)),
+          const SizedBox(height: 6),
+          Text(label, style: caption),
+        ]);
+    return switch (state) {
+      FfiUpdateState_Downloading(:final fraction) => bar(fraction, tr('Downloading…')),
+      FfiUpdateState_Installing() => bar(null, tr('Installing…')),
+      FfiUpdateState_Failed(:final message) =>
+        Text(CoreText.translate(message), style: caption.copyWith(color: Palette.remove)),
+      _ => const SizedBox.shrink(),
+    };
+  }
 }
 
 /// Clone from a URL, or from a connected hosting account.
