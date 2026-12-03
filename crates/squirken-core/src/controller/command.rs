@@ -138,6 +138,8 @@ pub enum Command {
 
     // Settings & integrations
     SaveIdentity(Identity),
+    /// Whether fetch / pull drop remote-tracking branches deleted on the remote.
+    SetFetchPrune(bool),
     /// Verify a token and add (or refresh) the account it belongs to. `url`
     /// is the server, for Gitea; GitHub ignores it.
     ConnectForge { kind: ForgeKind, url: Option<String>, token: String },

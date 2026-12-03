@@ -185,7 +185,8 @@ class _GeneralTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final prefs = AppScope.of(context).prefs;
+    final model = AppScope.of(context);
+    final prefs = model.prefs;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionTitle(tr('Workspace')),
       SettingsCard(children: [
@@ -193,6 +194,17 @@ class _GeneralTab extends StatelessWidget {
           title: tr('Deep folder scan'),
           subtitle: tr('Look for repositories at any depth when scanning a folder, not just 3 levels down. Slower on large folders.'),
           trailing: Switch(value: prefs.deepScan, onChanged: (v) => prefs.deepScan = v),
+        ),
+      ]),
+      SectionTitle(tr('Remotes')),
+      SettingsCard(children: [
+        SettingsRow(
+          title: tr('Prune on fetch'),
+          subtitle: tr('Remove remote branches that were deleted on the remote when fetching or pulling.'),
+          trailing: Switch(
+            value: model.snap.fetchPrune,
+            onChanged: (v) => model.send(FfiCommand.setFetchPrune(on_: v)),
+          ),
         ),
       ]),
     ]);

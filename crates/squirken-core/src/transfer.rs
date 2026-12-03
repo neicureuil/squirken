@@ -219,16 +219,16 @@ pub fn clone_op(url: String, dest: PathBuf) -> impl Stream<Item = TransferEvent>
 }
 
 /// Fetch from a remote, streaming progress.
-pub fn fetch_op(path: PathBuf, remote: Option<String>) -> impl Stream<Item = TransferEvent> {
+pub fn fetch_op(path: PathBuf, remote: Option<String>, prune: bool) -> impl Stream<Item = TransferEvent> {
     transfer(move |sink, prompt| {
-        remote::fetch(&path, remote.as_deref(), sink, prompt).map(TransferDone::Fetched)
+        remote::fetch(&path, remote.as_deref(), prune, sink, prompt).map(TransferDone::Fetched)
     })
 }
 
 /// Fetch + fast-forward the current branch, streaming progress.
-pub fn pull_op(path: PathBuf, remote: Option<String>) -> impl Stream<Item = TransferEvent> {
+pub fn pull_op(path: PathBuf, remote: Option<String>, prune: bool) -> impl Stream<Item = TransferEvent> {
     transfer(move |sink, prompt| {
-        remote::pull(&path, remote.as_deref(), sink, prompt).map(TransferDone::Pulled)
+        remote::pull(&path, remote.as_deref(), prune, sink, prompt).map(TransferDone::Pulled)
     })
 }
 

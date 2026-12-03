@@ -48,6 +48,26 @@ impl Workspace {
     }
 }
 
+/// Fetch behavior, shared by fetch, pull and their workspace-wide variants.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FetchSettings {
+    /// Drop remote-tracking branches deleted on the remote (`git fetch --prune`).
+    pub prune: bool,
+}
+
+impl Default for FetchSettings {
+    fn default() -> Self {
+        Self { prune: true }
+    }
+}
+
+impl FetchSettings {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Settings {
     #[serde(default, serialize_with = "utf8_paths")]
@@ -77,6 +97,9 @@ pub struct Settings {
     /// Graph branch filter per canonical repository path; empty filters aren't stored.
     #[serde(default, serialize_with = "utf8_keys")]
     pub ref_filters: std::collections::BTreeMap<PathBuf, crate::git::graph::RefFilter>,
+    /// How fetch / pull talk to remotes.
+    #[serde(default, skip_serializing_if = "FetchSettings::is_default")]
+    pub fetch: FetchSettings,
     /// Every other key: a front end's own visual preferences (theme, panel and
     /// column widths…), kept at the top level so the file reads the same as
     /// before the core/UI split. Accessed typed via `ui_prefs` / `set_ui_prefs`.
@@ -295,6 +318,15 @@ mod tests {
         // Idempotent once a workspace exists.
         s.ensure_workspace();
         assert_eq!(s.workspaces.len(), 1);
+    }
+
+    #[test]
+    fn fetch_prunes_by_default_even_in_older_files() {
+        let s: Settings = serde_json::from_str("{}").unwrap();
+        assert!(s.fetch.prune);
+        let s: Settings = serde_json::from_str(r#"{"fetch":{"prune":false}}"#).unwrap();
+        assert!(!s.fetch.prune);
+        assert!(Settings::default().fetch.prune);
     }
 
     #[test]

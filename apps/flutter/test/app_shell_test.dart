@@ -35,6 +35,7 @@ FfiSnapshot snapshot({
       repo: repo,
       identity: const FfiIdentity(name: 'Ada', email: 'ada@x'),
       defaultIdentity: const FfiIdentity(name: 'Ada', email: 'ada@x'),
+      fetchPrune: true,
       branches: branches,
       tags: const [],
       stashes: const [],

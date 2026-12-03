@@ -143,6 +143,8 @@ pub enum FfiCommand {
     SetAmend { on: bool },
 
     SaveIdentity { identity: FfiIdentity },
+    /// Whether fetch / pull drop remote-tracking branches deleted on the remote.
+    SetFetchPrune { on: bool },
     /// Add a hosting account (`url`: the Gitea server or the Azure DevOps
     /// organization; unused for GitHub).
     ConnectForge { kind: FfiForgeKind, url: Option<String>, token: String },
@@ -254,6 +256,7 @@ impl FfiCommand {
             F::Commit { message } => Command::Commit(message),
             F::SetAmend { on } => Command::SetAmend(on),
             F::SaveIdentity { identity } => Command::SaveIdentity(identity.into()),
+            F::SetFetchPrune { on } => Command::SetFetchPrune(on),
             F::ConnectForge { kind, url, token } => Command::ConnectForge { kind: kind.into(), url, token },
             F::ForgeSearch { account, query } => Command::ForgeSearch { account, query },
             F::DisconnectForge { account } => Command::DisconnectForge(account),

@@ -23,6 +23,10 @@ const Map<String, String> frExtraChrome = {
   'Deep folder scan': 'Recherche approfondie',
   'Look for repositories at any depth when scanning a folder, not just 3 levels down. Slower on large folders.':
       'Chercher des dépôts à toute profondeur lors de la recherche dans un dossier, pas seulement sur 3 niveaux. Plus lent sur les gros dossiers.',
+  'Remotes': 'Dépôts distants',
+  'Prune on fetch': 'Nettoyer au fetch',
+  'Remove remote branches that were deleted on the remote when fetching or pulling.':
+      'Supprimer les branches distantes effacées sur le dépôt distant lors d’un fetch ou d’un pull.',
   // Settings › Appearance
   'Commit graph': 'Graphe des commits',
   'Files': 'Fichiers',

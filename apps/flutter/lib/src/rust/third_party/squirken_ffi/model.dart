@@ -1236,6 +1236,9 @@ class FfiSnapshot {
 
   /// The saved default identity (Settings › Identity).
   final FfiIdentity defaultIdentity;
+
+  /// Fetch / pull drop remote-tracking branches deleted on the remote (Settings › General).
+  final bool fetchPrune;
   final List<FfiBranch> branches;
   final List<FfiTag> tags;
   final List<FfiStash> stashes;
@@ -1277,6 +1280,7 @@ class FfiSnapshot {
     this.repo,
     required this.identity,
     required this.defaultIdentity,
+    required this.fetchPrune,
     required this.branches,
     required this.tags,
     required this.stashes,
@@ -1316,6 +1320,7 @@ class FfiSnapshot {
       repo.hashCode ^
       identity.hashCode ^
       defaultIdentity.hashCode ^
+      fetchPrune.hashCode ^
       branches.hashCode ^
       tags.hashCode ^
       stashes.hashCode ^
@@ -1357,6 +1362,7 @@ class FfiSnapshot {
           repo == other.repo &&
           identity == other.identity &&
           defaultIdentity == other.defaultIdentity &&
+          fetchPrune == other.fetchPrune &&
           branches == other.branches &&
           tags == other.tags &&
           stashes == other.stashes &&

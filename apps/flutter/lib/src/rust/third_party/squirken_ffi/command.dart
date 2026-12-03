@@ -173,6 +173,10 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.saveIdentity({required FfiIdentity identity}) =
       FfiCommand_SaveIdentity;
 
+  /// Whether fetch / pull drop remote-tracking branches deleted on the remote.
+  const factory FfiCommand.setFetchPrune({required bool on_}) =
+      FfiCommand_SetFetchPrune;
+
   /// Add a hosting account (`url`: the Gitea server or the Azure DevOps
   /// organization; unused for GitHub).
   const factory FfiCommand.connectForge({

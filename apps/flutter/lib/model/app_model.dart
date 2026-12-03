@@ -1176,6 +1176,7 @@ class AppModel extends ChangeNotifier {
       repo: s.repo,
       identity: s.identity,
       defaultIdentity: s.defaultIdentity,
+      fetchPrune: s.fetchPrune,
       branches: refs ? s.branches : old.branches,
       tags: refs ? s.tags : old.tags,
       stashes: refs ? s.stashes : old.stashes,

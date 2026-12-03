@@ -981,6 +981,9 @@ const _: fn() = || {
         squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
             let _: squirken_ffi::model::FfiIdentity = identity;
         }
+        squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
+            let _: bool = on;
+        }
         squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
             let _: squirken_ffi::model::FfiForgeKind = kind;
             let _: Option<String> = url;
@@ -1326,6 +1329,7 @@ const _: fn() = || {
         let _: Option<squirken_ffi::model::FfiRepoInfo> = FfiSnapshot.repo;
         let _: squirken_ffi::model::FfiIdentity = FfiSnapshot.identity;
         let _: squirken_ffi::model::FfiIdentity = FfiSnapshot.default_identity;
+        let _: bool = FfiSnapshot.fetch_prune;
         let _: Vec<squirken_ffi::model::FfiBranch> = FfiSnapshot.branches;
         let _: Vec<squirken_ffi::model::FfiTag> = FfiSnapshot.tags;
         let _: Vec<squirken_ffi::model::FfiStash> = FfiSnapshot.stashes;
@@ -1975,6 +1979,10 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                 };
             }
             69 => {
+                let mut var_on_ = <bool>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::SetFetchPrune { on: var_on_ };
+            }
+            70 => {
                 let mut var_kind = <squirken_ffi::model::FfiForgeKind>::sse_decode(deserializer);
                 let mut var_url = <Option<String>>::sse_decode(deserializer);
                 let mut var_token = <String>::sse_decode(deserializer);
@@ -1984,7 +1992,7 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     token: var_token,
                 };
             }
-            70 => {
+            71 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 let mut var_query = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::ForgeSearch {
@@ -1992,7 +2000,7 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     query: var_query,
                 };
             }
-            71 => {
+            72 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::DisconnectForge {
                     account: var_account,
@@ -2847,6 +2855,7 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
         let mut var_repo = <Option<squirken_ffi::model::FfiRepoInfo>>::sse_decode(deserializer);
         let mut var_identity = <squirken_ffi::model::FfiIdentity>::sse_decode(deserializer);
         let mut var_defaultIdentity = <squirken_ffi::model::FfiIdentity>::sse_decode(deserializer);
+        let mut var_fetchPrune = <bool>::sse_decode(deserializer);
         let mut var_branches = <Vec<squirken_ffi::model::FfiBranch>>::sse_decode(deserializer);
         let mut var_tags = <Vec<squirken_ffi::model::FfiTag>>::sse_decode(deserializer);
         let mut var_stashes = <Vec<squirken_ffi::model::FfiStash>>::sse_decode(deserializer);
@@ -2887,6 +2896,7 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
             repo: var_repo,
             identity: var_identity,
             default_identity: var_defaultIdentity,
+            fetch_prune: var_fetchPrune,
             branches: var_branches,
             tags: var_tags,
             stashes: var_stashes,
@@ -4163,21 +4173,24 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
             squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
                 [68.into_dart(), identity.into_into_dart().into_dart()].into_dart()
             }
+            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
+                [69.into_dart(), on.into_into_dart().into_dart()].into_dart()
+            }
             squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => [
-                69.into_dart(),
+                70.into_dart(),
                 kind.into_into_dart().into_dart(),
                 url.into_into_dart().into_dart(),
                 token.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => [
-                70.into_dart(),
+                71.into_dart(),
                 account.into_into_dart().into_dart(),
                 query.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                [71.into_dart(), account.into_into_dart().into_dart()].into_dart()
+                [72.into_dart(), account.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -5269,6 +5282,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiSnapsh
             self.0.repo.into_into_dart().into_dart(),
             self.0.identity.into_into_dart().into_dart(),
             self.0.default_identity.into_into_dart().into_dart(),
+            self.0.fetch_prune.into_into_dart().into_dart(),
             self.0.branches.into_into_dart().into_dart(),
             self.0.tags.into_into_dart().into_dart(),
             self.0.stashes.into_into_dart().into_dart(),
@@ -5982,19 +5996,23 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
                 <i32>::sse_encode(68, serializer);
                 <squirken_ffi::model::FfiIdentity>::sse_encode(identity, serializer);
             }
-            squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
+            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
                 <i32>::sse_encode(69, serializer);
+                <bool>::sse_encode(on, serializer);
+            }
+            squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
+                <i32>::sse_encode(70, serializer);
                 <squirken_ffi::model::FfiForgeKind>::sse_encode(kind, serializer);
                 <Option<String>>::sse_encode(url, serializer);
                 <String>::sse_encode(token, serializer);
             }
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => {
-                <i32>::sse_encode(70, serializer);
+                <i32>::sse_encode(71, serializer);
                 <String>::sse_encode(account, serializer);
                 <String>::sse_encode(query, serializer);
             }
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                <i32>::sse_encode(71, serializer);
+                <i32>::sse_encode(72, serializer);
                 <String>::sse_encode(account, serializer);
             }
             _ => {
@@ -6664,6 +6682,7 @@ impl SseEncode for squirken_ffi::model::FfiSnapshot {
         <Option<squirken_ffi::model::FfiRepoInfo>>::sse_encode(self.repo, serializer);
         <squirken_ffi::model::FfiIdentity>::sse_encode(self.identity, serializer);
         <squirken_ffi::model::FfiIdentity>::sse_encode(self.default_identity, serializer);
+        <bool>::sse_encode(self.fetch_prune, serializer);
         <Vec<squirken_ffi::model::FfiBranch>>::sse_encode(self.branches, serializer);
         <Vec<squirken_ffi::model::FfiTag>>::sse_encode(self.tags, serializer);
         <Vec<squirken_ffi::model::FfiStash>>::sse_encode(self.stashes, serializer);
