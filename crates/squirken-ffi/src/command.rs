@@ -120,7 +120,10 @@ pub enum FfiCommand {
     Fetch,
     Pull,
     Push,
-    ForcePush,
+    /// Answer `ForcePushNeeded` with its branch (`None`: the current one).
+    ForcePush { branch: Option<String> },
+    PullBranch { name: String },
+    PushBranch { name: String },
     Sync,
     AnswerCredentials { answer: Option<FfiCredentialAnswer> },
     CloneRepo { url: String },
@@ -232,7 +235,9 @@ impl FfiCommand {
             F::Fetch => Command::Fetch,
             F::Pull => Command::Pull,
             F::Push => Command::Push,
-            F::ForcePush => Command::ForcePush,
+            F::ForcePush { branch } => Command::ForcePush(branch),
+            F::PullBranch { name } => Command::PullBranch(name),
+            F::PushBranch { name } => Command::PushBranch(name),
             F::Sync => Command::Sync,
             F::AnswerCredentials { answer } => Command::AnswerCredentials(answer.map(|a| {
                 let credential = match credential {

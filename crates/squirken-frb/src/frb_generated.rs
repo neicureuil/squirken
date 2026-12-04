@@ -1096,7 +1096,15 @@ const _: fn() = || {
         squirken_ffi::command::FfiCommand::Fetch => {}
         squirken_ffi::command::FfiCommand::Pull => {}
         squirken_ffi::command::FfiCommand::Push => {}
-        squirken_ffi::command::FfiCommand::ForcePush => {}
+        squirken_ffi::command::FfiCommand::ForcePush { branch } => {
+            let _: Option<String> = branch;
+        }
+        squirken_ffi::command::FfiCommand::PullBranch { name } => {
+            let _: String = name;
+        }
+        squirken_ffi::command::FfiCommand::PushBranch { name } => {
+            let _: String = name;
+        }
         squirken_ffi::command::FfiCommand::Sync => {}
         squirken_ffi::command::FfiCommand::AnswerCredentials { answer } => {
             let _: Option<squirken_ffi::command::FfiCredentialAnswer> = answer;
@@ -2132,39 +2140,48 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                 return squirken_ffi::command::FfiCommand::Push;
             }
             50 => {
-                return squirken_ffi::command::FfiCommand::ForcePush;
+                let mut var_branch = <Option<String>>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::ForcePush { branch: var_branch };
             }
             51 => {
-                return squirken_ffi::command::FfiCommand::Sync;
+                let mut var_name = <String>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::PullBranch { name: var_name };
             }
             52 => {
+                let mut var_name = <String>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::PushBranch { name: var_name };
+            }
+            53 => {
+                return squirken_ffi::command::FfiCommand::Sync;
+            }
+            54 => {
                 let mut var_answer =
                     <Option<squirken_ffi::command::FfiCredentialAnswer>>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::AnswerCredentials { answer: var_answer };
             }
-            53 => {
+            55 => {
                 let mut var_url = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::CloneRepo { url: var_url };
             }
-            54 => {
+            56 => {
                 let mut var_path = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::StageFile { path: var_path };
             }
-            55 => {
+            57 => {
                 let mut var_path = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::UnstageFile { path: var_path };
             }
-            56 => {
+            58 => {
                 let mut var_path = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::DiscardFile { path: var_path };
             }
-            57 => {
+            59 => {
                 return squirken_ffi::command::FfiCommand::StageAll;
             }
-            58 => {
+            60 => {
                 return squirken_ffi::command::FfiCommand::UnstageAll;
             }
-            59 => {
+            61 => {
                 let mut var_index = <u32>::sse_decode(deserializer);
                 let mut var_header = <String>::sse_decode(deserializer);
                 let mut var_op = <squirken_ffi::command::FfiHunkOp>::sse_decode(deserializer);
@@ -2174,60 +2191,60 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     op: var_op,
                 };
             }
-            60 => {
+            62 => {
                 let mut var_request =
                     <squirken_ffi::model::FfiDiffRequest>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::ShowDiff {
                     request: var_request,
                 };
             }
-            61 => {
+            63 => {
                 return squirken_ffi::command::FfiCommand::CloseDiff;
             }
-            62 => {
+            64 => {
                 return squirken_ffi::command::FfiCommand::StartEdit;
             }
-            63 => {
+            65 => {
                 let mut var_dirty = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::EditDirty { dirty: var_dirty };
             }
-            64 => {
+            66 => {
                 let mut var_text = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SaveEdit { text: var_text };
             }
-            65 => {
+            67 => {
                 return squirken_ffi::command::FfiCommand::CancelEdit;
             }
-            66 => {
+            68 => {
                 let mut var_source =
                     <Option<squirken_ffi::model::FfiTreeSource>>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::BrowseFiles { source: var_source };
             }
-            67 => {
+            69 => {
                 let mut var_path = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::OpenFile { path: var_path };
             }
-            68 => {
+            70 => {
                 let mut var_message = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::Commit {
                     message: var_message,
                 };
             }
-            69 => {
+            71 => {
                 let mut var_on_ = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SetAmend { on: var_on_ };
             }
-            70 => {
+            72 => {
                 let mut var_identity = <squirken_ffi::model::FfiIdentity>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SaveIdentity {
                     identity: var_identity,
                 };
             }
-            71 => {
+            73 => {
                 let mut var_on_ = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SetFetchPrune { on: var_on_ };
             }
-            72 => {
+            74 => {
                 let mut var_kind = <squirken_ffi::model::FfiForgeKind>::sse_decode(deserializer);
                 let mut var_url = <Option<String>>::sse_decode(deserializer);
                 let mut var_token = <String>::sse_decode(deserializer);
@@ -2237,7 +2254,7 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     token: var_token,
                 };
             }
-            73 => {
+            75 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 let mut var_query = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::ForgeSearch {
@@ -2245,22 +2262,22 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     query: var_query,
                 };
             }
-            74 => {
+            76 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::DisconnectForge {
                     account: var_account,
                 };
             }
-            75 => {
+            77 => {
                 let mut var_interactive = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::CheckForUpdates {
                     interactive: var_interactive,
                 };
             }
-            76 => {
+            78 => {
                 return squirken_ffi::command::FfiCommand::InstallUpdate;
             }
-            77 => {
+            79 => {
                 return squirken_ffi::command::FfiCommand::OpenReleasePage;
             }
             _ => {
@@ -4617,83 +4634,91 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
             squirken_ffi::command::FfiCommand::Fetch => [47.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::Pull => [48.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::Push => [49.into_dart()].into_dart(),
-            squirken_ffi::command::FfiCommand::ForcePush => [50.into_dart()].into_dart(),
-            squirken_ffi::command::FfiCommand::Sync => [51.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::ForcePush { branch } => {
+                [50.into_dart(), branch.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::PullBranch { name } => {
+                [51.into_dart(), name.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::PushBranch { name } => {
+                [52.into_dart(), name.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::Sync => [53.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::AnswerCredentials { answer } => {
-                [52.into_dart(), answer.into_into_dart().into_dart()].into_dart()
+                [54.into_dart(), answer.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::CloneRepo { url } => {
-                [53.into_dart(), url.into_into_dart().into_dart()].into_dart()
+                [55.into_dart(), url.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::StageFile { path } => {
-                [54.into_dart(), path.into_into_dart().into_dart()].into_dart()
-            }
-            squirken_ffi::command::FfiCommand::UnstageFile { path } => {
-                [55.into_dart(), path.into_into_dart().into_dart()].into_dart()
-            }
-            squirken_ffi::command::FfiCommand::DiscardFile { path } => {
                 [56.into_dart(), path.into_into_dart().into_dart()].into_dart()
             }
-            squirken_ffi::command::FfiCommand::StageAll => [57.into_dart()].into_dart(),
-            squirken_ffi::command::FfiCommand::UnstageAll => [58.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::UnstageFile { path } => {
+                [57.into_dart(), path.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::DiscardFile { path } => {
+                [58.into_dart(), path.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::StageAll => [59.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::UnstageAll => [60.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::ApplyHunk { index, header, op } => [
-                59.into_dart(),
+                61.into_dart(),
                 index.into_into_dart().into_dart(),
                 header.into_into_dart().into_dart(),
                 op.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::ShowDiff { request } => {
-                [60.into_dart(), request.into_into_dart().into_dart()].into_dart()
+                [62.into_dart(), request.into_into_dart().into_dart()].into_dart()
             }
-            squirken_ffi::command::FfiCommand::CloseDiff => [61.into_dart()].into_dart(),
-            squirken_ffi::command::FfiCommand::StartEdit => [62.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::CloseDiff => [63.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::StartEdit => [64.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::EditDirty { dirty } => {
-                [63.into_dart(), dirty.into_into_dart().into_dart()].into_dart()
+                [65.into_dart(), dirty.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::SaveEdit { text } => {
-                [64.into_dart(), text.into_into_dart().into_dart()].into_dart()
+                [66.into_dart(), text.into_into_dart().into_dart()].into_dart()
             }
-            squirken_ffi::command::FfiCommand::CancelEdit => [65.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::CancelEdit => [67.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::BrowseFiles { source } => {
-                [66.into_dart(), source.into_into_dart().into_dart()].into_dart()
+                [68.into_dart(), source.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::OpenFile { path } => {
-                [67.into_dart(), path.into_into_dart().into_dart()].into_dart()
+                [69.into_dart(), path.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::Commit { message } => {
-                [68.into_dart(), message.into_into_dart().into_dart()].into_dart()
+                [70.into_dart(), message.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::SetAmend { on } => {
-                [69.into_dart(), on.into_into_dart().into_dart()].into_dart()
-            }
-            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
-                [70.into_dart(), identity.into_into_dart().into_dart()].into_dart()
-            }
-            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
                 [71.into_dart(), on.into_into_dart().into_dart()].into_dart()
             }
+            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
+                [72.into_dart(), identity.into_into_dart().into_dart()].into_dart()
+            }
+            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
+                [73.into_dart(), on.into_into_dart().into_dart()].into_dart()
+            }
             squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => [
-                72.into_dart(),
+                74.into_dart(),
                 kind.into_into_dart().into_dart(),
                 url.into_into_dart().into_dart(),
                 token.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => [
-                73.into_dart(),
+                75.into_dart(),
                 account.into_into_dart().into_dart(),
                 query.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                [74.into_dart(), account.into_into_dart().into_dart()].into_dart()
+                [76.into_dart(), account.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::CheckForUpdates { interactive } => {
-                [75.into_dart(), interactive.into_into_dart().into_dart()].into_dart()
+                [77.into_dart(), interactive.into_into_dart().into_dart()].into_dart()
             }
-            squirken_ffi::command::FfiCommand::InstallUpdate => [76.into_dart()].into_dart(),
-            squirken_ffi::command::FfiCommand::OpenReleasePage => [77.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::InstallUpdate => [78.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::OpenReleasePage => [79.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -6631,115 +6656,124 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
             squirken_ffi::command::FfiCommand::Push => {
                 <i32>::sse_encode(49, serializer);
             }
-            squirken_ffi::command::FfiCommand::ForcePush => {
+            squirken_ffi::command::FfiCommand::ForcePush { branch } => {
                 <i32>::sse_encode(50, serializer);
+                <Option<String>>::sse_encode(branch, serializer);
+            }
+            squirken_ffi::command::FfiCommand::PullBranch { name } => {
+                <i32>::sse_encode(51, serializer);
+                <String>::sse_encode(name, serializer);
+            }
+            squirken_ffi::command::FfiCommand::PushBranch { name } => {
+                <i32>::sse_encode(52, serializer);
+                <String>::sse_encode(name, serializer);
             }
             squirken_ffi::command::FfiCommand::Sync => {
-                <i32>::sse_encode(51, serializer);
+                <i32>::sse_encode(53, serializer);
             }
             squirken_ffi::command::FfiCommand::AnswerCredentials { answer } => {
-                <i32>::sse_encode(52, serializer);
+                <i32>::sse_encode(54, serializer);
                 <Option<squirken_ffi::command::FfiCredentialAnswer>>::sse_encode(
                     answer, serializer,
                 );
             }
             squirken_ffi::command::FfiCommand::CloneRepo { url } => {
-                <i32>::sse_encode(53, serializer);
+                <i32>::sse_encode(55, serializer);
                 <String>::sse_encode(url, serializer);
             }
             squirken_ffi::command::FfiCommand::StageFile { path } => {
-                <i32>::sse_encode(54, serializer);
-                <String>::sse_encode(path, serializer);
-            }
-            squirken_ffi::command::FfiCommand::UnstageFile { path } => {
-                <i32>::sse_encode(55, serializer);
-                <String>::sse_encode(path, serializer);
-            }
-            squirken_ffi::command::FfiCommand::DiscardFile { path } => {
                 <i32>::sse_encode(56, serializer);
                 <String>::sse_encode(path, serializer);
             }
-            squirken_ffi::command::FfiCommand::StageAll => {
+            squirken_ffi::command::FfiCommand::UnstageFile { path } => {
                 <i32>::sse_encode(57, serializer);
+                <String>::sse_encode(path, serializer);
+            }
+            squirken_ffi::command::FfiCommand::DiscardFile { path } => {
+                <i32>::sse_encode(58, serializer);
+                <String>::sse_encode(path, serializer);
+            }
+            squirken_ffi::command::FfiCommand::StageAll => {
+                <i32>::sse_encode(59, serializer);
             }
             squirken_ffi::command::FfiCommand::UnstageAll => {
-                <i32>::sse_encode(58, serializer);
+                <i32>::sse_encode(60, serializer);
             }
             squirken_ffi::command::FfiCommand::ApplyHunk { index, header, op } => {
-                <i32>::sse_encode(59, serializer);
+                <i32>::sse_encode(61, serializer);
                 <u32>::sse_encode(index, serializer);
                 <String>::sse_encode(header, serializer);
                 <squirken_ffi::command::FfiHunkOp>::sse_encode(op, serializer);
             }
             squirken_ffi::command::FfiCommand::ShowDiff { request } => {
-                <i32>::sse_encode(60, serializer);
+                <i32>::sse_encode(62, serializer);
                 <squirken_ffi::model::FfiDiffRequest>::sse_encode(request, serializer);
             }
             squirken_ffi::command::FfiCommand::CloseDiff => {
-                <i32>::sse_encode(61, serializer);
+                <i32>::sse_encode(63, serializer);
             }
             squirken_ffi::command::FfiCommand::StartEdit => {
-                <i32>::sse_encode(62, serializer);
+                <i32>::sse_encode(64, serializer);
             }
             squirken_ffi::command::FfiCommand::EditDirty { dirty } => {
-                <i32>::sse_encode(63, serializer);
+                <i32>::sse_encode(65, serializer);
                 <bool>::sse_encode(dirty, serializer);
             }
             squirken_ffi::command::FfiCommand::SaveEdit { text } => {
-                <i32>::sse_encode(64, serializer);
+                <i32>::sse_encode(66, serializer);
                 <String>::sse_encode(text, serializer);
             }
             squirken_ffi::command::FfiCommand::CancelEdit => {
-                <i32>::sse_encode(65, serializer);
+                <i32>::sse_encode(67, serializer);
             }
             squirken_ffi::command::FfiCommand::BrowseFiles { source } => {
-                <i32>::sse_encode(66, serializer);
+                <i32>::sse_encode(68, serializer);
                 <Option<squirken_ffi::model::FfiTreeSource>>::sse_encode(source, serializer);
             }
             squirken_ffi::command::FfiCommand::OpenFile { path } => {
-                <i32>::sse_encode(67, serializer);
+                <i32>::sse_encode(69, serializer);
                 <String>::sse_encode(path, serializer);
             }
             squirken_ffi::command::FfiCommand::Commit { message } => {
-                <i32>::sse_encode(68, serializer);
+                <i32>::sse_encode(70, serializer);
                 <String>::sse_encode(message, serializer);
             }
             squirken_ffi::command::FfiCommand::SetAmend { on } => {
-                <i32>::sse_encode(69, serializer);
-                <bool>::sse_encode(on, serializer);
-            }
-            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
-                <i32>::sse_encode(70, serializer);
-                <squirken_ffi::model::FfiIdentity>::sse_encode(identity, serializer);
-            }
-            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
                 <i32>::sse_encode(71, serializer);
                 <bool>::sse_encode(on, serializer);
             }
-            squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
+            squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
                 <i32>::sse_encode(72, serializer);
+                <squirken_ffi::model::FfiIdentity>::sse_encode(identity, serializer);
+            }
+            squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
+                <i32>::sse_encode(73, serializer);
+                <bool>::sse_encode(on, serializer);
+            }
+            squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
+                <i32>::sse_encode(74, serializer);
                 <squirken_ffi::model::FfiForgeKind>::sse_encode(kind, serializer);
                 <Option<String>>::sse_encode(url, serializer);
                 <String>::sse_encode(token, serializer);
             }
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => {
-                <i32>::sse_encode(73, serializer);
+                <i32>::sse_encode(75, serializer);
                 <String>::sse_encode(account, serializer);
                 <String>::sse_encode(query, serializer);
             }
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                <i32>::sse_encode(74, serializer);
+                <i32>::sse_encode(76, serializer);
                 <String>::sse_encode(account, serializer);
             }
             squirken_ffi::command::FfiCommand::CheckForUpdates { interactive } => {
-                <i32>::sse_encode(75, serializer);
+                <i32>::sse_encode(77, serializer);
                 <bool>::sse_encode(interactive, serializer);
             }
             squirken_ffi::command::FfiCommand::InstallUpdate => {
-                <i32>::sse_encode(76, serializer);
+                <i32>::sse_encode(78, serializer);
             }
             squirken_ffi::command::FfiCommand::OpenReleasePage => {
-                <i32>::sse_encode(77, serializer);
+                <i32>::sse_encode(79, serializer);
             }
             _ => {
                 unimplemented!("");

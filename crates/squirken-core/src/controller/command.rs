@@ -108,7 +108,11 @@ pub enum Command {
     Fetch,
     Pull,
     Push,
-    ForcePush,
+    /// Answer `Prompt::ForcePush` with its branch (`None`: the current one).
+    ForcePush(Option<String>),
+    /// Fast-forward a local branch to its upstream (merges only when it's the current one).
+    PullBranch(String),
+    PushBranch(String),
     /// Pull, then push if the branch has local commits.
     Sync,
     /// Answer the paused transport's `Prompt::Credentials` (`None` cancels).

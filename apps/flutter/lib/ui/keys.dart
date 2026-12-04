@@ -26,6 +26,11 @@ bool textFieldFocused() =>
 bool canStartTransfer(AppModel model) =>
     model.snap.repo != null && model.sheet == null && model.confirm == null && model.snap.transfer == null;
 
+/// Sends the transport `command` unless `canStartTransfer` forbids it.
+void startTransfer(AppModel model, FfiCommand command) {
+  if (canStartTransfer(model)) model.send(command);
+}
+
 /// The unmodified keys of the repo screen. They only act while the lists
 /// hold the focus (`AppModel.keyFocus`) — never from a text field, a focused
 /// button or under an overlay:

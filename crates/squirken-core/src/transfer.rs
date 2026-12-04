@@ -29,7 +29,8 @@ pub enum TransferDone {
     Cloned(PathBuf),
     Fetched(FetchOutcome),
     Pulled(PullOutcome),
-    Pushed(PushOutcome),
+    /// A push of `branch` (`None`: the current one).
+    Pushed { outcome: PushOutcome, branch: Option<String> },
     /// A tag was pushed: (tag, remote).
     PushedTag { tag: String, remote: String },
 }
@@ -225,10 +226,15 @@ pub fn fetch_op(path: PathBuf, remote: Option<String>, prune: bool) -> impl Stre
     })
 }
 
-/// Fetch + fast-forward the current branch, streaming progress.
-pub fn pull_op(path: PathBuf, remote: Option<String>, prune: bool) -> impl Stream<Item = TransferEvent> {
+/// Fetch + fast-forward a branch (default: the current one), streaming progress.
+pub fn pull_op(
+    path: PathBuf,
+    remote: Option<String>,
+    branch: Option<String>,
+    prune: bool,
+) -> impl Stream<Item = TransferEvent> {
     transfer(move |sink, prompt| {
-        remote::pull(&path, remote.as_deref(), prune, sink, prompt).map(TransferDone::Pulled)
+        remote::pull(&path, remote.as_deref(), branch.as_deref(), prune, sink, prompt).map(TransferDone::Pulled)
     })
 }
 
@@ -241,7 +247,7 @@ pub fn push_op(
 ) -> impl Stream<Item = TransferEvent> {
     transfer(move |sink, prompt| {
         remote::push(&path, remote.as_deref(), branch.as_deref(), force, sink, prompt)
-            .map(TransferDone::Pushed)
+            .map(|outcome| TransferDone::Pushed { outcome, branch })
     })
 }
 

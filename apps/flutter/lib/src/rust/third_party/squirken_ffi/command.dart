@@ -140,7 +140,13 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.fetch() = FfiCommand_Fetch;
   const factory FfiCommand.pull() = FfiCommand_Pull;
   const factory FfiCommand.push() = FfiCommand_Push;
-  const factory FfiCommand.forcePush() = FfiCommand_ForcePush;
+
+  /// Answer `ForcePushNeeded` with its branch (`None`: the current one).
+  const factory FfiCommand.forcePush({String? branch}) = FfiCommand_ForcePush;
+  const factory FfiCommand.pullBranch({required String name}) =
+      FfiCommand_PullBranch;
+  const factory FfiCommand.pushBranch({required String name}) =
+      FfiCommand_PushBranch;
   const factory FfiCommand.sync_() = FfiCommand_Sync;
   const factory FfiCommand.answerCredentials({FfiCredentialAnswer? answer}) =
       FfiCommand_AnswerCredentials;

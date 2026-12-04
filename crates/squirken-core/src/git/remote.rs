@@ -290,19 +290,17 @@ fn sideband<'a>(cb: &mut RemoteCallbacks<'a>, on_progress: ProgressSink<'a>) {
     });
 }
 
-/// Resolve the remote to operate on: explicit name, else the current branch's
-/// configured remote, else `origin`.
-fn resolve_remote_name(repo: &Repository, explicit: Option<&str>) -> String {
+/// Remote to use: explicit, else `branch`'s (default: HEAD's) configured one, else `origin`.
+fn resolve_remote_name(repo: &Repository, explicit: Option<&str>, branch: Option<&str>) -> String {
     if let Some(name) = explicit {
         return name.to_string();
     }
-    if let Ok(head) = repo.head()
-        && let Ok(branch) = head.shorthand() {
-            let key = format!("branch.{branch}.remote");
-            if let Ok(cfg) = repo.config()
-                && let Ok(remote) = cfg.get_string(&key) {
-                    return remote;
-                }
+    let head = repo.head().ok();
+    let branch = branch.or_else(|| head.as_ref().and_then(|h| h.shorthand().ok()));
+    if let Some(branch) = branch
+        && let Ok(cfg) = repo.config()
+        && let Ok(remote) = cfg.get_string(&format!("branch.{branch}.remote")) {
+            return remote;
         }
     "origin".to_string()
 }
@@ -317,7 +315,7 @@ pub fn fetch(
     prompt: &CredentialPrompt,
 ) -> Result<FetchOutcome> {
     let repo = Repository::open(repo_path)?;
-    let remote_name = resolve_remote_name(&repo, remote);
+    let remote_name = resolve_remote_name(&repo, remote, None);
     let mut remote = repo.find_remote(&remote_name)?;
 
     let auth = authenticator(prompt);
@@ -338,25 +336,24 @@ pub fn fetch(
     })
 }
 
-/// Fetch, then fast-forward to the upstream; a needed merge is left to the caller (`MergeRequired`).
+/// Fetch, then fast-forward `branch` (default: HEAD's); a diverged HEAD returns `MergeRequired`, another branch fails.
 pub fn pull(
     repo_path: &Path,
     remote: Option<&str>,
+    branch: Option<&str>,
     prune: bool,
     on_progress: ProgressSink,
     prompt: &CredentialPrompt,
 ) -> Result<PullOutcome> {
-    fetch(repo_path, remote, prune, on_progress, prompt)?;
-
     let repo = Repository::open(repo_path)?;
-    let head = repo.head()?;
-    if !head.is_branch() {
-        return Err(GitError::Message("HEAD is detached; cannot pull".into()));
-    }
-    let branch_name = head
-        .shorthand()
-        .map_err(|_| GitError::Message("invalid branch name".into()))?
+    let head = repo.head().ok();
+    let head_branch = head.as_ref().filter(|h| h.is_branch()).and_then(|h| h.shorthand().ok());
+    let branch_name = branch
+        .or(head_branch)
+        .ok_or_else(|| GitError::Message("HEAD is detached; cannot pull".into()))?
         .to_string();
+    let remote = resolve_remote_name(&repo, remote, Some(&branch_name));
+    fetch(repo_path, Some(&remote), prune, on_progress, prompt)?;
 
     let local = repo.find_branch(&branch_name, git2::BranchType::Local)?;
     let upstream = local
@@ -368,19 +365,26 @@ pub fn pull(
         .ok_or_else(|| GitError::Message("upstream has no target".into()))?;
 
     let annotated = repo.find_annotated_commit(upstream_oid)?;
-    let (analysis, _) = repo.merge_analysis(&[&annotated])?;
+    let (analysis, _) = repo.merge_analysis_for_ref(local.get(), &[&annotated])?;
+    let is_head = head_branch == Some(branch_name.as_str());
 
     if analysis.is_up_to_date() {
         Ok(PullOutcome::UpToDate)
     } else if analysis.is_fast_forward() {
-        // The pulled branch is HEAD's; a safe checkout keeps (or refuses over) local changes.
-        super::repo::advance_head(&repo, upstream_oid, "pull: fast-forward")?;
+        if is_head {
+            // A safe checkout keeps (or refuses over) local changes.
+            super::repo::advance_head(&repo, upstream_oid, "pull: fast-forward")?;
+        } else {
+            local.into_reference().set_target(upstream_oid, "pull: fast-forward")?;
+        }
         Ok(PullOutcome::FastForwarded {
             to: super::short_oid(&upstream_oid),
         })
-    } else {
+    } else if is_head {
         let upstream = upstream.name().ok().flatten().unwrap_or_default().to_string();
         Ok(PullOutcome::MergeRequired { upstream })
+    } else {
+        Err(GitError::Message(format!("'{branch_name}' has diverged from its upstream — check it out to merge")))
     }
 }
 
@@ -401,7 +405,7 @@ pub fn push(
     prompt: &CredentialPrompt,
 ) -> Result<PushOutcome> {
     let repo = Repository::open(repo_path)?;
-    let remote_name = resolve_remote_name(&repo, remote);
+    let remote_name = resolve_remote_name(&repo, remote, branch);
     let mut remote_handle = repo.find_remote(&remote_name)?;
 
     let detached = || GitError::Message("HEAD is detached; specify a branch".into());
@@ -504,7 +508,7 @@ pub fn push_tag(
     prompt: &CredentialPrompt,
 ) -> Result<String> {
     let repo = Repository::open(repo_path)?;
-    let remote_name = resolve_remote_name(&repo, remote);
+    let remote_name = resolve_remote_name(&repo, remote, None);
     let mut remote_handle = repo.find_remote(&remote_name)?;
     let refname = format!("refs/tags/{tag}");
     repo.find_reference(&refname)
@@ -595,8 +599,8 @@ mod tests {
     fn resolve_defaults_to_origin() {
         let t = TestRepo::new();
         t.commit_file("a", "1", "c1");
-        assert_eq!(resolve_remote_name(&t.repo, None), "origin");
-        assert_eq!(resolve_remote_name(&t.repo, Some("upstream")), "upstream");
+        assert_eq!(resolve_remote_name(&t.repo, None, None), "origin");
+        assert_eq!(resolve_remote_name(&t.repo, Some("upstream"), None), "upstream");
     }
 
     #[test]
@@ -692,7 +696,7 @@ mod tests {
 
     fn pull_head(t: &TestRepo) -> Result<PullOutcome> {
         let noop = |_p: RemoteProgress| {};
-        pull(t.path(), None, true, &noop, &no_prompt())
+        pull(t.path(), None, None, true, &noop, &no_prompt())
     }
 
     /// origin is one commit (touching `a.txt`) ahead of the local branch, which tracks it.
