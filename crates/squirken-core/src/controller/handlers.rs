@@ -396,7 +396,14 @@ impl Core {
 
             // --- remote transports ----------------------------------------
             // One transport at a time: the status line shows a single progress.
-            Command::Fetch | Command::Pull | Command::Push | Command::ForcePush | Command::Sync | Command::PushTag(_)
+            Command::Fetch
+            | Command::Pull
+            | Command::Push
+            | Command::ForcePush(_)
+            | Command::PullBranch(_)
+            | Command::PushBranch(_)
+            | Command::Sync
+            | Command::PushTag(_)
                 if self.state.transfer.is_some() => {}
             Command::Fetch => {
                 let Some(path) = self.open_path() else { return };
@@ -407,17 +414,27 @@ impl Core {
                 let Some(path) = self.open_path() else { return };
                 self.internal.syncing = matches!(command, Command::Sync);
                 self.start_transfer(if self.internal.syncing { "Syncing" } else { "Pulling" });
-                self.transport(transfer::pull_op(path, None, self.state.settings.fetch.prune));
+                self.transport(transfer::pull_op(path, None, None, self.state.settings.fetch.prune));
+            }
+            Command::PullBranch(branch) => {
+                let Some(path) = self.open_path() else { return };
+                self.start_transfer("Pulling");
+                self.transport(transfer::pull_op(path, None, Some(branch), self.state.settings.fetch.prune));
             }
             Command::Push => {
                 let Some(path) = self.open_path() else { return };
                 self.start_transfer("Pushing");
                 self.transport(transfer::push_op(path, None, None, false));
             }
-            Command::ForcePush => {
+            Command::PushBranch(branch) => {
+                let Some(path) = self.open_path() else { return };
+                self.start_transfer("Pushing");
+                self.transport(transfer::push_op(path, None, Some(branch), false));
+            }
+            Command::ForcePush(branch) => {
                 let Some(path) = self.open_path() else { return };
                 self.start_transfer("Force pushing");
-                self.transport(transfer::push_op(path, None, None, true));
+                self.transport(transfer::push_op(path, None, branch, true));
             }
             Command::PushTag(tag) => {
                 let Some(path) = self.open_path() else { return };
@@ -1307,23 +1324,21 @@ impl Core {
                         });
                         self.reload();
                     }
-                    TransferDone::Pushed(PushOutcome::Pushed) => {
-                        let branch = self.state.head_branch().map(|b| b.name.clone());
-                        self.notify_success(match branch {
-                            Some(branch) => format!("Pushed {branch}"),
-                            None => "Pushed".into(),
-                        });
+                    TransferDone::Pushed { outcome, branch } => {
+                        let branch = branch.or_else(|| self.state.head_branch().map(|b| b.name.clone()));
+                        match outcome {
+                            PushOutcome::Pushed => self.notify_success(match branch {
+                                Some(branch) => format!("Pushed {branch}"),
+                                None => "Pushed".into(),
+                            }),
+                            // Rewritten history: only a force push lands, so ask first.
+                            PushOutcome::NeedsForce => self.emit(Event::Prompt(Prompt::ForcePush { branch })),
+                        }
                         self.reload();
                     }
                     TransferDone::PushedTag { tag, remote } => {
                         // Nothing local moved: no reload.
                         self.notify_success(format!("Pushed tag {tag} to {remote}"));
-                    }
-                    // Rewritten history: only a force push lands, so ask first.
-                    TransferDone::Pushed(PushOutcome::NeedsForce) => {
-                        let branch = self.state.head_branch().map(|b| b.name.clone());
-                        self.emit(Event::Prompt(Prompt::ForcePush { branch }));
-                        self.reload();
                     }
                 }
             }
@@ -1745,7 +1760,7 @@ impl Core {
                 let prompt = transfer::stored_prompt();
                 let result = match kind {
                     BulkKind::Fetch => git::remote::fetch(&path, None, prune, &quiet, &prompt).map(|_| ()),
-                    BulkKind::Pull => git::remote::pull(&path, None, prune, &quiet, &prompt).and_then(|o| match o {
+                    BulkKind::Pull => git::remote::pull(&path, None, None, prune, &quiet, &prompt).and_then(|o| match o {
                         PullOutcome::MergeRequired { .. } => Err(GitError::Message("needs a merge".into())),
                         _ => Ok(()),
                     }),

@@ -405,10 +405,49 @@ fn a_rejected_push_prompts_for_force() {
 
     let events = d.send(Command::Push);
     assert!(events.iter().any(|e| matches!(e, Event::Prompt(Prompt::ForcePush { branch: Some(_) }))));
-    let events = d.send(Command::ForcePush);
+    let events = d.send(Command::ForcePush(None));
     no_errors(&events);
     let branch = d.core.head_branch().unwrap().name.clone();
     assert_eq!(bare.refname_to_id(&format!("refs/heads/{branch}")).unwrap(), rewritten);
+}
+
+#[test]
+fn pushing_and_pulling_a_branch_other_than_head() {
+    let t = TestRepo::new();
+    let c1 = t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let (bare, _dir) = with_origin(&mut d, &t);
+    let head = d.core.head_branch().unwrap().name.clone();
+
+    // `feature` one commit ahead of HEAD, pushed: it gains an upstream.
+    t.branch("feature");
+    let sig = t.repo.signature().unwrap();
+    let base = t.repo.find_commit(c1).unwrap();
+    let tree = base.tree().unwrap();
+    let c2 = t.repo.commit(Some("refs/heads/feature"), &sig, &sig, "c2", &tree, &[&base]).unwrap();
+    let events = d.send(Command::PushBranch("feature".into()));
+    no_errors(&events);
+    assert_eq!(bare.refname_to_id("refs/heads/feature").unwrap(), c2);
+    assert!(notices(&events, NoticeKind::Success).contains(&"Pushed feature".to_string()));
+
+    // Moved back locally: pulling fast-forwards it without touching HEAD.
+    t.repo.find_reference("refs/heads/feature").unwrap().set_target(c1, "test").unwrap();
+    no_errors(&d.send(Command::PullBranch("feature".into())));
+    assert_eq!(t.repo.refname_to_id("refs/heads/feature").unwrap(), c2);
+    assert_eq!(d.core.head_branch().unwrap().name, head);
+    assert_eq!(t.repo.head().unwrap().target(), Some(c1));
+
+    // Rewritten: pulling fails, the force prompt names `feature`, and its answer pushes it.
+    t.repo.find_reference("refs/heads/feature").unwrap().set_target(c1, "test").unwrap();
+    let c3 = t.repo.commit(Some("refs/heads/feature"), &sig, &sig, "c3", &tree, &[&base]).unwrap();
+    let events = d.send(Command::PullBranch("feature".into()));
+    assert!(notices(&events, NoticeKind::Error).iter().any(|n| n.contains("has diverged")));
+    let events = d.send(Command::PushBranch("feature".into()));
+    assert!(events.iter().any(|e| matches!(e, Event::Prompt(Prompt::ForcePush { branch: Some(b) }) if b == "feature")));
+    no_errors(&d.send(Command::ForcePush(Some("feature".into()))));
+    assert_eq!(bare.refname_to_id("refs/heads/feature").unwrap(), c3);
+    assert_eq!(bare.refname_to_id(&format!("refs/heads/{head}")).unwrap(), c1);
 }
 
 #[test]

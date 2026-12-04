@@ -36,9 +36,7 @@ List<PaletteEntry> paletteEntries(AppModel model) {
   final repo = snap.repo;
   // The transports wait for a running one to finish, as their shortcuts do
   // (checked when the entry runs: the palette has closed by then).
-  void transfer(FfiCommand command) {
-    if (canStartTransfer(model)) model.send(command);
-  }
+  void transfer(FfiCommand command) => startTransfer(model, command);
 
   if (repo != null) {
     out.addAll([

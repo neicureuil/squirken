@@ -1055,8 +1055,8 @@ class _ConfirmHostState extends State<ConfirmHost> {
         model.discardEditsAndContinue();
       case AutoStashConfirm(:final target):
         model.send(FfiCommand.autoStash(target: target));
-      case ForcePushConfirm():
-        model.send(const FfiCommand.forcePush());
+      case ForcePushConfirm(:final branch):
+        model.send(FfiCommand.forcePush(branch: branch));
     }
   }
 

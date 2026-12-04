@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../model/app_model.dart';
 import '../theme.dart';
 import 'graph/graph_layout.dart';
+import 'keys.dart';
 import 'pressable.dart';
 
 /// One menu item, or a divider (`label == null`). Text only: the labels
@@ -249,6 +250,10 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
         MenuEntry(tr('Merge %@ into %@', [branch.name, head]),
             () => model.send(FfiCommand.mergeInto(rev: branch.name))),
         if (branch.target != null) ...rebaseOntoEntries(model, branch.name, branch.target!),
+      ],
+      MenuEntry(tr('Pull %@', [branch.name]), () => startTransfer(model, FfiCommand.pullBranch(name: branch.name))),
+      MenuEntry(tr('Push %@', [branch.name]), () => startTransfer(model, FfiCommand.pushBranch(name: branch.name))),
+      if (!branch.isHead) ...[
         ...visibility(),
         MenuEntry(tr('Delete branch…'),
             () => model.openConfirm(DeleteBranchConfirm(branch.name)),

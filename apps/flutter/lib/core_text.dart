@@ -177,6 +177,7 @@ abstract final class CoreText {
     _rule(r'(\d+)/(\d+) objects · (\d+) KiB', (g) => tr('%@/%@ objects · %@ KiB', [g[1], g[2], g[3]])),
     // Git-layer errors
     _rule(r'needs a merge', (g) => tr('needs a merge')),
+    _rule(r'\x27(.+)\x27 has diverged from its upstream — check it out to merge', (g) => tr('\'%@\' has diverged from its upstream — check it out to merge', [g[1]])),
     _rule(r'\x27(.+)\x27 has no upstream', (g) => tr('\'%@\' has no upstream', [g[1]])),
     _rule(r'\x27(.+)\x27 isn\x27t UTF-8 text', (g) => tr('\'%@\' isn\'t UTF-8 text', [g[1]])),
     _rule(r'\x27(.+)\x27 isn\x27t a regular file', (g) => tr('\'%@\' isn\'t a regular file', [g[1]])),

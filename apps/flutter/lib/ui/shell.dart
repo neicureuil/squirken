@@ -212,7 +212,7 @@ class _Shortcuts extends StatelessWidget {
   /// Fetch / pull / push the open repository, unless a transfer is running
   /// — and never from a text field (the keys there edit the text).
   static void _remote(AppModel model, FfiCommand command) {
-    if (!textFieldFocused() && canStartTransfer(model)) model.send(command);
+    if (!textFieldFocused()) startTransfer(model, command);
   }
 
   /// ⌥↑ / ⌥↓ (Alt off macOS): the previous / next file of the diff on
