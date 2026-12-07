@@ -67,6 +67,7 @@ pub enum FfiCommand {
     PollWorkingTree,
 
     SelectWorkspace { index: u32 },
+    EnterWorkspace { index: u32, repo: Option<String> },
     CreateWorkspace { name: String },
     UpdateWorkspace { name: String, identity: Option<FfiIdentity> },
     DeleteWorkspace,
@@ -176,6 +177,9 @@ impl FfiCommand {
             F::WindowFocused { focused } => Command::WindowFocused(focused),
             F::PollWorkingTree => Command::PollWorkingTree,
             F::SelectWorkspace { index } => Command::SelectWorkspace(index as usize),
+            F::EnterWorkspace { index, repo } => {
+                Command::EnterWorkspace { index: index as usize, repo: repo.map(PathBuf::from) }
+            }
             F::CreateWorkspace { name } => Command::CreateWorkspace(name),
             F::UpdateWorkspace { name, identity } => {
                 Command::UpdateWorkspace { name, identity: identity.map(Into::into) }

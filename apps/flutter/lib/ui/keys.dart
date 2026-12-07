@@ -11,9 +11,9 @@ import '../model/app_model.dart';
 
 /// A shortcut as the platform writes it: `⇧⌘P` on macOS, `Ctrl+Shift+P`
 /// elsewhere.
-String shortcutLabel(String key, {bool shift = false}) => defaultTargetPlatform == TargetPlatform.macOS
-    ? '${shift ? '⇧' : ''}⌘$key'
-    : 'Ctrl+${shift ? 'Shift+' : ''}$key';
+String shortcutLabel(String key, {bool shift = false, bool alt = false}) => defaultTargetPlatform == TargetPlatform.macOS
+    ? '${alt ? '⌥' : ''}${shift ? '⇧' : ''}⌘$key'
+    : 'Ctrl+${alt ? 'Alt+' : ''}${shift ? 'Shift+' : ''}$key';
 
 /// Whether a text field holds the focus (app shortcuts that would act on
 /// the repository stay out of its way).

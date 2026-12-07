@@ -34,6 +34,8 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.pollWorkingTree() = FfiCommand_PollWorkingTree;
   const factory FfiCommand.selectWorkspace({required int index}) =
       FfiCommand_SelectWorkspace;
+  const factory FfiCommand.enterWorkspace({required int index, String? repo}) =
+      FfiCommand_EnterWorkspace;
   const factory FfiCommand.createWorkspace({required String name}) =
       FfiCommand_CreateWorkspace;
   const factory FfiCommand.updateWorkspace({

@@ -48,3 +48,5 @@ String tr(String key, [List<Object?> args = const []]) {
     return index < args.length ? '${args[index]}' : m[0]!;
   });
 }
+
+String repositoryCount(int n) => n == 1 ? tr('1 repository') : tr('%lld repositories', [n]);

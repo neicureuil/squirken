@@ -37,6 +37,8 @@ pub enum Command {
 
     // Workspaces
     SelectWorkspace(usize),
+    /// Select a workspace and open `repo` in it, else its most recent repository (the overview when it has none).
+    EnterWorkspace { index: usize, repo: Option<PathBuf> },
     CreateWorkspace(String),
     /// Rename the active workspace and set (or clear) its identity override.
     UpdateWorkspace { name: String, identity: Option<Identity> },

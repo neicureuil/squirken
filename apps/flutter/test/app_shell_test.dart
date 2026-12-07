@@ -11,6 +11,7 @@ import 'package:squirken/main.dart';
 import 'package:squirken/model/app_model.dart';
 import 'package:squirken/model/prefs.dart';
 import 'package:squirken/model/scope.dart';
+import 'package:squirken/ui/workspace_rail.dart';
 
 FfiSnapshot snapshot({
   int revision = 1,
@@ -23,6 +24,7 @@ FfiSnapshot snapshot({
   FfiFileBrowser? files,
   int filesRev = 1,
   int fileRev = 1,
+  List<FfiWorkspace> workspaces = const [FfiWorkspace(name: 'Work', repos: ['/r/demo'])],
 }) =>
     FfiSnapshot(
       revision: BigInt.from(revision),
@@ -34,7 +36,7 @@ FfiSnapshot snapshot({
       changesRev: BigInt.one,
       filesRev: BigInt.from(filesRev),
       fileRev: BigInt.from(fileRev),
-      workspaces: const [FfiWorkspace(name: 'Work', repos: ['/r/demo'])],
+      workspaces: workspaces,
       activeWorkspace: 0,
       overview: const [FfiOverviewRow(path: '/r/demo', name: 'demo', pullable: false)],
       repo: repo,
@@ -307,6 +309,38 @@ void main() {
     core.change(snapshot(revision: 5, repo: const FfiRepoInfo(name: 'other', path: '/r/other', detached: false)));
     await tester.pump(const Duration(milliseconds: 100));
     expect(core.sent.whereType<FfiCommand_Push>(), isEmpty);
+    model.dispose();
+  });
+
+  testWidgets('the rail enters another workspace, ⌘P opens a repository of another workspace in it', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final core = FakeCore(snapshot(workspaces: const [
+      FfiWorkspace(name: 'Work', repos: ['/r/demo']),
+      FfiWorkspace(name: 'Lab', repos: ['/r/lib']),
+    ]));
+    final model = AppModel(core, UiPrefs.memory());
+    await tester.pumpWidget(SquirkenApp(model: model));
+    await settle(tester);
+
+    await tester.tap(find.descendant(of: find.byType(WorkspaceRail), matching: find.text('L')));
+    await settle(tester);
+    expect(core.sent, contains(const FfiCommand.enterWorkspace(index: 1)));
+
+    core.sent.clear();
+    await tester.tap(find.descendant(of: find.byType(WorkspaceRail), matching: find.text('W')));
+    await settle(tester);
+    expect(core.sent.whereType<FfiCommand_EnterWorkspace>(), isEmpty, reason: 'the active one shows its overview');
+
+    model.toggleRepositoryPalette();
+    await settle(tester);
+    expect(find.text('Open a repository…'), findsOneWidget);
+    await tester.tap(find.text('lib'));
+    await settle(tester);
+    expect(core.sent, contains(const FfiCommand.enterWorkspace(index: 1, repo: '/r/lib')));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
     model.dispose();
   });
 }

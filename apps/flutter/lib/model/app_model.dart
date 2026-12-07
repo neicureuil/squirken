@@ -82,6 +82,8 @@ class AppModel extends ChangeNotifier {
   Confirm? confirm;
   final List<Toast> toasts = [];
   bool paletteOpen = false;
+  /// The palette lists only repositories, of every workspace (⌘P).
+  bool paletteRepositories = false;
   OverviewFilter overviewFilter = OverviewFilter.all;
 
   /// The overview's table, or the workspace's changes side by side.
@@ -430,6 +432,7 @@ class AppModel extends ChangeNotifier {
         FfiCommand_CloseDrawer() ||
         FfiCommand_OpenRepo() ||
         FfiCommand_SelectWorkspace() ||
+        FfiCommand_EnterWorkspace() ||
         FfiCommand_RemoveRepoFromWorkspace() ||
         FfiCommand_DiscardFile() ||
         FfiCommand_SwitchBranch() ||
@@ -498,9 +501,15 @@ class AppModel extends ChangeNotifier {
     openSheet(const SettingsSheet());
   }
 
-  void togglePalette([bool? open]) {
-    paletteOpen = open ?? !paletteOpen;
-    if (!paletteOpen) focusLists();
+  void togglePalette([bool? open]) => _showPalette(open ?? !paletteOpen, repositories: false);
+
+  /// ⌘P: the palette narrowed to repositories, closed when it already is.
+  void toggleRepositoryPalette() => _showPalette(!paletteRepositories, repositories: true);
+
+  void _showPalette(bool open, {required bool repositories}) {
+    paletteOpen = open;
+    paletteRepositories = open && repositories;
+    if (!open) focusLists();
     notifyListeners();
   }
 
@@ -543,6 +552,15 @@ class AppModel extends ChangeNotifier {
 
   static String _trimmed(String p) =>
       p.endsWith('/') || p.endsWith('\\') ? p.substring(0, p.length - 1) : p;
+
+  /// Switches to workspace `index` and opens `repo` there, else its last repository; the active one shows its overview.
+  void enterWorkspace(int index, {String? repo}) {
+    if (index == snap.activeWorkspace && repo == null) {
+      setView(FfiView.overview);
+    } else {
+      send(FfiCommand.enterWorkspace(index: index, repo: repo));
+    }
+  }
 
   void open(String path) {
     send(FfiCommand.openRepo(path: path), andThen: () {

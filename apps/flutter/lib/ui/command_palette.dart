@@ -1,6 +1,6 @@
 /// The command palette (⌘K): every
 /// command the app offers (`paletteEntries`), fuzzy-filtered as you type
-/// (`fuzzyScore`), run with Return or a click.
+/// (`fuzzyScore`), run with Return or a click. ⌘P narrows it to the repositories of every workspace.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +25,7 @@ class PaletteEntry {
 
 /// Every command the palette offers, before filtering — the iced app's set.
 List<PaletteEntry> paletteEntries(AppModel model) {
+  if (model.paletteRepositories) return _repositoryEntries(model, named: (name) => name);
   final snap = model.snap;
   final out = <PaletteEntry>[
     PaletteEntry(tr('Go to overview'), _shortcut('1'), () => model.setView(FfiView.overview)),
@@ -66,17 +67,11 @@ List<PaletteEntry> paletteEntries(AppModel model) {
           tr('Checkout %@', [b.name]), tr('Branch'), () => model.send(FfiCommand.switchBranch(name: b.name))));
     }
   }
-  final active = snap.activeWorkspace;
-  if (active < snap.workspaces.length) {
-    for (final path in snap.workspaces[active].repos) {
-      if (path == repo?.path) continue;
-      out.add(PaletteEntry(tr('Open %@', [_lastComponent(path)]), tr('Repository'), () => model.open(path)));
-    }
-  }
+  out.addAll(_repositoryEntries(model, named: (name) => tr('Open %@', [name])));
   for (var i = 0; i < snap.workspaces.length; i++) {
-    if (i == active) continue;
-    out.add(PaletteEntry(tr('Switch to workspace %@', [snap.workspaces[i].name]), tr('Workspace'),
-        () => model.send(FfiCommand.selectWorkspace(index: i))));
+    if (i == snap.activeWorkspace) continue;
+    out.add(PaletteEntry(tr('Switch to workspace %@', [snap.workspaces[i].name]),
+        i < 9 ? shortcutLabel('${i + 1}', alt: true) : tr('Workspace'), () => model.enterWorkspace(i)));
   }
   out.addAll([
     PaletteEntry(tr('Fetch all repositories'), tr('Workspace'), () => model.send(const FfiCommand.fetchAll())),
@@ -94,6 +89,22 @@ List<PaletteEntry> paletteEntries(AppModel model) {
     }),
   ]);
   return out;
+}
+
+/// The repositories of every workspace but the open one, the active workspace's first; the others enter their workspace.
+List<PaletteEntry> _repositoryEntries(AppModel model, {required String Function(String name) named}) {
+  final snap = model.snap;
+  final active = snap.activeWorkspace;
+  final order = [if (active < snap.workspaces.length) active, for (var i = 0; i < snap.workspaces.length; i++) if (i != active) i];
+  return [
+    for (final i in order)
+      for (final path in snap.workspaces[i].repos)
+        if (!model.isOpen(path))
+          i == active
+              ? PaletteEntry(named(_lastComponent(path)), tr('Repository'), () => model.open(path))
+              : PaletteEntry(named(_lastComponent(path)), snap.workspaces[i].name,
+                  () => model.enterWorkspace(i, repo: path)),
+  ];
 }
 
 String _lastComponent(String path) {
@@ -259,7 +270,8 @@ class _CommandPaletteViewState extends State<CommandPaletteView> {
                             controller: _query,
                             focusNode: _focus,
                             style: const TextStyle(fontSize: 17),
-                            decoration: InputDecoration.collapsed(hintText: tr('Type a command…')),
+                            decoration: InputDecoration.collapsed(
+                                hintText: model.paletteRepositories ? tr('Open a repository…') : tr('Type a command…')),
                             onSubmitted: (_) => _run(matches),
                           ),
                         ),
