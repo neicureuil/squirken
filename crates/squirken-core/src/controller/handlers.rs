@@ -91,6 +91,19 @@ impl Core {
                 self.emit(Event::Navigate(View::Overview));
                 self.refresh_summaries();
             }
+            Command::EnterWorkspace { index, repo } => {
+                if index >= self.state.settings.workspaces.len() {
+                    return;
+                }
+                self.command(Command::SelectWorkspace(index));
+                let Some(path) = repo.or_else(|| self.state.settings.last_repo_in_active()) else { return };
+                // Kept open across the switch (it is in both workspaces): no reload.
+                if self.state.repo_path.as_ref() == Some(&path) {
+                    self.emit(Event::Navigate(View::History));
+                } else {
+                    self.command(Command::OpenRepo(path));
+                }
+            }
             Command::CreateWorkspace(name) => {
                 let name = name.trim().to_string();
                 if name.is_empty() {

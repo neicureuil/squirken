@@ -25,6 +25,7 @@ import 'repo_view.dart';
 import 'sheets.dart';
 import 'sidebar.dart';
 import 'toasts.dart';
+import 'workspace_rail.dart';
 
 class RootView extends StatelessWidget {
   const RootView({super.key});
@@ -51,6 +52,7 @@ class RootView extends StatelessWidget {
         backgroundColor: scheme.surface,
         body: Stack(children: [
           Row(children: [
+            const WorkspaceRail(),
             // The column widths follow a divider drag locally; the prefs
             // take them (and save) once the drag ends.
             Resizable(
@@ -158,11 +160,22 @@ class _Shortcuts extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
     final mac = Theme.of(context).platform == TargetPlatform.macOS;
-    SingleActivator key(LogicalKeyboardKey k, {bool shift = false}) =>
-        SingleActivator(k, meta: mac, control: !mac, shift: shift);
+    SingleActivator key(LogicalKeyboardKey k, {bool shift = false, bool alt = false}) =>
+        SingleActivator(k, meta: mac, control: !mac, shift: shift, alt: alt);
+    const digits = [
+      LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2, LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4, LogicalKeyboardKey.digit5, LogicalKeyboardKey.digit6,
+      LogicalKeyboardKey.digit7, LogicalKeyboardKey.digit8, LogicalKeyboardKey.digit9,
+    ];
     return CallbackShortcuts(
       bindings: {
         key(LogicalKeyboardKey.keyK): () => model.togglePalette(),
+        key(LogicalKeyboardKey.keyP): model.toggleRepositoryPalette,
+        for (final (i, digit) in digits.indexed)
+          key(digit, alt: true): () {
+            // Off macOS Ctrl+Alt is AltGr, which types characters in a field.
+            if (!textFieldFocused() && i < model.snap.workspaces.length) model.enterWorkspace(i);
+          },
         key(LogicalKeyboardKey.keyR): () => model.send(const FfiCommand.refresh()),
         key(LogicalKeyboardKey.keyO): model.pickRepository,
         key(LogicalKeyboardKey.keyO, shift: true): () => model.openSheet(const CloneSheet()),

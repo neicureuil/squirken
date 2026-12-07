@@ -533,7 +533,7 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
     final onRepo = repo != null && model.view != FfiView.overview;
     final n = current?.repos.length ?? 0;
     final toSync = model.attentionCount;
-    final count = n == 1 ? tr('1 repository') : tr('%lld repositories', [n]);
+    final count = repositoryCount(n);
     final workspace = current?.name ?? 'Squirken';
 
     return Padding(
@@ -605,7 +605,7 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
               border: Border.all(color: separator(context)),
             ),
             child: Row(children: [
-              _MonogramTile(onRepo ? repo.name : workspace),
+              MonogramTile(onRepo ? repo.name : workspace),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -641,18 +641,21 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
 
 /// A rounded tile with a name's first letter, in a lane color picked from the
 /// name (so a repository keeps its color).
-class _MonogramTile extends StatelessWidget {
-  const _MonogramTile(this.name);
+class MonogramTile extends StatelessWidget {
+  const MonogramTile(this.name, {super.key, this.size = 30, this.radius = 8});
   final String name;
+  final double size;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppScope.read(context).laneColors;
     final color = colors.isEmpty ? accent(context) : colors[nameHash(name) % colors.length];
     final letter = name.isEmpty ? '?' : name.characters.first.toUpperCase();
-    return Container(
-      width: 30,
-      height: 30,
+    return AnimatedContainer(
+      duration: Motion.of(context, Motion.fast),
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -660,11 +663,11 @@ class _MonogramTile extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [Color.lerp(color, Colors.white, 0.18)!, color],
         ),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(radius),
       ),
       child: Text(letter,
           style: TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onPrimary, height: 1)),
+              fontSize: size * 14 / 30, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onPrimary, height: 1)),
     );
   }
 }

@@ -488,6 +488,31 @@ fn ref_filter_hides_branches_and_persists_per_repo() {
 }
 
 #[test]
+fn entering_a_workspace_opens_its_last_repo_or_the_one_asked() {
+    let (a, b) = (TestRepo::new(), TestRepo::new());
+    a.commit_file("a", "1", "c1");
+    b.commit_file("b", "1", "c1");
+    let mut d = Driver::new(settings(&[("A", &[a.workdir().as_path()]), ("B", &[b.workdir().as_path()])]));
+    d.open(&a);
+
+    // B has no recent repository: its overview.
+    let events = d.send(Command::EnterWorkspace { index: 1, repo: None });
+    assert_eq!(d.core.repo_path, None);
+    assert!(matches!(events.iter().rev().find(|e| matches!(e, Event::Navigate(_))), Some(Event::Navigate(View::Overview))));
+
+    let events = d.send(Command::EnterWorkspace { index: 1, repo: Some(canonical(&b.workdir())) });
+    assert_eq!(d.core.repo_path, Some(canonical(&b.workdir())));
+    assert!(matches!(events.iter().rev().find(|e| matches!(e, Event::Navigate(_))), Some(Event::Navigate(View::History))));
+
+    d.send(Command::EnterWorkspace { index: 0, repo: None });
+    assert_eq!(d.core.workspace().unwrap().name, "A");
+    assert_eq!(d.core.repo_path, Some(canonical(&a.workdir())));
+
+    d.send(Command::EnterWorkspace { index: 9, repo: Some(canonical(&b.workdir())) });
+    assert_eq!(d.core.repo_path, Some(canonical(&a.workdir())), "no such workspace: nothing opens");
+}
+
+#[test]
 fn workspaces_create_select_and_delete() {
     let t = TestRepo::new();
     t.commit_file("a", "1", "c1");

@@ -275,6 +275,7 @@ const Map<String, String> frStrings = {
   "Force push": "Forcer le push",
   "Keep editing": "Continuer l'édition",
   "Type a command…": "Saisissez une commande…",
+  "Open a repository…": "Ouvrir un dépôt…",
   "No matching commands": "Aucune commande correspondante",
   "Go to history": "Aller à l'historique",
   "Go to changes": "Aller aux modifications",
