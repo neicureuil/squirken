@@ -15,7 +15,7 @@ void main() {
     expect(CoreText.translate('Already up to date'), tr('Already up to date'));
     expect(CoreText.translate('Already up to date'), isNot('Already up to date'));
     // Positional arguments keep their order.
-    expect(CoreText.translate('Fetched 2 of 3 repositories'), 'Fetch de 2 dépôts sur 3');
+    expect(CoreText.translate('Fetched 2 of 3 repositories'), 'Fetch effectué : 2 dépôts sur 3');
     expect(CoreText.translate('Reset (hard) to abc1234'), contains('abc1234'));
   });
 

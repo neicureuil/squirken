@@ -16,14 +16,13 @@ const Map<String, String> frExtraChrome = {
   // Settings: what each section is for.
   'General': 'Général',
   'How Squirken behaves.': 'Le comportement de Squirken.',
-  'The name and email your commits are signed with.': 'Le nom et l’e-mail qui signent vos commits.',
+  'The name and email your commits are signed with.': 'Le nom et l’e-mail associés à vos commits.',
   'How Squirken looks.': 'L’apparence de Squirken.',
   'Hosting accounts to browse and clone repositories.': 'Les comptes d’hébergement pour parcourir et cloner des dépôts.',
   // Settings › General
-  'Deep folder scan': 'Recherche approfondie',
+  'Deep folder scan': 'Recherche en profondeur',
   'Look for repositories at any depth when scanning a folder, not just 3 levels down. Slower on large folders.':
       'Chercher des dépôts à toute profondeur lors de la recherche dans un dossier, pas seulement sur 3 niveaux. Plus lent sur les gros dossiers.',
-  'Remotes': 'Dépôts distants',
   'Prune on fetch': 'Nettoyer au fetch',
   'Remove remote branches that were deleted on the remote when fetching or pulling.':
       'Supprimer les branches distantes effacées sur le dépôt distant lors d’un fetch ou d’un pull.',
@@ -33,7 +32,7 @@ const Map<String, String> frExtraChrome = {
   'Checking for updates…': 'Recherche de mises à jour…',
   'Squirken is up to date.': 'Squirken est à jour.',
   'Version %@ is available.': 'La version %@ est disponible.',
-  'Install %@': 'Installer la %@',
+  'Install %@': 'Installer la version %@',
   'Check for updates': 'Rechercher des mises à jour',
   'Squirken %@ is available': 'Squirken %@ est disponible',
   'You have version %@.': 'Vous avez la version %@.',
@@ -47,8 +46,8 @@ const Map<String, String> frExtraChrome = {
   'Unexpected answer from GitHub': 'Réponse inattendue de GitHub',
   'Can\'t write next to the app: %@': 'Impossible d’écrire à côté de l’app : %@',
   'Download failed: %@': 'Échec du téléchargement : %@',
-  'The release publishes no checksum': 'Cette version ne publie pas d’empreinte',
-  'The downloaded file is corrupt (checksum mismatch)': 'Le fichier téléchargé est corrompu (empreinte différente)',
+  'The release publishes no checksum': 'Cette version ne fournit pas de somme de contrôle',
+  'The downloaded file is corrupt (checksum mismatch)': 'Le fichier téléchargé est corrompu (somme de contrôle différente)',
   'The downloaded archive is not the expected app': 'L’archive téléchargée n’est pas l’app attendue',
   'Can\'t replace the app: %@': 'Impossible de remplacer l’app : %@',
   // Settings › Appearance
@@ -63,8 +62,8 @@ const Map<String, String> frExtraChrome = {
   'Dismiss': 'Fermer',
   // Diff: the hunk as patch text; a conflict's sides.
   'Copy hunk': 'Copier le bloc',
-  'ours · %@': 'nôtre · %@',
-  'theirs · %@': 'leur · %@',
+  'ours · %@': 'notre version · %@',
+  'theirs · %@': 'leur version · %@',
   'base': 'base',
   '(nothing)': '(rien)',
   // Interactive rebase: the actions per commit, and what the plan gives.
@@ -73,9 +72,9 @@ const Map<String, String> frExtraChrome = {
   'Squash': 'Squash',
   'Fixup': 'Fixup',
   'Rewrite 1 commit of “%@” on top of %@. Commits apply top to bottom; squash and fixup meld into the commit above.':
-      'Réécrire 1 commit de « %1\$@ » au-dessus de %2\$@. Les commits s’appliquent de haut en bas ; squash et fixup fusionnent dans le commit au-dessus.',
-  '1 commit → %lld on top of %@': '1 commit → %1\$lld au-dessus de %2\$@',
-  '%lld commits → %lld on top of %@': '%1\$lld commits → %2\$lld au-dessus de %3\$@',
+      'Réécrire 1 commit de « %1\$@ » sur %2\$@. Les commits sont appliqués de haut en bas ; squash et fixup les fusionnent dans le commit du dessus.',
+  '1 commit → %lld on top of %@': '1 commit → %1\$lld sur %2\$@',
+  '%lld commits → %lld on top of %@': '%1\$lld commits → %2\$lld sur %3\$@',
   // Relative dates (Fmt.relative).
   'in the future': 'dans le futur',
   '%lld sec. ago': 'il y a %lld s',
