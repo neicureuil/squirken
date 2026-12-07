@@ -294,6 +294,14 @@ pub fn local_name_in(repo: &Repository, remote_name: &str) -> String {
     strip_remote(&remote_names(repo), remote_name).to_string()
 }
 
+/// The name local branch `name`'s upstream has on its remote
+/// (`origin/feature/x` → `feature/x`), if it has one.
+pub fn upstream_of(repo: &Repository, name: &str) -> Result<Option<String>> {
+    let branch = repo.find_branch(name, BranchType::Local)?;
+    let Ok(upstream) = branch.upstream() else { return Ok(None) };
+    Ok(upstream.name()?.map(|n| local_name_in(repo, n)))
+}
+
 fn remote_names(repo: &Repository) -> Vec<String> {
     repo.remotes()
         .map(|names| names.iter().filter_map(|n| n.ok().flatten().map(str::to_string)).collect())
@@ -353,6 +361,11 @@ mod tests {
         t.repo.remote("team/origin", "https://example.com/x.git").unwrap();
         assert_eq!(local_name_in(&t.repo, "team/origin/feature/x"), "feature/x");
         assert_eq!(local_name_in(&t.repo, "origin/main"), "main");
+        let head = t.repo.head().unwrap().shorthand().unwrap().to_string();
+        assert_eq!(upstream_of(&t.repo, &head).unwrap(), None);
+        t.repo.reference("refs/remotes/team/origin/feature/x", c, false, "test").unwrap();
+        t.repo.find_branch(&head, BranchType::Local).unwrap().set_upstream(Some("team/origin/feature/x")).unwrap();
+        assert_eq!(upstream_of(&t.repo, &head).unwrap().as_deref(), Some("feature/x"));
 
         let sig = t.repo.signature().unwrap();
         let obj = t.repo.find_object(c, None).unwrap();

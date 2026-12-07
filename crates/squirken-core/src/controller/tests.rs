@@ -577,6 +577,64 @@ fn azure_devops_needs_an_organization_and_a_token() {
 }
 
 #[test]
+fn pull_requests_follow_the_account_of_the_repository_s_remote() {
+    use crate::forge::{ForgeAccount, ForgeKind, RepoSlug};
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.repo.remote("origin", "https://git.squirken.invalid/acme/app.git").unwrap();
+    let account = ForgeAccount {
+        kind: ForgeKind::Gitea,
+        url: Some("https://git.squirken.invalid".into()),
+        login: "squirken-test".into(),
+    };
+    let mut s = settings(&[("W", &[])]);
+    s.add_forge(account.clone());
+    let mut d = Driver::new(s);
+    // No token in the keychain for this account: said once the link is made, nothing listed.
+    let events = d.open(&t);
+    assert_eq!(
+        notices(&events, NoticeKind::Error),
+        ["No token for git.squirken.invalid · squirken-test — reconnect it in Settings."]
+    );
+    let pulls = d.core.pulls.as_ref().expect("linked");
+    assert_eq!(pulls.slug, RepoSlug { owner: "acme".into(), name: "app".into() });
+    assert_eq!((pulls.remote.as_str(), pulls.loading), ("origin", false));
+
+    // Without the account, the repository has no pull requests to act on.
+    let rev = d.core.pulls_rev;
+    d.send(Command::DisconnectForge(account.id()));
+    assert!(d.core.pulls.is_none());
+    assert!(d.core.pulls_rev > rev);
+    let events = d.send(Command::CommentPull { number: 1, body: "Hi".into() });
+    assert_eq!(notices(&events, NoticeKind::Error), ["This repository's remote is on no connected account."]);
+    // A refresh stays quiet about it.
+    no_errors(&d.send(Command::Refresh));
+}
+
+#[test]
+fn a_stale_pull_request_listing_is_dropped() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let pull = crate::pulls::PullRequest {
+        number: 1,
+        title: "Old".into(),
+        author: "dana".into(),
+        state: crate::pulls::PullState::Open,
+        source: "a".into(),
+        target: "main".into(),
+        url: String::new(),
+        updated: 0,
+    };
+    let rev = d.core.pulls_rev;
+    let stale = Finished::PullsListed { generation: d.core.internal.pulls_gen + 1, closed: false, result: Ok(vec![pull]) };
+    d.core.update(CoreMsg::from(stale));
+    assert!(d.core.pulls.is_none());
+    assert_eq!(d.core.pulls_rev, rev);
+}
+
+#[test]
 fn dropping_the_core_cancels_a_pending_credential_question() {
     let (core, _) = Core::with_settings(settings(&[("W", &[])]));
     let (tx, rx) = std::sync::mpsc::channel();

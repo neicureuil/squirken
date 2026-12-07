@@ -10,7 +10,7 @@ use serde::Deserialize;
 use crate::forge::RepoEntry;
 
 /// Old enough for Azure DevOps Server 2020; Services accepts it too.
-const API_VERSION: &str = "6.0";
+pub(crate) const API_VERSION: &str = "6.0";
 
 /// Normalize what the user typed into the organization's base URL: a bare
 /// organization name means Azure DevOps Services, a host or URL is kept
@@ -29,7 +29,7 @@ pub fn normalize_org(input: &str) -> String {
     }
 }
 
-fn client() -> Result<reqwest::Client, String> {
+pub(crate) fn client() -> Result<reqwest::Client, String> {
     use reqwest::header::{ACCEPT, HeaderMap, HeaderValue};
     let mut headers = HeaderMap::new();
     headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
@@ -64,6 +64,8 @@ struct ConnectionData {
 
 #[derive(Deserialize)]
 struct Identity {
+    #[serde(default)]
+    id: String,
     #[serde(rename = "providerDisplayName", default)]
     display_name: String,
     #[serde(default)]
@@ -103,6 +105,13 @@ fn login_of(data: ConnectionData) -> Result<String, String> {
 pub async fn verify_token(org: String, token: String) -> Result<String, String> {
     let data: ConnectionData = get_json(&format!("{}/_apis/connectionData", normalize_org(&org)), &token).await?;
     login_of(data)
+}
+
+/// The id of the token's user (what a pull request's reviewer is addressed by).
+pub(crate) async fn current_user_id(org: &str, token: &str) -> Result<String, String> {
+    let data: ConnectionData = get_json(&format!("{}/_apis/connectionData", normalize_org(org)), token).await?;
+    let id = data.authenticated_user.id;
+    if id.is_empty() { Err("the token was not accepted".into()) } else { Ok(id) }
 }
 
 #[derive(Deserialize)]

@@ -109,6 +109,100 @@ impl ForgeAccount {
     }
 }
 
+/// Where a repository lives on its forge: `owner/name` (Azure DevOps:
+/// `project/name`, the organization being the account's).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoSlug {
+    pub owner: String,
+    pub name: String,
+}
+
+/// A remote URL split into its host (lowercase, no user or port) and path
+/// segments (no `.git`): `git@github.com:a/b.git` → (`github.com`, [`a`, `b`]).
+fn remote_location(url: &str) -> Option<(String, Vec<String>)> {
+    let (authority, path) = match url.split_once("://") {
+        Some((_, rest)) => rest.split_once('/').unwrap_or((rest, "")),
+        None => url.split_once(':')?,
+    };
+    let host = strip_port(authority.rsplit('@').next().unwrap_or(authority)).to_lowercase();
+    let path = path.trim_matches('/').trim_end_matches(".git");
+    let segments: Vec<String> = path.split('/').filter(|s| !s.is_empty()).map(str::to_string).collect();
+    (!host.is_empty()).then_some((host, segments))
+}
+
+/// `host:port` → `host`.
+fn strip_port(authority: &str) -> &str {
+    authority.split(':').next().unwrap_or(authority)
+}
+
+/// An account's server as `host/path` without scheme or port, lowercase.
+fn account_location(account: &ForgeAccount) -> String {
+    let host = account.host();
+    let (authority, path) = host.split_once('/').unwrap_or((host, ""));
+    let path = path.trim_matches('/');
+    let base = strip_port(authority).to_lowercase();
+    if path.is_empty() { base } else { format!("{base}/{}", path.to_lowercase()) }
+}
+
+/// The slug of a remote on `account`'s server, if it lives there.
+fn slug_on(account: &ForgeAccount, host: &str, segments: &[String]) -> Option<RepoSlug> {
+    let slug = |owner: &String, name: &String| Some(RepoSlug { owner: owner.clone(), name: name.clone() });
+    match account.kind {
+        ForgeKind::GitHub => match segments {
+            [owner, name] if host == "github.com" => slug(owner, name),
+            _ => None,
+        },
+        ForgeKind::Gitea => {
+            let location = account_location(account);
+            let (base, prefix) = location.split_once('/').unwrap_or((&location, ""));
+            if host != base {
+                return None;
+            }
+            // A server under a sub-path (`https://host/git`) carries it in HTTPS remotes only.
+            let skip = if !prefix.is_empty() && segments.first().is_some_and(|s| s.eq_ignore_ascii_case(prefix)) { 1 } else { 0 };
+            match &segments[skip..] {
+                [owner, name] => slug(owner, name),
+                _ => None,
+            }
+        }
+        ForgeKind::AzureDevOps => {
+            let (server, project, name) = azure_parts(host, segments)?;
+            (server == account_location(account)).then_some(RepoSlug { owner: project, name })
+        }
+    }
+}
+
+/// An Azure DevOps remote as (organization `host/path`, project, repository):
+/// `ssh.dev.azure.com:v3/org/p/r`, `https://dev.azure.com/org/p/_git/r`,
+/// `https://org.visualstudio.com/p/_git/r`, `https://host/tfs/Coll/p/_git/r`.
+fn azure_parts(host: &str, segments: &[String]) -> Option<(String, String, String)> {
+    if host == "ssh.dev.azure.com" {
+        return match segments {
+            [v3, org, project, name] if v3 == "v3" => {
+                Some((format!("dev.azure.com/{}", org.to_lowercase()), project.clone(), name.clone()))
+            }
+            _ => None,
+        };
+    }
+    let git = segments.iter().position(|s| s == "_git")?;
+    let (project, name) = (segments.get(git.checked_sub(1)?)?, segments.get(git + 1)?);
+    let server = match host.strip_suffix(".visualstudio.com") {
+        Some(org) => format!("dev.azure.com/{org}"),
+        None => std::iter::once(host.to_string())
+            .chain(segments[..git - 1].iter().map(|s| s.to_lowercase()))
+            .collect::<Vec<_>>()
+            .join("/"),
+    };
+    Some((server, project.clone(), name.clone()))
+}
+
+/// The first of `accounts` whose server hosts the remote at `url`, with the
+/// repository's slug there.
+pub fn match_remote<'a>(accounts: &'a [ForgeAccount], url: &str) -> Option<(&'a ForgeAccount, RepoSlug)> {
+    let (host, segments) = remote_location(url)?;
+    accounts.iter().find_map(|a| slug_on(a, &host, &segments).map(|slug| (a, slug)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,5 +238,44 @@ mod tests {
         assert_eq!(azure("my-org").label(), "dev.azure.com/my-org · dana@example.com");
         // Saved as "azure" in settings.json.
         assert_eq!(serde_json::to_string(&ForgeKind::AzureDevOps).unwrap(), r#""azure""#);
+    }
+
+    #[test]
+    fn remotes_match_the_account_of_their_server() {
+        let gh = ForgeAccount { kind: ForgeKind::GitHub, url: None, login: "dana".into() };
+        let tea = gitea("https://git.example.com:3000", "dana");
+        let sub = gitea("https://example.org/git", "dana");
+        let azure = ForgeAccount {
+            kind: ForgeKind::AzureDevOps,
+            url: Some(crate::azure::normalize_org("my-org")),
+            login: "dana".into(),
+        };
+        let server = ForgeAccount {
+            kind: ForgeKind::AzureDevOps,
+            url: Some(crate::azure::normalize_org("https://tfs.example.com/tfs/Default")),
+            login: "dana".into(),
+        };
+        let accounts = [gh, tea, sub, azure, server];
+        let found = |url: &str| match_remote(&accounts, url).map(|(a, s)| (a.id(), s.owner, s.name));
+        let hit = |id: &str, owner: &str, name: &str| Some((id.to_string(), owner.to_string(), name.to_string()));
+        assert_eq!(found("git@github.com:acme/app.git"), hit("github:dana", "acme", "app"));
+        assert_eq!(found("https://github.com/acme/app"), hit("github:dana", "acme", "app"));
+        assert_eq!(found("ssh://git@git.example.com:2222/acme/app.git"), hit("gitea:git.example.com:3000:dana", "acme", "app"));
+        assert_eq!(found("https://example.org/git/acme/app.git"), hit("gitea:example.org/git:dana", "acme", "app"));
+        assert_eq!(
+            found("git@ssh.dev.azure.com:v3/My-Org/Site/web"),
+            hit("azure:dev.azure.com/my-org:dana", "Site", "web")
+        );
+        assert_eq!(
+            found("https://my-org@dev.azure.com/my-org/Site/_git/web"),
+            hit("azure:dev.azure.com/my-org:dana", "Site", "web")
+        );
+        assert_eq!(found("https://my-org.visualstudio.com/Site/_git/web"), hit("azure:dev.azure.com/my-org:dana", "Site", "web"));
+        assert_eq!(
+            found("https://tfs.example.com/tfs/Default/Site/_git/web"),
+            hit("azure:tfs.example.com/tfs/Default:dana", "Site", "web")
+        );
+        assert_eq!(found("https://gitlab.com/acme/app.git"), None);
+        assert_eq!(found("https://dev.azure.com/other-org/Site/_git/web"), None);
     }
 }

@@ -134,7 +134,7 @@ pub fn no_prompt() -> CredentialPrompt {
 }
 
 /// Host part of a remote URL (`https://user@host/path`, `user@host:path`).
-fn host_of(url: &str) -> &str {
+pub(crate) fn host_of(url: &str) -> &str {
     let authority = match url.split_once("://") {
         Some((_, rest)) => rest.split('/').next().unwrap_or(rest),
         None => url.split(':').next().unwrap_or(url),
@@ -291,7 +291,7 @@ fn sideband<'a>(cb: &mut RemoteCallbacks<'a>, on_progress: ProgressSink<'a>) {
 }
 
 /// Remote to use: explicit, else `branch`'s (default: HEAD's) configured one, else `origin`.
-fn resolve_remote_name(repo: &Repository, explicit: Option<&str>, branch: Option<&str>) -> String {
+pub(crate) fn resolve_remote_name(repo: &Repository, explicit: Option<&str>, branch: Option<&str>) -> String {
     if let Some(name) = explicit {
         return name.to_string();
     }

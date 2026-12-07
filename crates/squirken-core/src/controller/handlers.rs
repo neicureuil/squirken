@@ -34,6 +34,8 @@ impl Core {
             Command::Refresh => {
                 self.reload();
                 self.refresh_summaries();
+                let closed = self.state.pulls.as_ref().is_some_and(|p| p.closed.is_some());
+                self.pull_command(Command::RefreshPulls { closed });
             }
             Command::WindowFocused(focused) => {
                 let regained = focused && !self.state.window_focused;
@@ -568,6 +570,16 @@ impl Core {
             }
             Command::OpenFile(rel) => self.read_file(rel),
 
+            // --- pull requests --------------------------------------------
+            Command::RefreshPulls { .. }
+            | Command::SelectPull(_)
+            | Command::CreatePull { .. }
+            | Command::MergePull { .. }
+            | Command::ClosePull(_)
+            | Command::ReviewPull { .. }
+            | Command::CommentPull { .. }
+            | Command::CheckoutPull(_) => self.pull_command(command),
+
             // --- commit composer ------------------------------------------
             Command::Commit(message) => {
                 let identity = self.state.identity.clone();
@@ -676,6 +688,7 @@ impl Core {
                 let _ = crate::auth::delete_forge_token(&conn.account);
                 self.state.settings.forge_accounts.retain(|a| a.id() != id);
                 self.state.settings.save();
+                self.sync_pulls_link();
             }
             Command::CheckForUpdates { interactive } => {
                 if self.state.update.is_busy() {
@@ -1118,6 +1131,7 @@ impl Core {
                     None => self.state.forges.push(ForgeConn { busy: true, ..ForgeConn::new(account.clone()) }),
                 }
                 self.notify_success(format!("Connected to {} as {}", kind.label(), account.login));
+                self.sync_pulls_link();
                 self.emit(Event::ForgeConnected(id.clone()));
                 // Immediately load the account's repos.
                 self.spawn(Effect::future(async move {
@@ -1133,6 +1147,10 @@ impl Core {
                     ForgeKind::AzureDevOps => format!("Azure DevOps token rejected: {e}"),
                 });
             }
+            done @ (Finished::PullsListed { .. }
+            | Finished::PullLoaded { .. }
+            | Finished::PullUpstream { .. }
+            | Finished::PullActed { .. }) => self.pull_done(done),
             Finished::ForgeReposLoaded { account, result } => {
                 // Dropped if the account was disconnected meanwhile.
                 let Some(conn) = self.state.forges.iter_mut().find(|f| f.account.id() == account) else {
@@ -1184,6 +1202,7 @@ impl Core {
             self.state.settings.save();
         }
         self.state.repo_info = Some(data.info);
+        self.sync_pulls_link();
         // Prefer git config identity over the saved default; a workspace
         // override beats both (see `refresh_identity`).
         if data.identity.is_complete() {
@@ -1664,6 +1683,7 @@ impl Core {
         self.refresh_identity();
         self.clear_diff();
         self.close_files();
+        self.sync_pulls_link();
         self.emit(Event::RepoClosed);
     }
 

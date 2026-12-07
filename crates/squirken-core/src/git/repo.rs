@@ -19,6 +19,8 @@ pub struct RepoInfo {
     pub detached: bool,
     /// The commit HEAD points at (`None` on an unborn branch).
     pub head_oid: Option<String>,
+    /// The remote HEAD's branch pushes to (else `origin`, else the first one): its name and URL.
+    pub remote: Option<(String, String)>,
 }
 
 /// The author/committer identity read from git config.
@@ -82,6 +84,17 @@ pub fn info(repo: &Repository) -> Result<RepoInfo> {
         head_branch,
         detached,
         head_oid,
+        remote: main_remote(repo),
+    })
+}
+
+/// The remote HEAD's branch pushes to, else `origin`, else the first one: its name and URL.
+fn main_remote(repo: &Repository) -> Option<(String, String)> {
+    let url_of = |name: &str| repo.find_remote(name).ok()?.url().ok().map(|u| (name.to_string(), u.to_string()));
+    let preferred = super::remote::resolve_remote_name(repo, None, None);
+    url_of(&preferred).or_else(|| {
+        let names = repo.remotes().ok()?;
+        names.iter().flatten().flatten().find_map(url_of)
     })
 }
 
