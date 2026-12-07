@@ -496,10 +496,9 @@ class _Footer extends StatelessWidget {
   }
 }
 
-/// What the sidebar is about, and the way to another one of the same kind:
-/// on the repo screen the open repository, with a menu of the workspace's
-/// repositories (each with its state); on the overview the workspace, with
-/// a menu of the workspaces and their management.
+/// What the sidebar is about: on the repo screen the open repository, with a
+/// menu of the workspace's repositories (each with its state); on the
+/// overview the workspace, with a menu to manage it (the rail switches).
 class RepoSwitcher extends StatefulWidget {
   const RepoSwitcher({super.key});
 
@@ -542,7 +541,7 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: PopupMenuButton<String>(
-          tooltip: onRepo ? tr('Switch repository') : tr('Switch workspace'),
+          tooltip: onRepo ? tr('Switch repository') : tr('Workspace'),
           position: PopupMenuPosition.under,
           constraints: const BoxConstraints(minWidth: 260, maxWidth: 460),
           popUpAnimationStyle: menuAnimation,
@@ -550,14 +549,10 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
             if (v.startsWith('repo:')) {
               final path = v.substring(5);
               model.isOpen(path) ? model.setView(FfiView.history) : model.open(path);
-            } else if (v.startsWith('ws:')) {
-              model.send(FfiCommand.selectWorkspace(index: int.parse(v.substring(3))));
             } else {
               switch (v) {
                 case 'add':
                   model.pickRepository();
-                case 'new':
-                  model.openSheet(const NewWorkspaceSheet());
                 case 'settings':
                   model.openSheet(const WorkspaceSettingsSheet());
                 case 'delete':
@@ -565,10 +560,7 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
               }
             }
           },
-          // One kind of thing per menu, the kind its title shows: a
-          // repository's name opens the workspace's repositories, the
-          // workspace's name (overview) opens the workspaces. Cloning,
-          // scanning a folder… are on the overview and in the palette.
+          // Cloning, scanning a folder… are on the overview and in the palette.
           itemBuilder: (context) => onRepo
               ? [
                   for (final row in model.snap.overview)
@@ -582,15 +574,10 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
                   MenuRow<String>(value: 'add', label: tr('Add Repository…'), indent: true),
                 ]
               : [
-                  for (var i = 0; i < workspaces.length; i++)
-                    MenuRow<String>(value: 'ws:$i', label: workspaces[i].name, checked: i == active),
-                  const MenuSeparator(),
-                  MenuRow<String>(value: 'new', label: tr('New Workspace…'), indent: true),
-                  MenuRow<String>(value: 'settings', label: tr('Workspace Settings…'), indent: true),
+                  MenuRow<String>(value: 'settings', label: tr('Workspace Settings…')),
                   MenuRow<String>(
                     value: 'delete',
                     label: tr('Delete Workspace…'),
-                    indent: true,
                     destructive: true,
                     enabled: workspaces.length > 1,
                   ),

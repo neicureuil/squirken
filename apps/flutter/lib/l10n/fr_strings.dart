@@ -9,7 +9,6 @@ const Map<String, String> frStrings = {
   "Add Repository…": "Ajouter un dépôt…",
   "Clone Repository…": "Cloner un dépôt…",
   "Scan Folder for Repositories…": "Rechercher des dépôts dans un dossier…",
-  "New Workspace…": "Nouvel espace de travail…",
   "Refresh": "Actualiser",
   "Fetch": "Fetch",
   "Pull": "Pull",
@@ -438,7 +437,6 @@ const Map<String, String> frStrings = {
   "Parents": "Parents",
   "More": "Plus",
   "Commit to %@": "Commiter sur %@",
-  "Switch workspace": "Changer d'espace de travail",
   // Core: git-layer error prefixes (GitError::Git / Io) and the operation
   // a repository is in the middle of (git/summary.rs operation_label).
   "git error: %@": "erreur git : %@",
