@@ -27,9 +27,9 @@ const Map<String, String> frExtraInspector = {
   // Several picked files (⌘-click / ⇧-click), acted on together.
   'Stage %lld files': 'Indexer %lld fichiers',
   'Unstage %lld files': 'Désindexer %lld fichiers',
-  'Discard changes in %lld files…': 'Annuler les modifications de %lld fichiers…',
+  'Discard changes in %lld files…': 'Abandonner les modifications de %lld fichiers…',
   "Your uncommitted changes to %lld files will be lost. This can't be undone.":
       "Vos modifications non commitées de %lld fichiers seront perdues. C'est irréversible.",
   // A commit made by someone else than its author: "Committer Ada, 2 days ago".
-  'Committer %@, %@': 'Committeur %1\$@, %2\$@',
+  'Committer %@, %@': 'Commité par %1\$@, %2\$@',
 };
