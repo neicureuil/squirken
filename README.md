@@ -46,9 +46,10 @@
 | **History ops** | Merge (with a conflict view), interactive rebase, cherry-pick, revert, stash |
 | **Commit** | Composer, amend, git-config or per-workspace identity, commit details (author, parents, files +/−) |
 | **Hosting accounts** | Several GitHub accounts plus Gitea / Forgejo / Codeberg servers and Azure DevOps organizations. Browse and search their repos, clone with progress |
+| **Pull requests** | The open repository's pull requests on its account (GitHub, Gitea, Azure DevOps): list open / closed, detail with checks, reviews, conversation, commits and file diffs; create, merge (merge · squash · rebase), close, review, comment, check out |
 | **Polish** | Light & dark themes, English & French, file watcher (outside changes show up live), toasts, reduced-motion support |
 
-Not yet: OAuth device flow, GitLab / Bitbucket, pull requests & issues, commit signing.
+Not yet: OAuth device flow, GitLab / Bitbucket, issues, commit signing.
 
 ## Install
 

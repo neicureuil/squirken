@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use crate::forge::{ForgeKind, RepoEntry};
+use crate::pulls::{MergeMethod, NewPull, PullDetail, PullRequest, ReviewVerdict};
 use crate::git::branch::SwitchOutcome;
 use crate::git::commit::{AmendBase, CommitDetails};
 use crate::git::remote::{Credential, CredentialRequest};
@@ -144,6 +145,22 @@ pub enum Command {
     BrowseFiles(Option<git::tree::TreeSource>),
     /// Open one of the browsed files (repo-relative path).
     OpenFile(String),
+
+    // Pull requests
+    /// Re-list the open pull requests, and the merged and closed ones when `closed`.
+    RefreshPulls { closed: bool },
+    /// Show this pull request's detail (`None`: none).
+    SelectPull(Option<u64>),
+    /// Open a pull request from local branch `source` (pushed: its upstream is what the forge sees).
+    CreatePull { source: String, target: String, title: String, body: String, draft: bool },
+    MergePull { number: u64, method: MergeMethod, delete_branch: bool },
+    ClosePull(u64),
+    ReviewPull { number: u64, verdict: ReviewVerdict, body: String },
+    CommentPull { number: u64, body: String },
+    /// Check out a pull request's source branch.
+    CheckoutPull(u64),
+    /// Open a pull request's page on its forge in the browser.
+    OpenPullPage(u64),
 
     // Commit composer
     Commit(String),
@@ -304,6 +321,14 @@ pub(crate) enum Finished {
     AmendBaseLoaded(Result<AmendBase, GitError>),
     ForgeTokenVerified { kind: ForgeKind, url: Option<String>, token: String, result: Result<String, String> },
     ForgeReposLoaded { account: String, result: Result<Vec<RepoEntry>, String> },
+    /// A pull request listing (pulls generation, whether the closed ones).
+    PullsListed { generation: u64, closed: bool, result: Result<Vec<PullRequest>, String> },
+    /// A pull request's detail (pulls generation, its number).
+    PullLoaded { generation: u64, number: u64, result: Result<Box<PullDetail>, String> },
+    /// The source branch's upstream, read before opening `new`.
+    PullUpstream { generation: u64, new: NewPull, result: Result<Option<String>, GitError> },
+    /// A pull request action finished: its notices, and the pull request to show then (one just opened).
+    PullActed { generation: u64, done: String, failed: String, result: Result<Option<u64>, String> },
     UpdateChecked { interactive: bool, result: Result<crate::update::Release, String> },
     UpdateInstall(crate::update::InstallEvent),
 }

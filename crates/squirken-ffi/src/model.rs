@@ -4,10 +4,15 @@
 use std::path::Path;
 
 use squirken_core::controller::{
-    BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, OpenFile, Selection, State, Transfer, UpdateState, View,
+    BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, OpenFile, Pulls, Selection, State, Transfer, UpdateState,
+    View,
 };
 use squirken_core::forge::{ForgeKind, RepoEntry};
-use squirken_core::git::diff::{DiffLineKind, DiffRow, FileDiff, ImageKind};
+use squirken_core::pulls::{
+    CheckState, MergeMethod, PullComment, PullCommit, PullDetail, PullFile, PullRequest, PullReview, PullState,
+    ReviewVerdict,
+};
+use squirken_core::git::diff::{DiffHunk, DiffLineKind, DiffRow, FileDiff, ImageKind};
 use squirken_core::git::graph::{CommitGraph, GraphNode};
 use squirken_core::git::merge::{ConflictFile, Region};
 use squirken_core::git::rebase::{RebaseAction, RebasePlan};
@@ -31,6 +36,7 @@ pub enum FfiView {
     History,
     Changes,
     Files,
+    PullRequests,
 }
 
 impl From<View> for FfiView {
@@ -40,6 +46,7 @@ impl From<View> for FfiView {
             View::History => FfiView::History,
             View::Changes => FfiView::Changes,
             View::Files => FfiView::Files,
+            View::PullRequests => FfiView::PullRequests,
         }
     }
 }
@@ -731,25 +738,26 @@ fn changed_file(f: &git::changes::ChangedFile) -> FfiChangedFile {
         additions: f.additions as u32,
         deletions: f.deletions as u32,
         binary: f.binary,
-        hunks: f
-            .hunks
+        hunks: f.hunks.iter().map(plain_hunk).collect(),
+        too_large: f.too_large,
+    }
+}
+
+/// A hunk without syntax spans (previews: workspace changes, pull request files).
+fn plain_hunk(h: &DiffHunk) -> FfiHunk {
+    FfiHunk {
+        header: h.header.clone(),
+        lines: h
+            .lines
             .iter()
-            .map(|h| FfiHunk {
-                header: h.header.clone(),
-                lines: h
-                    .lines
-                    .iter()
-                    .map(|l| FfiLine {
-                        kind: l.kind.into(),
-                        old_lineno: l.old_lineno,
-                        new_lineno: l.new_lineno,
-                        content: l.content.clone(),
-                        spans: Vec::new(),
-                    })
-                    .collect(),
+            .map(|l| FfiLine {
+                kind: l.kind.into(),
+                old_lineno: l.old_lineno,
+                new_lineno: l.new_lineno,
+                content: l.content.clone(),
+                spans: Vec::new(),
             })
             .collect(),
-        too_large: f.too_large,
     }
 }
 
@@ -923,6 +931,10 @@ pub struct FfiSnapshot {
     pub files_rev: u64,
     /// Moves when the file browser's open file (`open_file()`) changes.
     pub file_rev: u64,
+    /// Moves when `pulls` or the pull request lists (`pull_requests()`) change.
+    pub pulls_rev: u64,
+    /// Moves when the pull request shown in detail (`pull_detail()`) changes.
+    pub pull_rev: u64,
 
     pub workspaces: Vec<FfiWorkspace>,
     pub active_workspace: u32,
@@ -949,6 +961,8 @@ pub struct FfiSnapshot {
     pub conflict: Option<FfiConflictFile>,
     pub edit: Option<FfiEditSession>,
     pub files: Option<FfiFileBrowser>,
+    /// The open repository's pull requests (`None`: its remote is on no connected account).
+    pub pulls: Option<FfiPulls>,
 
     pub amend: bool,
     pub amend_base: Option<FfiAmendBase>,
@@ -989,6 +1003,8 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
         changes_rev: s.changes_rev,
         files_rev: s.files_rev,
         file_rev: s.file_rev,
+        pulls_rev: s.pulls_rev,
+        pull_rev: s.pull_rev,
         graph_rev: s.graph_rev,
         diff_rev: s.diff_rev,
         workspaces: s
@@ -1121,6 +1137,7 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             source: (&f.source).into(),
             open_path: f.open.as_ref().map(|o| o.path.clone()),
         }),
+        pulls: s.pulls.as_ref().map(pulls),
         amend: s.amend,
         amend_base: s.amend_base.as_ref().map(|b| FfiAmendBase { message: b.message.clone(), pushed: b.pushed }),
         rebase: s.rebase.as_ref().map(rebase_plan),
@@ -1132,6 +1149,228 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
         window_focused: s.window_focused,
         watcher_ok: s.watcher_ok,
         update: update(s),
+    }
+}
+
+// --- pull requests ----------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiPullState {
+    Open,
+    Draft,
+    Merged,
+    Closed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiCheckState {
+    Pending,
+    Success,
+    Failure,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiReviewVerdict {
+    Approve,
+    RequestChanges,
+    Comment,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiMergeMethod {
+    Merge,
+    Squash,
+    Rebase,
+}
+
+impl From<PullState> for FfiPullState {
+    fn from(s: PullState) -> Self {
+        match s {
+            PullState::Open => FfiPullState::Open,
+            PullState::Draft => FfiPullState::Draft,
+            PullState::Merged => FfiPullState::Merged,
+            PullState::Closed => FfiPullState::Closed,
+        }
+    }
+}
+
+impl From<CheckState> for FfiCheckState {
+    fn from(c: CheckState) -> Self {
+        match c {
+            CheckState::Pending => FfiCheckState::Pending,
+            CheckState::Success => FfiCheckState::Success,
+            CheckState::Failure => FfiCheckState::Failure,
+        }
+    }
+}
+
+impl From<FfiReviewVerdict> for ReviewVerdict {
+    fn from(v: FfiReviewVerdict) -> Self {
+        match v {
+            FfiReviewVerdict::Approve => ReviewVerdict::Approve,
+            FfiReviewVerdict::RequestChanges => ReviewVerdict::RequestChanges,
+            FfiReviewVerdict::Comment => ReviewVerdict::Comment,
+        }
+    }
+}
+
+impl From<ReviewVerdict> for FfiReviewVerdict {
+    fn from(v: ReviewVerdict) -> Self {
+        match v {
+            ReviewVerdict::Approve => FfiReviewVerdict::Approve,
+            ReviewVerdict::RequestChanges => FfiReviewVerdict::RequestChanges,
+            ReviewVerdict::Comment => FfiReviewVerdict::Comment,
+        }
+    }
+}
+
+impl From<FfiMergeMethod> for MergeMethod {
+    fn from(m: FfiMergeMethod) -> Self {
+        match m {
+            FfiMergeMethod::Merge => MergeMethod::Merge,
+            FfiMergeMethod::Squash => MergeMethod::Squash,
+            FfiMergeMethod::Rebase => MergeMethod::Rebase,
+        }
+    }
+}
+
+/// Where the open repository's pull requests are read from, and what is running.
+#[derive(Debug, Clone)]
+pub struct FfiPulls {
+    /// `owner/name` (Azure DevOps: `project/name`).
+    pub repo: String,
+    pub remote: String,
+    /// The merged and closed ones were listed (`RefreshPulls { closed: true }`).
+    pub closed_loaded: bool,
+    pub loading: bool,
+    pub acting: bool,
+    pub selected: Option<u32>,
+}
+
+fn pulls(p: &Pulls) -> FfiPulls {
+    FfiPulls {
+        repo: format!("{}/{}", p.slug.owner, p.slug.name),
+        remote: p.remote.clone(),
+        closed_loaded: p.closed.is_some(),
+        loading: p.is_loading(),
+        acting: p.acting,
+        selected: p.selected.map(|n| n as u32),
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiPullRequest {
+    pub number: u32,
+    pub title: String,
+    pub author: String,
+    pub state: FfiPullState,
+    pub source: String,
+    pub target: String,
+    /// Unix seconds.
+    pub updated: i64,
+}
+
+pub(crate) fn pull_request(p: &PullRequest) -> FfiPullRequest {
+    FfiPullRequest {
+        number: p.number as u32,
+        title: p.title.clone(),
+        author: p.author.clone(),
+        state: p.state.into(),
+        source: p.source.clone(),
+        target: p.target.clone(),
+        updated: p.updated,
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiPullCommit {
+    pub oid: String,
+    pub summary: String,
+    pub author: String,
+    pub time: i64,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiPullFile {
+    pub path: String,
+    pub additions: u32,
+    pub deletions: u32,
+    /// Empty when the forge gives no patch (Azure DevOps) or it is too long.
+    pub hunks: Vec<FfiHunk>,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiPullReview {
+    pub author: String,
+    pub verdict: FfiReviewVerdict,
+    pub body: String,
+    /// Unix seconds; 0 when the forge doesn't say (Azure DevOps votes).
+    pub time: i64,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiPullComment {
+    pub author: String,
+    pub body: String,
+    pub time: i64,
+    /// The file and line it is on, for a review comment.
+    pub path: Option<String>,
+    pub line: Option<u32>,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiPullDetail {
+    pub pull: FfiPullRequest,
+    pub body: String,
+    /// Whether it merges cleanly (`None`: not computed yet).
+    pub mergeable: Option<bool>,
+    /// The CI checks (`None`: there are none).
+    pub checks: Option<FfiCheckState>,
+    pub commits: Vec<FfiPullCommit>,
+    pub files: Vec<FfiPullFile>,
+    pub reviews: Vec<FfiPullReview>,
+    pub comments: Vec<FfiPullComment>,
+}
+
+pub(crate) fn pull_detail(d: &PullDetail) -> FfiPullDetail {
+    let commit = |c: &PullCommit| FfiPullCommit {
+        oid: c.oid.clone(),
+        summary: c.summary.clone(),
+        author: c.author.clone(),
+        time: c.time,
+    };
+    let file = |f: &PullFile| FfiPullFile {
+        path: f.path.clone(),
+        additions: f.additions,
+        deletions: f.deletions,
+        hunks: f.hunks.iter().map(plain_hunk).collect(),
+    };
+    let review = |r: &PullReview| FfiPullReview {
+        author: r.author.clone(),
+        verdict: r.verdict.into(),
+        body: r.body.clone(),
+        time: r.time,
+    };
+    let comment = |c: &PullComment| FfiPullComment {
+        author: c.author.clone(),
+        body: c.body.clone(),
+        time: c.time,
+        path: c.path.clone(),
+        line: c.line,
+    };
+    FfiPullDetail {
+        pull: pull_request(&d.pull),
+        body: d.body.clone(),
+        mergeable: d.mergeable,
+        checks: d.checks.map(Into::into),
+        commits: d.commits.iter().map(commit).collect(),
+        files: d.files.iter().map(file).collect(),
+        reviews: d.reviews.iter().map(review).collect(),
+        comments: d.comments.iter().map(comment).collect(),
     }
 }
 

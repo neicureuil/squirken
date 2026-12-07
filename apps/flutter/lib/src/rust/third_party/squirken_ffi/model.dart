@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Parts`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
 
 class FfiAmendBase {
   final String message;
@@ -211,6 +211,8 @@ class FfiChangedFile {
           hunks == other.hunks &&
           tooLarge == other.tooLarge;
 }
+
+enum FfiCheckState { pending, success, failure }
 
 class FfiCommitDetails {
   final String oid;
@@ -887,6 +889,8 @@ class FfiMerge {
           conflicts == other.conflicts;
 }
 
+enum FfiMergeMethod { merge, squash, rebase }
+
 /// One row of the workspace overview: `summary` while known, `error` if it
 /// couldn't be read, neither while it loads.
 class FfiOverviewRow {
@@ -958,6 +962,272 @@ class FfiParentLink {
           fromCol == other.fromCol &&
           toCol == other.toCol &&
           color == other.color;
+}
+
+class FfiPullComment {
+  final String author;
+  final String body;
+  final PlatformInt64 time;
+
+  /// The file and line it is on, for a review comment.
+  final String? path;
+  final int? line;
+
+  const FfiPullComment({
+    required this.author,
+    required this.body,
+    required this.time,
+    this.path,
+    this.line,
+  });
+
+  @override
+  int get hashCode =>
+      author.hashCode ^
+      body.hashCode ^
+      time.hashCode ^
+      path.hashCode ^
+      line.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiPullComment &&
+          runtimeType == other.runtimeType &&
+          author == other.author &&
+          body == other.body &&
+          time == other.time &&
+          path == other.path &&
+          line == other.line;
+}
+
+class FfiPullCommit {
+  final String oid;
+  final String summary;
+  final String author;
+  final PlatformInt64 time;
+
+  const FfiPullCommit({
+    required this.oid,
+    required this.summary,
+    required this.author,
+    required this.time,
+  });
+
+  @override
+  int get hashCode =>
+      oid.hashCode ^ summary.hashCode ^ author.hashCode ^ time.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiPullCommit &&
+          runtimeType == other.runtimeType &&
+          oid == other.oid &&
+          summary == other.summary &&
+          author == other.author &&
+          time == other.time;
+}
+
+class FfiPullDetail {
+  final FfiPullRequest pull;
+  final String body;
+
+  /// Whether it merges cleanly (`None`: not computed yet).
+  final bool? mergeable;
+
+  /// The CI checks (`None`: there are none).
+  final FfiCheckState? checks;
+  final List<FfiPullCommit> commits;
+  final List<FfiPullFile> files;
+  final List<FfiPullReview> reviews;
+  final List<FfiPullComment> comments;
+
+  const FfiPullDetail({
+    required this.pull,
+    required this.body,
+    this.mergeable,
+    this.checks,
+    required this.commits,
+    required this.files,
+    required this.reviews,
+    required this.comments,
+  });
+
+  @override
+  int get hashCode =>
+      pull.hashCode ^
+      body.hashCode ^
+      mergeable.hashCode ^
+      checks.hashCode ^
+      commits.hashCode ^
+      files.hashCode ^
+      reviews.hashCode ^
+      comments.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiPullDetail &&
+          runtimeType == other.runtimeType &&
+          pull == other.pull &&
+          body == other.body &&
+          mergeable == other.mergeable &&
+          checks == other.checks &&
+          commits == other.commits &&
+          files == other.files &&
+          reviews == other.reviews &&
+          comments == other.comments;
+}
+
+class FfiPullFile {
+  final String path;
+  final int additions;
+  final int deletions;
+
+  /// Empty when the forge gives no patch (Azure DevOps) or it is too long.
+  final List<FfiHunk> hunks;
+
+  const FfiPullFile({
+    required this.path,
+    required this.additions,
+    required this.deletions,
+    required this.hunks,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^ additions.hashCode ^ deletions.hashCode ^ hunks.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiPullFile &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          additions == other.additions &&
+          deletions == other.deletions &&
+          hunks == other.hunks;
+}
+
+class FfiPullRequest {
+  final int number;
+  final String title;
+  final String author;
+  final FfiPullState state;
+  final String source;
+  final String target;
+
+  /// Unix seconds.
+  final PlatformInt64 updated;
+
+  const FfiPullRequest({
+    required this.number,
+    required this.title,
+    required this.author,
+    required this.state,
+    required this.source,
+    required this.target,
+    required this.updated,
+  });
+
+  @override
+  int get hashCode =>
+      number.hashCode ^
+      title.hashCode ^
+      author.hashCode ^
+      state.hashCode ^
+      source.hashCode ^
+      target.hashCode ^
+      updated.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiPullRequest &&
+          runtimeType == other.runtimeType &&
+          number == other.number &&
+          title == other.title &&
+          author == other.author &&
+          state == other.state &&
+          source == other.source &&
+          target == other.target &&
+          updated == other.updated;
+}
+
+class FfiPullReview {
+  final String author;
+  final FfiReviewVerdict verdict;
+  final String body;
+
+  /// Unix seconds; 0 when the forge doesn't say (Azure DevOps votes).
+  final PlatformInt64 time;
+
+  const FfiPullReview({
+    required this.author,
+    required this.verdict,
+    required this.body,
+    required this.time,
+  });
+
+  @override
+  int get hashCode =>
+      author.hashCode ^ verdict.hashCode ^ body.hashCode ^ time.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiPullReview &&
+          runtimeType == other.runtimeType &&
+          author == other.author &&
+          verdict == other.verdict &&
+          body == other.body &&
+          time == other.time;
+}
+
+enum FfiPullState { open, draft, merged, closed }
+
+/// Where the open repository's pull requests are read from, and what is running.
+class FfiPulls {
+  /// `owner/name` (Azure DevOps: `project/name`).
+  final String repo;
+  final String remote;
+
+  /// The merged and closed ones were listed (`RefreshPulls { closed: true }`).
+  final bool closedLoaded;
+  final bool loading;
+  final bool acting;
+  final int? selected;
+
+  const FfiPulls({
+    required this.repo,
+    required this.remote,
+    required this.closedLoaded,
+    required this.loading,
+    required this.acting,
+    this.selected,
+  });
+
+  @override
+  int get hashCode =>
+      repo.hashCode ^
+      remote.hashCode ^
+      closedLoaded.hashCode ^
+      loading.hashCode ^
+      acting.hashCode ^
+      selected.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiPulls &&
+          runtimeType == other.runtimeType &&
+          repo == other.repo &&
+          remote == other.remote &&
+          closedLoaded == other.closedLoaded &&
+          loading == other.loading &&
+          acting == other.acting &&
+          selected == other.selected;
 }
 
 @freezed
@@ -1290,6 +1560,8 @@ class FfiRepoSummary {
           blocked == other.blocked;
 }
 
+enum FfiReviewVerdict { approve, requestChanges, comment }
+
 @freezed
 sealed class FfiSelection with _$FfiSelection {
   const FfiSelection._();
@@ -1336,6 +1608,12 @@ class FfiSnapshot {
 
   /// Moves when the file browser's open file (`open_file()`) changes.
   final BigInt fileRev;
+
+  /// Moves when `pulls` or the pull request lists (`pull_requests()`) change.
+  final BigInt pullsRev;
+
+  /// Moves when the pull request shown in detail (`pull_detail()`) changes.
+  final BigInt pullRev;
   final List<FfiWorkspace> workspaces;
   final int activeWorkspace;
   final List<FfiOverviewRow> overview;
@@ -1362,6 +1640,9 @@ class FfiSnapshot {
   final FfiConflictFile? conflict;
   final FfiEditSession? edit;
   final FfiFileBrowser? files;
+
+  /// The open repository's pull requests (`None`: its remote is on no connected account).
+  final FfiPulls? pulls;
   final bool amend;
   final FfiAmendBase? amendBase;
   final FfiRebasePlan? rebase;
@@ -1388,6 +1669,8 @@ class FfiSnapshot {
     required this.changesRev,
     required this.filesRev,
     required this.fileRev,
+    required this.pullsRev,
+    required this.pullRev,
     required this.workspaces,
     required this.activeWorkspace,
     required this.overview,
@@ -1408,6 +1691,7 @@ class FfiSnapshot {
     this.conflict,
     this.edit,
     this.files,
+    this.pulls,
     required this.amend,
     this.amendBase,
     this.rebase,
@@ -1432,6 +1716,8 @@ class FfiSnapshot {
       changesRev.hashCode ^
       filesRev.hashCode ^
       fileRev.hashCode ^
+      pullsRev.hashCode ^
+      pullRev.hashCode ^
       workspaces.hashCode ^
       activeWorkspace.hashCode ^
       overview.hashCode ^
@@ -1452,6 +1738,7 @@ class FfiSnapshot {
       conflict.hashCode ^
       edit.hashCode ^
       files.hashCode ^
+      pulls.hashCode ^
       amend.hashCode ^
       amendBase.hashCode ^
       rebase.hashCode ^
@@ -1478,6 +1765,8 @@ class FfiSnapshot {
           changesRev == other.changesRev &&
           filesRev == other.filesRev &&
           fileRev == other.fileRev &&
+          pullsRev == other.pullsRev &&
+          pullRev == other.pullRev &&
           workspaces == other.workspaces &&
           activeWorkspace == other.activeWorkspace &&
           overview == other.overview &&
@@ -1498,6 +1787,7 @@ class FfiSnapshot {
           conflict == other.conflict &&
           edit == other.edit &&
           files == other.files &&
+          pulls == other.pulls &&
           amend == other.amend &&
           amendBase == other.amendBase &&
           rebase == other.rebase &&
@@ -1713,7 +2003,7 @@ sealed class FfiUpdateState with _$FfiUpdateState {
       FfiUpdateState_Failed;
 }
 
-enum FfiView { overview, history, changes, files }
+enum FfiView { overview, history, changes, files, pullRequests }
 
 class FfiWorkspace {
   final String name;

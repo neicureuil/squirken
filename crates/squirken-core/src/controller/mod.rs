@@ -16,6 +16,7 @@
 mod command;
 mod handlers;
 mod load;
+mod pulls;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -31,8 +32,8 @@ pub use command::{
 };
 pub use load::{LoadedDiff, RepoData};
 pub use state::{
-    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, OpenFile, Selection,
-    State, Transfer, UpdateState, View, repo_display_name,
+    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, OpenFile, Pulls,
+    Selection, State, Transfer, UpdateState, View, repo_display_name,
 };
 
 use crate::git::repo::Identity;
@@ -107,6 +108,8 @@ struct Internal {
     files_gen: u64,
     /// Bumped by every file browser read, and when its file closes: an older `FileRead` is dropped.
     file_gen: u64,
+    /// Bumped when the pull requests' account or repository changes: older pull request work is dropped.
+    pulls_gen: u64,
     /// Sequence of working-tree status reads; the last applied one, so an
     /// older read landing late doesn't overwrite a newer status.
     status_seq: u64,
@@ -193,6 +196,7 @@ impl Core {
             diff_highlight: None,
             edit: None,
             files: None,
+            pulls: None,
             amend: false,
             amend_base: None,
             rebase: None,
@@ -214,6 +218,8 @@ impl Core {
             changes_rev: 0,
             files_rev: 0,
             file_rev: 0,
+            pulls_rev: 0,
+            pull_rev: 0,
             graph_prefix: (0, 0),
             repo_key: None,
         };

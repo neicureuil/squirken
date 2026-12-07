@@ -19,6 +19,13 @@ void main() {
     expect(CoreText.translate('Reset (hard) to abc1234'), contains('abc1234'));
   });
 
+  test('pull request notices translate with their forge reason', () {
+    L10n.preference = AppLanguage.fr;
+    expect(CoreText.translate("Couldn't merge #7: the token was not accepted"),
+        "Impossible de merger #7 : le jeton n'a pas été accepté");
+    expect(CoreText.translate('Merged pull request #7'), 'Pull request #7 mergée');
+  });
+
   test('bulk failures translate each part', () {
     L10n.preference = AppLanguage.fr;
     final out = CoreText.translate('repo-a: needs a merge');

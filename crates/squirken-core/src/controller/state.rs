@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::forge::{ForgeAccount, RepoEntry};
+use crate::forge::{ForgeAccount, RepoEntry, RepoSlug};
 use crate::git::branch::{BranchInfo, BranchKind};
 use crate::git::commit::CommitDetails;
 use crate::git::diff::{DiffRow, FileDiff, ImageKind};
@@ -14,6 +14,7 @@ use crate::git::repo::{Identity, RepoInfo};
 use crate::git::status::WorkingStatus;
 use crate::git::summary::RepoSummary;
 use crate::git::{self};
+use crate::pulls::{PullDetail, PullRequest};
 use crate::settings::{Settings, Workspace};
 
 /// What the details panel and diff source key off.
@@ -36,6 +37,8 @@ pub enum View {
     Changes,
     /// The open repository's files at a commit or in the working tree, read-only.
     Files,
+    /// The open repository's pull requests on its forge.
+    PullRequests,
 }
 
 /// A fetch/pull fanned out over the workspace's repositories.
@@ -112,6 +115,37 @@ pub struct FileBrowser {
     /// Every file path, sorted (`Arc`: taken out of the lock cheaply).
     pub paths: Arc<Vec<String>>,
     pub open: Option<Arc<OpenFile>>,
+}
+
+/// The open repository's pull requests, read from the connected account its remote lives on.
+#[derive(Debug, Clone)]
+pub struct Pulls {
+    pub account: ForgeAccount,
+    pub slug: RepoSlug,
+    /// The remote the account was matched from.
+    pub remote: String,
+    /// Open and draft ones, most recently updated first (`Arc`: taken out of the lock cheaply).
+    pub open: Arc<Vec<PullRequest>>,
+    /// Merged and closed ones, once asked for (`RefreshPulls { closed: true }`).
+    pub closed: Option<Arc<Vec<PullRequest>>>,
+    /// Listings running (open and closed ones can run together).
+    pub listings: u32,
+    /// The pull request shown in detail, and its detail once loaded.
+    pub selected: Option<u64>,
+    pub detail: Option<Arc<PullDetail>>,
+    /// An action (open, merge, review…) is running.
+    pub acting: bool,
+}
+
+impl Pulls {
+    pub fn is_loading(&self) -> bool {
+        self.listings > 0
+    }
+
+    /// The listed pull request with this number.
+    pub fn find(&self, number: u64) -> Option<&PullRequest> {
+        self.open.iter().chain(self.closed.iter().flat_map(|c| c.iter())).find(|p| p.number == number)
+    }
 }
 
 /// Live transfer progress for the status line.
@@ -197,6 +231,9 @@ pub struct State {
     /// The file browser, while it is shown (`BrowseFiles(Some)` → `BrowseFiles(None)`).
     pub files: Option<FileBrowser>,
 
+    /// The open repository's pull requests (`None`: its remote is on no connected account).
+    pub pulls: Option<Pulls>,
+
     // Commit composer: "Amend last commit" ticked, and HEAD as read for it.
     pub amend: bool,
     pub amend_base: Option<git::commit::AmendBase>,
@@ -249,6 +286,10 @@ pub struct State {
     pub files_rev: u64,
     /// Bumped whenever the file open in the file browser changes.
     pub file_rev: u64,
+    /// Bumped whenever `pulls` changes, its detail aside.
+    pub pulls_rev: u64,
+    /// Bumped whenever the pull request shown in detail (or its detail) changes.
+    pub pull_rev: u64,
     /// `(graph_rev, rows)`: when the graph became revision `graph_rev`, its
     /// first `rows` nodes were identical to the previous revision's (see
     /// `graph_changed_from`).

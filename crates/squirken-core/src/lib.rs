@@ -12,6 +12,7 @@
 //!   github      octocrab discovery (async)
 //!   gitea       Gitea REST discovery (async)
 //!   azure       Azure DevOps REST discovery (async)
+//!   pulls       pull requests on the open repository's forge (async)
 //!   syntax      syntax token classes for the diff view (no colors)
 //!   design      design tokens shared by every front end (lane colors…)
 //!
@@ -26,6 +27,7 @@ pub mod forge;
 pub mod git;
 pub mod gitea;
 pub mod github;
+pub mod pulls;
 pub mod runtime;
 pub mod settings;
 pub mod syntax;

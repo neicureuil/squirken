@@ -119,6 +119,22 @@ class CredentialsSheet extends Sheet {
   final String? username;
 }
 
+/// Open a pull request from `source` (else the current branch).
+class CreatePullSheet extends Sheet {
+  const CreatePullSheet({this.source});
+  final String? source;
+}
+
+class MergePullSheet extends Sheet {
+  const MergePullSheet(this.pull);
+  final FfiPullRequest pull;
+}
+
+class ReviewPullSheet extends Sheet {
+  const ReviewPullSheet(this.pull);
+  final FfiPullRequest pull;
+}
+
 /// The Settings window (a sheet here: Flutter desktop has one window).
 class SettingsSheet extends Sheet {
   const SettingsSheet();
@@ -184,6 +200,11 @@ class DiscardEditsConfirm extends Confirm {
 class AutoStashConfirm extends Confirm {
   const AutoStashConfirm(this.target);
   final FfiAutoStashTarget target;
+}
+
+class ClosePullConfirm extends Confirm {
+  const ClosePullConfirm(this.number);
+  final int number;
 }
 
 class ForcePushConfirm extends Confirm {

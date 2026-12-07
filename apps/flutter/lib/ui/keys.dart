@@ -42,7 +42,11 @@ KeyEventResult handleListKey(AppModel model, KeyEvent event) {
   if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
   if (!model.keyFocus.hasPrimaryFocus) return KeyEventResult.ignored;
   if (model.sheet != null || model.confirm != null || model.paletteOpen) return KeyEventResult.ignored;
-  if (model.view == FfiView.overview || model.view == FfiView.files || model.snap.repo == null || model.snap.edit != null) {
+  if (model.view == FfiView.overview ||
+      model.view == FfiView.files ||
+      model.view == FfiView.pullRequests ||
+      model.snap.repo == null ||
+      model.snap.edit != null) {
     return KeyEventResult.ignored;
   }
   final keyboard = HardwareKeyboard.instance;

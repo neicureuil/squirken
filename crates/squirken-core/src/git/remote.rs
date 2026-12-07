@@ -291,7 +291,7 @@ fn sideband<'a>(cb: &mut RemoteCallbacks<'a>, on_progress: ProgressSink<'a>) {
 }
 
 /// Remote to use: explicit, else `branch`'s (default: HEAD's) configured one, else `origin`.
-fn resolve_remote_name(repo: &Repository, explicit: Option<&str>, branch: Option<&str>) -> String {
+pub(crate) fn resolve_remote_name(repo: &Repository, explicit: Option<&str>, branch: Option<&str>) -> String {
     if let Some(name) = explicit {
         return name.to_string();
     }

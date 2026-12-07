@@ -27,6 +27,7 @@ class UiPrefs extends ChangeNotifier {
     sidebarWidth = s.getDouble('sidebarWidth') ?? sidebarWidth;
     inspectorWidth = s.getDouble('inspectorWidth') ?? inspectorWidth;
     filesTreeWidth = s.getDouble('filesTreeWidth') ?? filesTreeWidth;
+    pullsListWidth = s.getDouble('pullsListWidth') ?? pullsListWidth;
     L10n.preference = _language;
   }
 
@@ -51,6 +52,7 @@ class UiPrefs extends ChangeNotifier {
   double sidebarWidth = 250;
   double inspectorWidth = 350;
   double filesTreeWidth = 300;
+  double pullsListWidth = 340;
 
   ThemeMode get theme => _theme;
   set theme(ThemeMode v) {
@@ -125,5 +127,6 @@ class UiPrefs extends ChangeNotifier {
     _store?.setDouble('sidebarWidth', sidebarWidth);
     _store?.setDouble('inspectorWidth', inspectorWidth);
     _store?.setDouble('filesTreeWidth', filesTreeWidth);
+    _store?.setDouble('pullsListWidth', pullsListWidth);
   }
 }

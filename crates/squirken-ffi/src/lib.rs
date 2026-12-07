@@ -324,6 +324,21 @@ impl SquirkenCore {
         file.map(|f| model::file_lines(&f, start as usize, count as usize)).unwrap_or_default()
     }
 
+    /// The open pull requests, or the merged and closed ones (empty until listed) — pulled when `snapshot().pulls_rev` moves.
+    pub fn pull_requests(&self, closed: bool) -> Vec<FfiPullRequest> {
+        let list = self.inner.read(|c| {
+            let pulls = c.pulls.as_ref()?;
+            if closed { pulls.closed.clone() } else { Some(pulls.open.clone()) }
+        });
+        list.map(|l| l.iter().map(model::pull_request).collect()).unwrap_or_default()
+    }
+
+    /// The detail of the pull request shown, once loaded — pulled when `snapshot().pull_rev` moves.
+    pub fn pull_detail(&self) -> Option<FfiPullDetail> {
+        let detail = self.inner.read(|c| c.pulls.as_ref().and_then(|p| p.detail.clone()));
+        detail.map(|d| model::pull_detail(&d))
+    }
+
     fn browsed_file(&self) -> Option<Arc<OpenFile>> {
         self.inner.read(|c| c.files.as_ref().and_then(|f| f.open.clone()))
     }
@@ -543,5 +558,34 @@ mod tests {
         assert_eq!(page.iter().map(|l| l.text.as_str()).collect::<Vec<_>>(), ["b", "c"]);
         assert_eq!(page[0].spans.len(), 1);
         assert!(page[1].spans.is_empty());
+    }
+
+    #[test]
+    fn pull_request_commands_and_records_mirror_the_core() {
+        let merge = FfiCommand::MergePull { number: 7, method: FfiMergeMethod::Squash, delete_branch: true };
+        assert!(matches!(
+            merge.into_command(None),
+            Command::MergePull { number: 7, method: squirken_core::pulls::MergeMethod::Squash, delete_branch: true }
+        ));
+        let review = FfiCommand::ReviewPull { number: 3, verdict: FfiReviewVerdict::RequestChanges, body: "Why?".into() };
+        assert!(matches!(
+            review.into_command(None),
+            Command::ReviewPull { number: 3, verdict: squirken_core::pulls::ReviewVerdict::RequestChanges, .. }
+        ));
+        assert!(matches!(FfiCommand::SelectPull { number: None }.into_command(None), Command::SelectPull(None)));
+
+        let pull = squirken_core::pulls::PullRequest {
+            number: 12,
+            title: "Add login".into(),
+            author: "dana".into(),
+            state: squirken_core::pulls::PullState::Draft,
+            source: "feat/login".into(),
+            target: "main".into(),
+            url: "https://example.com/pull/12".into(),
+            updated: 60,
+        };
+        let record = model::pull_request(&pull);
+        assert_eq!((record.number, record.state, record.updated), (12, FfiPullState::Draft, 60));
+        assert_eq!(record.source, "feat/login");
     }
 }
