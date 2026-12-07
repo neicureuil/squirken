@@ -1,4 +1,4 @@
-/// The workspaces as a rail of tiles on the window's leading edge: one click enters another workspace.
+/// The workspaces as a rail of tiles on the window's leading edge: one click enters another workspace; the app's Settings at its foot.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -33,23 +33,38 @@ class WorkspaceRail extends StatelessWidget {
         Expanded(
           child: DecoratedBox(
             decoration: BoxDecoration(border: Border(right: BorderSide(color: separator(context)))),
-            child: ListView(padding: EdgeInsets.zero, children: [
-              for (final (i, (name, count)) in workspaces.indexed)
-                _WorkspaceTile(
-                  name: name,
-                  tooltip: [
-                    name,
-                    repositoryCount(count),
-                    if (i < 9) shortcutLabel('${i + 1}', alt: true),
-                  ].join(' · '),
-                  active: i == active,
-                  onTap: () => model.enterWorkspace(i),
-                ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Center(child: Container(width: 24, height: 1, color: separator(context))),
+            child: Column(children: [
+              Expanded(
+                child: ListView(padding: EdgeInsets.zero, children: [
+                  for (final (i, (name, count)) in workspaces.indexed)
+                    _WorkspaceTile(
+                      name: name,
+                      tooltip: [
+                        name,
+                        repositoryCount(count),
+                        if (i < 9) shortcutLabel('${i + 1}', alt: true),
+                      ].join(' · '),
+                      active: i == active,
+                      onTap: () => model.enterWorkspace(i),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Center(child: Container(width: 24, height: 1, color: separator(context))),
+                  ),
+                  _RailButton(
+                    icon: Icons.add,
+                    label: tr('New workspace…'),
+                    outlined: true,
+                    onTap: () => model.openSheet(const NewWorkspaceSheet()),
+                  ),
+                ]),
               ),
-              _AddTile(onTap: () => model.openSheet(const NewWorkspaceSheet())),
+              _RailButton(
+                icon: Icons.settings_outlined,
+                label: tr('Settings'),
+                onTap: () => model.openSettings(SettingsTab.general),
+              ),
+              const SizedBox(height: 8),
             ]),
           ),
         ),
@@ -111,30 +126,35 @@ class _WorkspaceTileState extends State<_WorkspaceTile> {
   }
 }
 
-/// "New workspace…" at the end of the rail.
-class _AddTile extends StatelessWidget {
-  const _AddTile({required this.onTap});
+/// A round icon button of the rail: "New workspace…" (outlined) after the workspaces, Settings at the foot.
+class _RailButton extends StatelessWidget {
+  const _RailButton({required this.icon, required this.label, required this.onTap, this.outlined = false});
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: tr('New workspace…'),
+        message: label,
         child: SizedBox(
           height: 46,
           child: Center(
             child: Pressable(
               onTap: onTap,
-              label: tr('New workspace…'),
+              label: label,
               radius: 17,
               child: Container(
                 width: 34,
                 height: 34,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: separator(context)),
-                ),
-                child: Icon(Icons.add, size: 18, color: secondary(context)),
+                decoration: outlined
+                    ? BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: separator(context)),
+                      )
+                    : null,
+                child: Icon(icon, size: 18, color: secondary(context)),
               ),
             ),
           ),

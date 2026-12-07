@@ -432,7 +432,7 @@ class _TagRow extends StatelessWidget {
   }
 }
 
-/// Files and Pull requests (repo open), Overview (repos needing attention), Settings; "Polling" when the watcher failed.
+/// Files and Pull requests (repo open), Overview (repos needing attention); "Polling" when the watcher failed.
 class _Footer extends StatelessWidget {
   const _Footer();
 
@@ -494,7 +494,6 @@ class _Footer extends StatelessWidget {
             selected: overview,
             trailing: attention > 0 ? CountBadge('$attention', color: warnText(context)) : null,
             onTap: () => model.setView(FfiView.overview)),
-        row(Icons.settings_outlined, tr('Settings'), onTap: () => model.openSettings(SettingsTab.general)),
       ]),
     );
   }

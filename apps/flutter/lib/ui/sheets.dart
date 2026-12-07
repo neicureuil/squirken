@@ -1131,6 +1131,7 @@ class _MergePullFormState extends State<MergePullForm> {
       },
       children: [
         SegmentedChoice<FfiMergeMethod>(
+          expand: true,
           options: [
             (FfiMergeMethod.merge, tr('Merge commit')),
             (FfiMergeMethod.squash, tr('Squash')),
@@ -1184,6 +1185,7 @@ class _ReviewPullFormState extends State<ReviewPullForm> with _Texts {
       },
       children: [
         SegmentedChoice<FfiReviewVerdict>(
+          expand: true,
           options: [
             (FfiReviewVerdict.approve, tr('Approve')),
             (FfiReviewVerdict.requestChanges, tr('Request changes')),

@@ -228,10 +228,14 @@ class SettingsRow extends StatelessWidget {
 /// A compact segmented choice (theme, provider, layout): a raised track,
 /// the selected segment on the surface.
 class SegmentedChoice<T> extends StatelessWidget {
-  const SegmentedChoice({super.key, required this.options, required this.selected, required this.onChanged});
+  const SegmentedChoice(
+      {super.key, required this.options, required this.selected, required this.onChanged, this.expand = false});
   final List<(T, String)> options;
   final T selected;
   final ValueChanged<T> onChanged;
+
+  /// Fill the whole width, each segment in proportion to its label, rather than hug the labels.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -239,31 +243,39 @@ class SegmentedChoice<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(8)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final (value, label) in options)
-          Pressable(
-            onTap: () => onChanged(value),
-            selected: value == selected,
-            child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: value == selected
-                    ? BoxDecoration(
-                        color: scheme.surface,
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 3, offset: Offset(0, 1))],
-                      )
-                    : null,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                    color: value == selected ? scheme.onSurface : secondary(context),
-                  ),
-                ),
-            ),
-          ),
+      child: Row(mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min, children: [
+        for (final (value, label) in options) _segment(context, value, label),
       ]),
     );
+  }
+
+  Widget _segment(BuildContext context, T value, String label) {
+    final scheme = Theme.of(context).colorScheme;
+    final segment = Pressable(
+      onTap: () => onChanged(value),
+      selected: value == selected,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: value == selected
+            ? BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(6),
+                boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 3, offset: Offset(0, 1))],
+              )
+            : null,
+        alignment: expand ? Alignment.center : null,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: value == selected ? scheme.onSurface : secondary(context),
+          ),
+        ),
+      ),
+    );
+    return expand ? Expanded(flex: label.length + 4, child: segment) : segment;
   }
 }
