@@ -3,6 +3,7 @@
 import 'fr_extra_chrome.dart';
 import 'fr_extra_files.dart';
 import 'fr_extra_inspector.dart';
+import 'fr_extra_pulls.dart';
 import 'fr_extra_sidebar.dart';
 
 const Map<String, String> frExtra = {
@@ -10,4 +11,5 @@ const Map<String, String> frExtra = {
   ...frExtraInspector,
   ...frExtraChrome,
   ...frExtraFiles,
+  ...frExtraPulls,
 };

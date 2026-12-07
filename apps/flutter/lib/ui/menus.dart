@@ -253,6 +253,8 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
       ],
       MenuEntry(tr('Pull %@', [branch.name]), () => startTransfer(model, FfiCommand.pullBranch(name: branch.name))),
       MenuEntry(tr('Push %@', [branch.name]), () => startTransfer(model, FfiCommand.pushBranch(name: branch.name))),
+      if (model.snap.pulls != null)
+        MenuEntry(tr('Create pull request…'), () => model.openSheet(CreatePullSheet(source: branch.name))),
       if (!branch.isHead) ...[
         ...visibility(),
         MenuEntry(tr('Delete branch…'),

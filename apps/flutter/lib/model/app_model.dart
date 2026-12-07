@@ -185,9 +185,9 @@ class AppModel extends ChangeNotifier {
 
   void openBrowsedFile(String path) => send(FfiCommand.openFile(path: path));
 
-  /// From the overview or the file browser to the graph's `v`.
+  /// From the overview, the file browser or the pull requests to the graph's `v`.
   void _toGraph(FfiView v) {
-    if (view == FfiView.overview || view == FfiView.files) view = v;
+    if (view == FfiView.overview || view == FfiView.files || view == FfiView.pullRequests) view = v;
     _syncFilesShown();
   }
 
@@ -240,6 +240,66 @@ class AppModel extends ChangeNotifier {
     _filePagesLoading.remove(page);
     _filePages[page] = lines;
     filePagesRev++;
+    notifyListeners();
+  }
+
+  // MARK: Pull requests
+
+  /// The open pull requests, and the merged and closed ones once listed (pulled when `pullsRev` moves).
+  List<FfiPullRequest> openPulls = const [];
+  List<FfiPullRequest> closedPulls = const [];
+
+  /// The detail of the pull request shown (pulled when `pullRev` moves).
+  FfiPullDetail? pullDetail;
+
+  /// The pull requests view lists the merged and closed ones rather than the open ones.
+  bool pullsClosed = false;
+
+  BigInt? _pullsRev;
+  BigInt? _pullRev;
+  int _pullsLoad = 0;
+  int _pullLoad = 0;
+
+  List<FfiPullRequest> get shownPulls => pullsClosed ? closedPulls : openPulls;
+
+  /// List the open pull requests, or the merged and closed ones (read once asked).
+  void showClosedPulls(bool closed) {
+    pullsClosed = closed;
+    if (closed && snap.pulls?.closedLoaded != true) send(const FfiCommand.refreshPulls(closed: true));
+    notifyListeners();
+  }
+
+  void selectPull(int? number) => send(FfiCommand.selectPull(number: number));
+
+  /// The pull requests view, on `number`.
+  void openPull(int number) {
+    setView(FfiView.pullRequests);
+    selectPull(number);
+  }
+
+  /// The summary of a loaded commit, if the graph has it.
+  String? commitSummary(String oid) {
+    for (final n in graph.nodes) {
+      if (n.oid == oid) return n.summary;
+    }
+    return null;
+  }
+
+  Future<void> _loadPulls() async {
+    final load = ++_pullsLoad;
+    final open = await core.pullRequests(closed: false);
+    final closed = snap.pulls?.closedLoaded == true ? await core.pullRequests(closed: true) : const <FfiPullRequest>[];
+    if (_disposed || load != _pullsLoad) return;
+    openPulls = open;
+    closedPulls = closed;
+    notifyListeners();
+  }
+
+  Future<void> _loadPullDetail() async {
+    final load = ++_pullLoad;
+    final detail = await core.pullDetail();
+    if (_disposed || load != _pullLoad) return;
+    pullDetail = detail;
     notifyListeners();
   }
 
@@ -457,6 +517,13 @@ class AppModel extends ChangeNotifier {
   // MARK: Navigation & small actions
 
   void setView(FfiView v) {
+    // The pull requests are re-listed each time they are shown.
+    if (v == FfiView.pullRequests) {
+      if (snap.repo == null) return;
+      _showView(v);
+      if (snap.pulls != null) send(FfiCommand.refreshPulls(closed: pullsClosed));
+      return;
+    }
     // The file browser opens on what was browsed last, else the selected commit, else the working tree.
     if (v == FfiView.files) {
       if (snap.repo == null) return;
@@ -1372,7 +1439,8 @@ class AppModel extends ChangeNotifier {
       if (_repoPath != null) view = FfiView.history;
     }
     // On the repo screen, the WIP row selected means "changes"; the file browser stays while the core shows it.
-    if (view != FfiView.overview && (view != FfiView.files || snap.files == null)) {
+    final paneShown = (view == FfiView.files && snap.files != null) || view == FfiView.pullRequests;
+    if (view != FfiView.overview && !paneShown) {
       view = snap.selection is FfiSelection_WorkingTree ? FfiView.changes : FfiView.history;
     }
     _syncChangesShown();
@@ -1387,6 +1455,14 @@ class AppModel extends ChangeNotifier {
     if (full || snap.changesRev != _changesRev) {
       _changesRev = snap.changesRev;
       _loadChanges();
+    }
+    if (full || snap.pullsRev != _pullsRev) {
+      _pullsRev = snap.pullsRev;
+      _loadPulls();
+    }
+    if (full || snap.pullRev != _pullRev) {
+      _pullRev = snap.pullRev;
+      _loadPullDetail();
     }
     // A different file starts on its preview (for SVGs: not the source).
     final path = snap.diffRequest?.path;

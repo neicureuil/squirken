@@ -159,7 +159,7 @@ class _RepoColumn extends StatelessWidget {
                     Text(repo.files.length == 1 ? tr('1 file') : tr('%lld files', [repo.files.length]),
                         style: TextStyle(fontSize: 11.5, color: tertiary(context))),
                     const SizedBox(width: 8),
-                    _LineCounts(additions: repo.additions, deletions: repo.deletions),
+                    LineCounts(additions: repo.additions, deletions: repo.deletions),
                   ]),
                 ]),
               ),
@@ -214,7 +214,7 @@ class _FileList extends StatelessWidget {
                 change: f.change,
                 active: expanded,
                 leading: Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 16, color: tertiary(context)),
-                trailing: f.binary ? null : _LineCounts(additions: f.additions, deletions: f.deletions),
+                trailing: f.binary ? null : LineCounts(additions: f.additions, deletions: f.deletions),
                 onTap: () => model.toggleChangedFile(repo.path, f),
                 onDoubleTap: () => model.openChangedFile(repo.path, f),
               ),
@@ -284,8 +284,8 @@ class _Note extends StatelessWidget {
 }
 
 /// "+12 −3" in the add / remove colors (zeros left out).
-class _LineCounts extends StatelessWidget {
-  const _LineCounts({required this.additions, required this.deletions});
+class LineCounts extends StatelessWidget {
+  const LineCounts({super.key, required this.additions, required this.deletions});
   final int additions;
   final int deletions;
 

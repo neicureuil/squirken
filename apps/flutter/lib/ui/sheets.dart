@@ -38,6 +38,9 @@ class SheetHost extends StatelessWidget {
       RebaseSheet() => RebaseEditor(key: key),
       CredentialsSheet(:final target, :final ssh, :final username) =>
         CredentialsForm(key: key, target: target, ssh: ssh, username: username ?? ''),
+      CreatePullSheet(:final source) => CreatePullForm(key: key, source: source),
+      MergePullSheet(:final pull) => MergePullForm(key: key, pull: pull),
+      ReviewPullSheet(:final pull) => ReviewPullForm(key: key, pull: pull),
       SettingsSheet() => SettingsView(key: key),
       UpdateSheet() => UpdateForm(key: key),
     };
@@ -258,6 +261,7 @@ class SheetField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.icon,
+    this.lines = 1,
   });
 
   final TextEditingController controller;
@@ -270,6 +274,9 @@ class SheetField extends StatefulWidget {
   final IconData? icon;
   final bool obscure;
   final bool autofocus;
+
+  /// Lines shown; more than one makes a multiline field growing up to twice that.
+  final int lines;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
@@ -302,6 +309,8 @@ class _SheetFieldState extends State<SheetField> {
       controller: widget.controller,
       focusNode: _focus,
       obscureText: widget.obscure,
+      minLines: widget.lines,
+      maxLines: widget.lines == 1 ? 1 : widget.lines * 2,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       style: const TextStyle(fontSize: 13),
@@ -1005,6 +1014,195 @@ void dismissConfirm(AppModel model) {
 }
 
 /// Destructive actions and the core's questions, as an alert.
+/// Open a pull request: which branch into which, its title and description.
+class CreatePullForm extends StatefulWidget {
+  const CreatePullForm({super.key, this.source});
+  final String? source;
+
+  @override
+  State<CreatePullForm> createState() => _CreatePullFormState();
+}
+
+class _CreatePullFormState extends State<CreatePullForm> with _Texts {
+  late String? _source = widget.source ?? AppScope.read(context).snap.repo?.headBranch;
+  String? _target;
+  late final _title = text(_titleFor(_source));
+  late final _body = text();
+  bool _draft = false;
+
+  /// The source tip's commit summary, else nothing to start from.
+  String _titleFor(String? source) {
+    final model = AppScope.read(context);
+    final tip = model.snap.branches.where((b) => b.kind == FfiBranchKind.local && b.name == source).firstOrNull?.target;
+    return tip == null ? '' : model.commitSummary(tip) ?? '';
+  }
+
+  /// The remote's branches by their name there, the usual default branches first.
+  static List<String> _targets(AppModel model) {
+    final prefix = '${model.snap.pulls?.remote}/';
+    final names = [
+      for (final b in model.snap.branches)
+        if (b.kind == FfiBranchKind.remote && b.name.startsWith(prefix)) b.name.substring(prefix.length),
+    ];
+    const usual = ['main', 'master', 'develop'];
+    int rank(String n) => usual.contains(n) ? usual.indexOf(n) : usual.length;
+    return names..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.compareTo(b));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.of(context);
+    final locals = [for (final b in model.snap.branches) if (b.kind == FfiBranchKind.local) b.name];
+    final targets = _targets(model).where((t) => t != _source).toList();
+    final target = _target ?? targets.firstOrNull;
+    Widget picker(String label, String? value, List<String> options, ValueChanged<String> onChanged) => Row(children: [
+          SizedBox(width: 70, child: Text(label, style: const TextStyle(fontSize: 13))),
+          Expanded(
+            child: DropdownButton<String>(
+              value: options.contains(value) ? value : null,
+              isExpanded: true,
+              isDense: true,
+              onChanged: (v) => v == null ? null : onChanged(v),
+              items: [
+                for (final o in options) DropdownMenuItem(value: o, child: Text(o, overflow: TextOverflow.ellipsis)),
+              ],
+            ),
+          ),
+        ]);
+    return SheetForm(
+      title: tr('Create pull request'),
+      icon: Icons.merge_type,
+      subtitle: model.snap.pulls?.repo,
+      width: 540,
+      primary: tr('Create pull request'),
+      primaryEnabled: _source != null && target != null && _title.text.trim().isNotEmpty,
+      submitWithModifier: true,
+      onPrimary: () {
+        model.openSheet(null);
+        model.send(FfiCommand.createPull(
+            source: _source!, target: target!, title: _title.text.trim(), body: _body.text, draft: _draft));
+      },
+      children: [
+        picker(tr('From'), _source, locals, (v) => setState(() {
+              _source = v;
+              if (_title.text.trim().isEmpty) _title.text = _titleFor(v);
+            })),
+        picker(tr('Into'), target, targets, (v) => setState(() => _target = v)),
+        SheetField(controller: _title, label: tr('Title'), autofocus: true),
+        SheetField(controller: _body, label: tr('Description'), hint: tr('What changes, and why'), lines: 5),
+        CheckRow(
+          value: _draft,
+          onChanged: (on) => setState(() => _draft = on),
+          child: Text(tr('Open as a draft'), style: const TextStyle(fontSize: 13)),
+        ),
+        Text(tr('The branch must be pushed: the pull request uses its upstream branch.'),
+            style: TextStyle(fontSize: 12, color: secondary(context))),
+      ],
+    );
+  }
+}
+
+/// Merge a pull request: merge commit, squash or rebase, and whether its branch goes.
+class MergePullForm extends StatefulWidget {
+  const MergePullForm({super.key, required this.pull});
+  final FfiPullRequest pull;
+
+  @override
+  State<MergePullForm> createState() => _MergePullFormState();
+}
+
+class _MergePullFormState extends State<MergePullForm> {
+  FfiMergeMethod _method = FfiMergeMethod.merge;
+  bool _deleteBranch = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.of(context);
+    final pull = widget.pull;
+    final conflicted = model.pullDetail?.pull.number == pull.number && model.pullDetail?.mergeable == false;
+    return SheetForm(
+      title: tr('Merge pull request #%@', [pull.number]),
+      icon: Icons.call_merge,
+      subtitle: '${pull.source} → ${pull.target}',
+      primary: tr('Merge'),
+      onPrimary: () {
+        model.openSheet(null);
+        model.send(FfiCommand.mergePull(number: pull.number, method: _method, deleteBranch: _deleteBranch));
+      },
+      children: [
+        SegmentedChoice<FfiMergeMethod>(
+          options: [
+            (FfiMergeMethod.merge, tr('Merge commit')),
+            (FfiMergeMethod.squash, tr('Squash')),
+            (FfiMergeMethod.rebase, tr('Rebase')),
+          ],
+          selected: _method,
+          onChanged: (m) => setState(() => _method = m),
+        ),
+        CheckRow(
+          value: _deleteBranch,
+          onChanged: (on) => setState(() => _deleteBranch = on),
+          child: Text(tr('Delete %@ after merging', [pull.source]), style: const TextStyle(fontSize: 13)),
+        ),
+        if (conflicted)
+          Text(tr('It conflicts with %@: the forge will likely refuse it.', [pull.target]),
+              style: TextStyle(fontSize: 12, color: warnText(context))),
+      ],
+    );
+  }
+}
+
+/// Approve, request changes or comment on a pull request.
+class ReviewPullForm extends StatefulWidget {
+  const ReviewPullForm({super.key, required this.pull});
+  final FfiPullRequest pull;
+
+  @override
+  State<ReviewPullForm> createState() => _ReviewPullFormState();
+}
+
+class _ReviewPullFormState extends State<ReviewPullForm> with _Texts {
+  FfiReviewVerdict _verdict = FfiReviewVerdict.approve;
+  late final _body = text();
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.of(context);
+    final pull = widget.pull;
+    final needsText = _verdict != FfiReviewVerdict.approve;
+    return SheetForm(
+      title: tr('Review pull request #%@', [pull.number]),
+      icon: Icons.rate_review_outlined,
+      subtitle: pull.title,
+      width: 520,
+      primary: tr('Send review'),
+      primaryEnabled: !needsText || _body.text.trim().isNotEmpty,
+      submitWithModifier: true,
+      onPrimary: () {
+        model.openSheet(null);
+        model.send(FfiCommand.reviewPull(number: pull.number, verdict: _verdict, body: _body.text.trim()));
+      },
+      children: [
+        SegmentedChoice<FfiReviewVerdict>(
+          options: [
+            (FfiReviewVerdict.approve, tr('Approve')),
+            (FfiReviewVerdict.requestChanges, tr('Request changes')),
+            (FfiReviewVerdict.comment, tr('Comment')),
+          ],
+          selected: _verdict,
+          onChanged: (v) => setState(() => _verdict = v),
+        ),
+        SheetField(
+          controller: _body,
+          hint: needsText ? tr('What should change') : tr('Comment (optional)'),
+          autofocus: true,
+          lines: 4,
+        ),
+      ],
+    );
+  }
+}
+
 class ConfirmHost extends StatefulWidget {
   const ConfirmHost({super.key, required this.confirm});
   final Confirm confirm;
@@ -1057,6 +1255,8 @@ class _ConfirmHostState extends State<ConfirmHost> {
         model.send(FfiCommand.autoStash(target: target));
       case ForcePushConfirm(:final branch):
         model.send(FfiCommand.forcePush(branch: branch));
+      case ClosePullConfirm(:final number):
+        model.send(FfiCommand.closePull(number: number));
     }
   }
 
@@ -1073,6 +1273,7 @@ class _ConfirmHostState extends State<ConfirmHost> {
         AutoStashConfirm(target: FfiAutoStashTarget_Commit()) => tr('Check out this commit?'),
         ForcePushConfirm(:final branch?) => tr('Force push %@?', [branch]),
         ForcePushConfirm() => tr('Force push the branch?'),
+        ClosePullConfirm(:final number) => tr('Close pull request #%@?', [number]),
       };
 
   static String _message(Confirm c) => switch (c) {
@@ -1095,6 +1296,7 @@ class _ConfirmHostState extends State<ConfirmHost> {
           tr('It would overwrite your uncommitted changes. Squirken can stash them, check out, then restore them.'),
         ForcePushConfirm() => tr(
             'The remote has commits this branch no longer has (history was rewritten). Forcing replaces them — unless someone pushed since your last fetch.'),
+        ClosePullConfirm() => tr('It is closed without being merged. It can be reopened on the forge.'),
       };
 
   static String _action(Confirm c) => switch (c) {
@@ -1104,6 +1306,7 @@ class _ConfirmHostState extends State<ConfirmHost> {
         DiscardFileConfirm() || DiscardFilesConfirm() || DiscardHunkConfirm() || DiscardEditsConfirm() => tr('Discard'),
         AutoStashConfirm() => tr('Stash & continue'),
         ForcePushConfirm() => tr('Force push'),
+        ClosePullConfirm() => tr('Close'),
       };
 
   @override
@@ -1163,5 +1366,6 @@ class _ConfirmHostState extends State<ConfirmHost> {
         AbortMergeConfirm() => Icons.merge,
         AutoStashConfirm() => Icons.archive_outlined,
         ForcePushConfirm() => Icons.warning_amber_rounded,
+        ClosePullConfirm() => Icons.block,
       };
 }

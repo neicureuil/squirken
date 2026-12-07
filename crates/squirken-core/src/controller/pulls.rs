@@ -79,6 +79,11 @@ impl Core {
                     self.notify_info(format!("Fetch first: {remote_branch} isn't here yet."));
                 }
             }
+            Command::OpenPullPage(number) => {
+                if let Some(pull) = self.state.pulls.as_ref().and_then(|p| p.find(number)) {
+                    crate::update::open_page(&pull.url);
+                }
+            }
             _ => unreachable!("not a pull request command"),
         }
     }

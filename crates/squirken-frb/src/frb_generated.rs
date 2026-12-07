@@ -1300,6 +1300,9 @@ const _: fn() = || {
         squirken_ffi::command::FfiCommand::CheckoutPull { number } => {
             let _: u32 = number;
         }
+        squirken_ffi::command::FfiCommand::OpenPullPage { number } => {
+            let _: u32 = number;
+        }
         squirken_ffi::command::FfiCommand::Commit { message } => {
             let _: String = message;
         }
@@ -2526,26 +2529,30 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                 return squirken_ffi::command::FfiCommand::CheckoutPull { number: var_number };
             }
             79 => {
+                let mut var_number = <u32>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::OpenPullPage { number: var_number };
+            }
+            80 => {
                 let mut var_message = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::Commit {
                     message: var_message,
                 };
             }
-            80 => {
+            81 => {
                 let mut var_on_ = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SetAmend { on: var_on_ };
             }
-            81 => {
+            82 => {
                 let mut var_identity = <squirken_ffi::model::FfiIdentity>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SaveIdentity {
                     identity: var_identity,
                 };
             }
-            82 => {
+            83 => {
                 let mut var_on_ = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::SetFetchPrune { on: var_on_ };
             }
-            83 => {
+            84 => {
                 let mut var_kind = <squirken_ffi::model::FfiForgeKind>::sse_decode(deserializer);
                 let mut var_url = <Option<String>>::sse_decode(deserializer);
                 let mut var_token = <String>::sse_decode(deserializer);
@@ -2555,7 +2562,7 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     token: var_token,
                 };
             }
-            84 => {
+            85 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 let mut var_query = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::ForgeSearch {
@@ -2563,22 +2570,22 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                     query: var_query,
                 };
             }
-            85 => {
+            86 => {
                 let mut var_account = <String>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::DisconnectForge {
                     account: var_account,
                 };
             }
-            86 => {
+            87 => {
                 let mut var_interactive = <bool>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::CheckForUpdates {
                     interactive: var_interactive,
                 };
             }
-            87 => {
+            88 => {
                 return squirken_ffi::command::FfiCommand::InstallUpdate;
             }
-            88 => {
+            89 => {
                 return squirken_ffi::command::FfiCommand::OpenReleasePage;
             }
             _ => {
@@ -5375,39 +5382,42 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
             squirken_ffi::command::FfiCommand::CheckoutPull { number } => {
                 [78.into_dart(), number.into_into_dart().into_dart()].into_dart()
             }
+            squirken_ffi::command::FfiCommand::OpenPullPage { number } => {
+                [79.into_dart(), number.into_into_dart().into_dart()].into_dart()
+            }
             squirken_ffi::command::FfiCommand::Commit { message } => {
-                [79.into_dart(), message.into_into_dart().into_dart()].into_dart()
+                [80.into_dart(), message.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::SetAmend { on } => {
-                [80.into_dart(), on.into_into_dart().into_dart()].into_dart()
+                [81.into_dart(), on.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
-                [81.into_dart(), identity.into_into_dart().into_dart()].into_dart()
+                [82.into_dart(), identity.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
-                [82.into_dart(), on.into_into_dart().into_dart()].into_dart()
+                [83.into_dart(), on.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => [
-                83.into_dart(),
+                84.into_dart(),
                 kind.into_into_dart().into_dart(),
                 url.into_into_dart().into_dart(),
                 token.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => [
-                84.into_dart(),
+                85.into_dart(),
                 account.into_into_dart().into_dart(),
                 query.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                [85.into_dart(), account.into_into_dart().into_dart()].into_dart()
+                [86.into_dart(), account.into_into_dart().into_dart()].into_dart()
             }
             squirken_ffi::command::FfiCommand::CheckForUpdates { interactive } => {
-                [86.into_dart(), interactive.into_into_dart().into_dart()].into_dart()
+                [87.into_dart(), interactive.into_into_dart().into_dart()].into_dart()
             }
-            squirken_ffi::command::FfiCommand::InstallUpdate => [87.into_dart()].into_dart(),
-            squirken_ffi::command::FfiCommand::OpenReleasePage => [88.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::InstallUpdate => [88.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::OpenReleasePage => [89.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -7746,46 +7756,50 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
                 <i32>::sse_encode(78, serializer);
                 <u32>::sse_encode(number, serializer);
             }
-            squirken_ffi::command::FfiCommand::Commit { message } => {
+            squirken_ffi::command::FfiCommand::OpenPullPage { number } => {
                 <i32>::sse_encode(79, serializer);
+                <u32>::sse_encode(number, serializer);
+            }
+            squirken_ffi::command::FfiCommand::Commit { message } => {
+                <i32>::sse_encode(80, serializer);
                 <String>::sse_encode(message, serializer);
             }
             squirken_ffi::command::FfiCommand::SetAmend { on } => {
-                <i32>::sse_encode(80, serializer);
+                <i32>::sse_encode(81, serializer);
                 <bool>::sse_encode(on, serializer);
             }
             squirken_ffi::command::FfiCommand::SaveIdentity { identity } => {
-                <i32>::sse_encode(81, serializer);
+                <i32>::sse_encode(82, serializer);
                 <squirken_ffi::model::FfiIdentity>::sse_encode(identity, serializer);
             }
             squirken_ffi::command::FfiCommand::SetFetchPrune { on } => {
-                <i32>::sse_encode(82, serializer);
+                <i32>::sse_encode(83, serializer);
                 <bool>::sse_encode(on, serializer);
             }
             squirken_ffi::command::FfiCommand::ConnectForge { kind, url, token } => {
-                <i32>::sse_encode(83, serializer);
+                <i32>::sse_encode(84, serializer);
                 <squirken_ffi::model::FfiForgeKind>::sse_encode(kind, serializer);
                 <Option<String>>::sse_encode(url, serializer);
                 <String>::sse_encode(token, serializer);
             }
             squirken_ffi::command::FfiCommand::ForgeSearch { account, query } => {
-                <i32>::sse_encode(84, serializer);
+                <i32>::sse_encode(85, serializer);
                 <String>::sse_encode(account, serializer);
                 <String>::sse_encode(query, serializer);
             }
             squirken_ffi::command::FfiCommand::DisconnectForge { account } => {
-                <i32>::sse_encode(85, serializer);
+                <i32>::sse_encode(86, serializer);
                 <String>::sse_encode(account, serializer);
             }
             squirken_ffi::command::FfiCommand::CheckForUpdates { interactive } => {
-                <i32>::sse_encode(86, serializer);
+                <i32>::sse_encode(87, serializer);
                 <bool>::sse_encode(interactive, serializer);
             }
             squirken_ffi::command::FfiCommand::InstallUpdate => {
-                <i32>::sse_encode(87, serializer);
+                <i32>::sse_encode(88, serializer);
             }
             squirken_ffi::command::FfiCommand::OpenReleasePage => {
-                <i32>::sse_encode(88, serializer);
+                <i32>::sse_encode(89, serializer);
             }
             _ => {
                 unimplemented!("");

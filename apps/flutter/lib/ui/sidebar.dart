@@ -20,6 +20,7 @@ import '../theme.dart';
 import 'file_row.dart';
 import 'menus.dart';
 import 'pressable.dart';
+import 'pulls_view.dart';
 import 'rows.dart';
 
 /// The sidebar column: workspace switcher on top, the scrolling source list,
@@ -37,6 +38,7 @@ class _SidebarState extends State<Sidebar> {
   bool _remotesOpen = true;
   bool _tagsOpen = false;
   bool _stashesOpen = false;
+  bool _pullsOpen = true;
 
   /// The branch trees, built once per list of branches (they are sorted
   /// naturally, which isn't cheap on a big repository).
@@ -56,7 +58,7 @@ class _SidebarState extends State<Sidebar> {
     final model = AppScope.read(context);
     // What the list shows: the refs (each kept while its revision holds) or
     // the workspace's repositories. The rows follow their own state.
-    final (onRepo, _, _, _, _, _, _, _) = AppScope.select(context, (m) {
+    final (onRepo, _, _, _, _, _, _, _, _) = AppScope.select(context, (m) {
       final snap = m.snap;
       return snap.repo != null && m.view != FfiView.overview
           ? (
@@ -68,8 +70,9 @@ class _SidebarState extends State<Sidebar> {
               snap.status.staged.isNotEmpty || snap.status.unstaged.isNotEmpty,
               m.tagsExpanded,
               Set.of(m.toggledFolders),
+              (snap.pulls != null, m.openPulls, snap.pulls?.selected, m.view == FfiView.pullRequests),
             )
-          : (false, snap.repo?.path, snap.repo?.name, snap.overview, null, false, false, null);
+          : (false, snap.repo?.path, snap.repo?.name, snap.overview, null, false, false, null, null);
     });
     final snap = model.snap;
     final openRepo = snap.repo;
@@ -193,6 +196,23 @@ class _SidebarState extends State<Sidebar> {
       if (_stashesOpen) ...[
         if (snap.stashes.isEmpty) _Placeholder(tr('No stashes')),
         for (final stash in snap.stashes) StashRow(key: ValueKey('stash:${stash.oid}'), stash: stash),
+      ],
+      if (snap.pulls != null) ...[
+        _SubHeader(
+          title: tr('Pull requests'),
+          count: model.openPulls.length,
+          expanded: _pullsOpen,
+          onToggle: () => setState(() => _pullsOpen = !_pullsOpen),
+          trailing: _HeaderButton(
+            icon: Icons.add,
+            tooltip: tr('Create pull request…'),
+            onPressed: () => model.openSheet(const CreatePullSheet()),
+          ),
+        ),
+        if (_pullsOpen) ...[
+          if (model.openPulls.isEmpty) _Placeholder(tr('No open pull requests')),
+          for (final pull in model.openPulls) _PullRow(key: ValueKey('pull:${pull.number}'), pull: pull),
+        ],
       ],
       const SizedBox(height: 6),
     ];
@@ -432,18 +452,42 @@ class _TagRow extends StatelessWidget {
   }
 }
 
-/// Files (repo open), Overview (repos needing attention), Settings; "Polling" when the watcher failed.
+/// An open pull request: a click shows it in the pull requests view.
+class _PullRow extends StatelessWidget {
+  const _PullRow({super.key, required this.pull});
+  final FfiPullRequest pull;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.read(context);
+    final selected = model.view == FfiView.pullRequests && model.snap.pulls?.selected == pull.number;
+    return SidebarTile(
+      selected: selected,
+      onTap: () => model.openPull(pull.number),
+      builder: (context, _) => Row(children: [
+        PullStateIcon(pull.state, size: 14),
+        const SizedBox(width: 8),
+        Expanded(child: Text(pull.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        const SizedBox(width: 6),
+        CountBadge('#${pull.number}', color: tertiary(context)),
+      ]),
+    );
+  }
+}
+
+/// Files and Pull requests (repo open), Overview (repos needing attention), Settings; "Polling" when the watcher failed.
 class _Footer extends StatelessWidget {
   const _Footer();
 
   @override
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
-    final (overview, files, onRepo, attention, polling) = AppScope.select(
+    final (overview, files, pulls, onRepo, attention, polling) = AppScope.select(
       context,
       (m) => (
         m.view == FfiView.overview || m.snap.repo == null,
         m.view == FfiView.files && m.snap.repo != null,
+        m.view == FfiView.pullRequests && m.snap.repo != null,
         m.snap.repo != null,
         m.attentionCount,
         !m.snap.watcherOk && m.snap.repo != null,
@@ -483,9 +527,12 @@ class _Footer extends StatelessWidget {
             ),
           ),
         // A second click goes back to the graph.
-        if (onRepo)
+        if (onRepo) ...[
           row(Icons.folder_copy_outlined, tr('Files'),
               selected: files, onTap: () => model.setView(files ? FfiView.history : FfiView.files)),
+          row(Icons.merge_type, tr('Pull requests'),
+              selected: pulls, onTap: () => model.setView(pulls ? FfiView.history : FfiView.pullRequests)),
+        ],
         row(Icons.dashboard_outlined, tr('Overview'),
             selected: overview,
             trailing: attention > 0 ? CountBadge('$attention', color: warnText(context)) : null,

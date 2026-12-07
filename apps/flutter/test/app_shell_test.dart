@@ -24,6 +24,9 @@ FfiSnapshot snapshot({
   FfiFileBrowser? files,
   int filesRev = 1,
   int fileRev = 1,
+  FfiPulls? pulls,
+  int pullsRev = 1,
+  int pullRev = 1,
   List<FfiWorkspace> workspaces = const [FfiWorkspace(name: 'Work', repos: ['/r/demo'])],
 }) =>
     FfiSnapshot(
@@ -36,8 +39,8 @@ FfiSnapshot snapshot({
       changesRev: BigInt.one,
       filesRev: BigInt.from(filesRev),
       fileRev: BigInt.from(fileRev),
-      pullsRev: BigInt.one,
-      pullRev: BigInt.one,
+      pullsRev: BigInt.from(pullsRev),
+      pullRev: BigInt.from(pullRev),
       workspaces: workspaces,
       activeWorkspace: 0,
       overview: const [FfiOverviewRow(path: '/r/demo', name: 'demo', pullable: false)],
@@ -54,6 +57,7 @@ FfiSnapshot snapshot({
       edit: edit,
       diffRequest: diffRequest,
       files: files,
+      pulls: pulls,
       amend: false,
       rebaseRunning: false,
       forges: const [],
@@ -132,6 +136,15 @@ class FakeCore implements CoreHandle {
   Future<List<FfiRepoChanges>> workspaceChanges() async => const [];
   @override
   Future<List<String>> filesList() async => paths;
+
+  /// What the pull requests view lists and shows.
+  List<FfiPullRequest> pulls = const [];
+  FfiPullDetail? detail;
+
+  @override
+  Future<List<FfiPullRequest>> pullRequests({required bool closed}) async => closed ? const [] : pulls;
+  @override
+  Future<FfiPullDetail?> pullDetail() async => detail;
   @override
   Future<FfiFileView?> openFile() async => file;
   @override
@@ -260,6 +273,71 @@ void main() {
     core.event(const FfiEvent.repoSwitched());
     await settle(tester);
     expect(model.collapsedFileFolders, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+  });
+
+  testWidgets('the pull requests view lists them, shows one and leads to its review', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const repo = FfiRepoInfo(name: 'demo', path: '/r/demo', headBranch: 'main', detached: false);
+    FfiPulls pulls({int? selected}) => FfiPulls(
+          forge: FfiForgeKind.github,
+          account: 'GitHub · ada',
+          repo: 'acme/demo',
+          remote: 'origin',
+          openCount: 1,
+          closedLoaded: false,
+          loading: false,
+          acting: false,
+          selected: selected,
+        );
+    const pull = FfiPullRequest(
+      number: 7,
+      title: 'Add the login page',
+      author: 'grace',
+      state: FfiPullState.open,
+      source: 'feat/login',
+      target: 'main',
+      url: 'https://github.com/acme/demo/pull/7',
+      updated: 0,
+    );
+    final core = FakeCore(snapshot(repo: repo, pulls: pulls()))..pulls = const [pull];
+    core.onSend = (c) {
+      if (c case FfiCommand_SelectPull(:final number?)) {
+        core.detail = const FfiPullDetail(
+          pull: pull,
+          body: 'Adds a login page.',
+          checks: FfiCheckState.success,
+          commits: [FfiPullCommit(oid: 'abcdef1234', summary: 'Login page', author: 'grace', time: 0)],
+          files: [],
+          reviews: [FfiPullReview(author: 'ada', verdict: FfiReviewVerdict.approve, body: '', time: 0)],
+          comments: [],
+        );
+        core.change(snapshot(revision: 2, repo: repo, pulls: pulls(selected: number), pullRev: 2));
+      }
+    };
+    final model = AppModel(core, UiPrefs.memory());
+    await tester.pumpWidget(SquirkenApp(model: model));
+    await settle(tester);
+
+    model.setView(FfiView.pullRequests);
+    await settle(tester);
+    expect(core.sent.last, const FfiCommand.refreshPulls(closed: false));
+    // Listed in the view and in the sidebar.
+    expect(find.text('Add the login page'), findsNWidgets(2));
+
+    model.openPull(7);
+    await settle(tester);
+    expect(find.text('Adds a login page.'), findsOneWidget);
+    expect(find.text('Checks passed'), findsOneWidget);
+    expect(find.text('Approved'), findsOneWidget);
+
+    await tester.tap(find.text('Review…'));
+    await settle(tester);
+    expect(model.sheet, isA<ReviewPullSheet>());
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     model.dispose();

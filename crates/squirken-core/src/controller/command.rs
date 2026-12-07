@@ -159,6 +159,8 @@ pub enum Command {
     CommentPull { number: u64, body: String },
     /// Check out a pull request's source branch.
     CheckoutPull(u64),
+    /// Open a pull request's page on its forge in the browser.
+    OpenPullPage(u64),
 
     // Commit composer
     Commit(String),

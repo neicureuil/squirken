@@ -1458,33 +1458,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 78:
         return FfiCommand_CheckoutPull(number: dco_decode_u_32(raw[1]));
       case 79:
-        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
+        return FfiCommand_OpenPullPage(number: dco_decode_u_32(raw[1]));
       case 80:
-        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
       case 81:
+        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+      case 82:
         return FfiCommand_SaveIdentity(
           identity: dco_decode_box_autoadd_ffi_identity(raw[1]),
         );
-      case 82:
-        return FfiCommand_SetFetchPrune(on_: dco_decode_bool(raw[1]));
       case 83:
+        return FfiCommand_SetFetchPrune(on_: dco_decode_bool(raw[1]));
+      case 84:
         return FfiCommand_ConnectForge(
           kind: dco_decode_ffi_forge_kind(raw[1]),
           url: dco_decode_opt_String(raw[2]),
           token: dco_decode_String(raw[3]),
         );
-      case 84:
+      case 85:
         return FfiCommand_ForgeSearch(
           account: dco_decode_String(raw[1]),
           query: dco_decode_String(raw[2]),
         );
-      case 85:
-        return FfiCommand_DisconnectForge(account: dco_decode_String(raw[1]));
       case 86:
-        return FfiCommand_CheckForUpdates(interactive: dco_decode_bool(raw[1]));
+        return FfiCommand_DisconnectForge(account: dco_decode_String(raw[1]));
       case 87:
-        return FfiCommand_InstallUpdate();
+        return FfiCommand_CheckForUpdates(interactive: dco_decode_bool(raw[1]));
       case 88:
+        return FfiCommand_InstallUpdate();
+      case 89:
         return FfiCommand_OpenReleasePage();
       default:
         throw Exception("unreachable");
@@ -3623,18 +3625,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_number = sse_decode_u_32(deserializer);
         return FfiCommand_CheckoutPull(number: var_number);
       case 79:
+        var var_number = sse_decode_u_32(deserializer);
+        return FfiCommand_OpenPullPage(number: var_number);
+      case 80:
         var var_message = sse_decode_String(deserializer);
         return FfiCommand_Commit(message: var_message);
-      case 80:
+      case 81:
         var var_on_ = sse_decode_bool(deserializer);
         return FfiCommand_SetAmend(on_: var_on_);
-      case 81:
+      case 82:
         var var_identity = sse_decode_box_autoadd_ffi_identity(deserializer);
         return FfiCommand_SaveIdentity(identity: var_identity);
-      case 82:
+      case 83:
         var var_on_ = sse_decode_bool(deserializer);
         return FfiCommand_SetFetchPrune(on_: var_on_);
-      case 83:
+      case 84:
         var var_kind = sse_decode_ffi_forge_kind(deserializer);
         var var_url = sse_decode_opt_String(deserializer);
         var var_token = sse_decode_String(deserializer);
@@ -3643,19 +3648,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           url: var_url,
           token: var_token,
         );
-      case 84:
+      case 85:
         var var_account = sse_decode_String(deserializer);
         var var_query = sse_decode_String(deserializer);
         return FfiCommand_ForgeSearch(account: var_account, query: var_query);
-      case 85:
+      case 86:
         var var_account = sse_decode_String(deserializer);
         return FfiCommand_DisconnectForge(account: var_account);
-      case 86:
+      case 87:
         var var_interactive = sse_decode_bool(deserializer);
         return FfiCommand_CheckForUpdates(interactive: var_interactive);
-      case 87:
-        return FfiCommand_InstallUpdate();
       case 88:
+        return FfiCommand_InstallUpdate();
+      case 89:
         return FfiCommand_OpenReleasePage();
       default:
         throw UnimplementedError('');
@@ -6316,41 +6321,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiCommand_CheckoutPull(number: final number):
         sse_encode_i_32(78, serializer);
         sse_encode_u_32(number, serializer);
-      case FfiCommand_Commit(message: final message):
+      case FfiCommand_OpenPullPage(number: final number):
         sse_encode_i_32(79, serializer);
+        sse_encode_u_32(number, serializer);
+      case FfiCommand_Commit(message: final message):
+        sse_encode_i_32(80, serializer);
         sse_encode_String(message, serializer);
       case FfiCommand_SetAmend(on_: final on_):
-        sse_encode_i_32(80, serializer);
+        sse_encode_i_32(81, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_SaveIdentity(identity: final identity):
-        sse_encode_i_32(81, serializer);
+        sse_encode_i_32(82, serializer);
         sse_encode_box_autoadd_ffi_identity(identity, serializer);
       case FfiCommand_SetFetchPrune(on_: final on_):
-        sse_encode_i_32(82, serializer);
+        sse_encode_i_32(83, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_ConnectForge(
         kind: final kind,
         url: final url,
         token: final token,
       ):
-        sse_encode_i_32(83, serializer);
+        sse_encode_i_32(84, serializer);
         sse_encode_ffi_forge_kind(kind, serializer);
         sse_encode_opt_String(url, serializer);
         sse_encode_String(token, serializer);
       case FfiCommand_ForgeSearch(account: final account, query: final query):
-        sse_encode_i_32(84, serializer);
+        sse_encode_i_32(85, serializer);
         sse_encode_String(account, serializer);
         sse_encode_String(query, serializer);
       case FfiCommand_DisconnectForge(account: final account):
-        sse_encode_i_32(85, serializer);
+        sse_encode_i_32(86, serializer);
         sse_encode_String(account, serializer);
       case FfiCommand_CheckForUpdates(interactive: final interactive):
-        sse_encode_i_32(86, serializer);
+        sse_encode_i_32(87, serializer);
         sse_encode_bool(interactive, serializer);
       case FfiCommand_InstallUpdate():
-        sse_encode_i_32(87, serializer);
-      case FfiCommand_OpenReleasePage():
         sse_encode_i_32(88, serializer);
+      case FfiCommand_OpenReleasePage():
+        sse_encode_i_32(89, serializer);
     }
   }
 

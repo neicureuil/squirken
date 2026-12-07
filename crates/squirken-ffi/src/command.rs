@@ -159,6 +159,8 @@ pub enum FfiCommand {
     ReviewPull { number: u32, verdict: FfiReviewVerdict, body: String },
     CommentPull { number: u32, body: String },
     CheckoutPull { number: u32 },
+    /// Open a pull request's page in the browser.
+    OpenPullPage { number: u32 },
 
     Commit { message: String },
     SetAmend { on: bool },
@@ -300,6 +302,7 @@ impl FfiCommand {
             }
             F::CommentPull { number, body } => Command::CommentPull { number: number.into(), body },
             F::CheckoutPull { number } => Command::CheckoutPull(number.into()),
+            F::OpenPullPage { number } => Command::OpenPullPage(number.into()),
             F::Commit { message } => Command::Commit(message),
             F::SetAmend { on } => Command::SetAmend(on),
             F::SaveIdentity { identity } => Command::SaveIdentity(identity.into()),

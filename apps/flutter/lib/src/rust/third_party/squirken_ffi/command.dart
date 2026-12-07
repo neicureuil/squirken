@@ -214,6 +214,10 @@ sealed class FfiCommand with _$FfiCommand {
   }) = FfiCommand_CommentPull;
   const factory FfiCommand.checkoutPull({required int number}) =
       FfiCommand_CheckoutPull;
+
+  /// Open a pull request's page in the browser.
+  const factory FfiCommand.openPullPage({required int number}) =
+      FfiCommand_OpenPullPage;
   const factory FfiCommand.commit({required String message}) =
       FfiCommand_Commit;
   const factory FfiCommand.setAmend({required bool on_}) = FfiCommand_SetAmend;
