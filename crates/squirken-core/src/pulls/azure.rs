@@ -279,7 +279,7 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
                 .change_entries
                 .into_iter()
                 .filter_map(|c| c.item?.path)
-                .map(|p| PullFile { path: p.trim_start_matches('/').to_string(), additions: 0, deletions: 0, patch: None })
+                .map(|p| PullFile { path: p.trim_start_matches('/').to_string(), additions: 0, deletions: 0, hunks: Vec::new() })
                 .collect()
         }
         None => Vec::new(),

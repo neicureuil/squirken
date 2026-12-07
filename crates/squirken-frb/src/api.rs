@@ -117,6 +117,16 @@ impl CoreHandle {
         self.core.file_lines(start, count)
     }
 
+    /// The open pull requests, or the merged and closed ones — pulled when `pulls_rev` moves.
+    pub fn pull_requests(&self, closed: bool) -> Vec<squirken_ffi::FfiPullRequest> {
+        self.core.pull_requests(closed)
+    }
+
+    /// The detail of the pull request shown — pulled when `pull_rev` moves.
+    pub fn pull_detail(&self) -> Option<squirken_ffi::FfiPullDetail> {
+        self.core.pull_detail()
+    }
+
     /// The edited file's starting text.
     #[frb(sync)]
     pub fn edit_text(&self) -> Option<String> {

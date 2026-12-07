@@ -72,7 +72,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1396108034;
+  int get rustContentHash => 1473363093;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -115,6 +115,15 @@ abstract class RustLibApi extends BaseApi {
   CoreHandle crateApiCoreHandleNew();
 
   Future<FfiFileView?> crateApiCoreHandleOpenFile({required CoreHandle that});
+
+  Future<FfiPullDetail?> crateApiCoreHandlePullDetail({
+    required CoreHandle that,
+  });
+
+  Future<List<FfiPullRequest>> crateApiCoreHandlePullRequests({
+    required CoreHandle that,
+    required bool closed,
+  });
 
   void crateApiCoreHandleSend({
     required CoreHandle that,
@@ -505,6 +514,80 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<FfiPullDetail?> crateApiCoreHandlePullDetail({
+    required CoreHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCoreHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_ffi_pull_detail,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreHandlePullDetailConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreHandlePullDetailConstMeta =>
+      const TaskConstMeta(
+        debugName: "CoreHandle_pull_detail",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<List<FfiPullRequest>> crateApiCoreHandlePullRequests({
+    required CoreHandle that,
+    required bool closed,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCoreHandle(
+            that,
+            serializer,
+          );
+          sse_encode_bool(closed, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_ffi_pull_request,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreHandlePullRequestsConstMeta,
+        argValues: [that, closed],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreHandlePullRequestsConstMeta =>
+      const TaskConstMeta(
+        debugName: "CoreHandle_pull_requests",
+        argNames: ["that", "closed"],
+      );
+
+  @override
   void crateApiCoreHandleSend({
     required CoreHandle that,
     required FfiCommand command,
@@ -518,7 +601,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_ffi_command(command, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -548,7 +631,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_core_signal_Sse(sink, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -577,7 +660,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_ffi_snapshot,
@@ -611,7 +694,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_bool(refs, serializer);
           sse_encode_bool(status, serializer);
           sse_encode_bool(details, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_ffi_snapshot,
@@ -645,7 +728,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 18,
             port: port_,
           );
         },
@@ -675,7 +758,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 19,
             port: port_,
           );
         },
@@ -702,7 +785,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 20,
             port: port_,
           );
         },
@@ -727,7 +810,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(remote, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -807,6 +890,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
   FfiAmendBase dco_decode_box_autoadd_ffi_amend_base(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_ffi_amend_base(raw);
@@ -828,6 +917,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiCell dco_decode_box_autoadd_ffi_cell(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_ffi_cell(raw);
+  }
+
+  @protected
+  FfiCheckState dco_decode_box_autoadd_ffi_check_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ffi_check_state(raw);
   }
 
   @protected
@@ -914,6 +1009,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiMerge dco_decode_box_autoadd_ffi_merge(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_ffi_merge(raw);
+  }
+
+  @protected
+  FfiPullDetail dco_decode_box_autoadd_ffi_pull_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ffi_pull_detail(raw);
+  }
+
+  @protected
+  FfiPulls dco_decode_box_autoadd_ffi_pulls(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ffi_pulls(raw);
   }
 
   @protected
@@ -1102,6 +1209,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       hunks: dco_decode_list_ffi_hunk(arr[6]),
       tooLarge: dco_decode_bool(arr[7]),
     );
+  }
+
+  @protected
+  FfiCheckState dco_decode_ffi_check_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FfiCheckState.values[raw as int];
   }
 
   @protected
@@ -1310,33 +1423,68 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 70:
         return FfiCommand_OpenFile(path: dco_decode_String(raw[1]));
       case 71:
-        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
+        return FfiCommand_RefreshPulls(closed: dco_decode_bool(raw[1]));
       case 72:
-        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+        return FfiCommand_SelectPull(
+          number: dco_decode_opt_box_autoadd_u_32(raw[1]),
+        );
       case 73:
+        return FfiCommand_CreatePull(
+          source: dco_decode_String(raw[1]),
+          target: dco_decode_String(raw[2]),
+          title: dco_decode_String(raw[3]),
+          body: dco_decode_String(raw[4]),
+          draft: dco_decode_bool(raw[5]),
+        );
+      case 74:
+        return FfiCommand_MergePull(
+          number: dco_decode_u_32(raw[1]),
+          method: dco_decode_ffi_merge_method(raw[2]),
+          deleteBranch: dco_decode_bool(raw[3]),
+        );
+      case 75:
+        return FfiCommand_ClosePull(number: dco_decode_u_32(raw[1]));
+      case 76:
+        return FfiCommand_ReviewPull(
+          number: dco_decode_u_32(raw[1]),
+          verdict: dco_decode_ffi_review_verdict(raw[2]),
+          body: dco_decode_String(raw[3]),
+        );
+      case 77:
+        return FfiCommand_CommentPull(
+          number: dco_decode_u_32(raw[1]),
+          body: dco_decode_String(raw[2]),
+        );
+      case 78:
+        return FfiCommand_CheckoutPull(number: dco_decode_u_32(raw[1]));
+      case 79:
+        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
+      case 80:
+        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+      case 81:
         return FfiCommand_SaveIdentity(
           identity: dco_decode_box_autoadd_ffi_identity(raw[1]),
         );
-      case 74:
+      case 82:
         return FfiCommand_SetFetchPrune(on_: dco_decode_bool(raw[1]));
-      case 75:
+      case 83:
         return FfiCommand_ConnectForge(
           kind: dco_decode_ffi_forge_kind(raw[1]),
           url: dco_decode_opt_String(raw[2]),
           token: dco_decode_String(raw[3]),
         );
-      case 76:
+      case 84:
         return FfiCommand_ForgeSearch(
           account: dco_decode_String(raw[1]),
           query: dco_decode_String(raw[2]),
         );
-      case 77:
+      case 85:
         return FfiCommand_DisconnectForge(account: dco_decode_String(raw[1]));
-      case 78:
+      case 86:
         return FfiCommand_CheckForUpdates(interactive: dco_decode_bool(raw[1]));
-      case 79:
+      case 87:
         return FfiCommand_InstallUpdate();
-      case 80:
+      case 88:
         return FfiCommand_OpenReleasePage();
       default:
         throw Exception("unreachable");
@@ -1757,6 +1905,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiMergeMethod dco_decode_ffi_merge_method(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FfiMergeMethod.values[raw as int];
+  }
+
+  @protected
   FfiNoticeKind dco_decode_ffi_notice_kind(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return FfiNoticeKind.values[raw as int];
@@ -1795,6 +1949,124 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiPick dco_decode_ffi_pick(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return FfiPick.values[raw as int];
+  }
+
+  @protected
+  FfiPullComment dco_decode_ffi_pull_comment(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return FfiPullComment(
+      author: dco_decode_String(arr[0]),
+      body: dco_decode_String(arr[1]),
+      time: dco_decode_i_64(arr[2]),
+      path: dco_decode_opt_String(arr[3]),
+      line: dco_decode_opt_box_autoadd_u_32(arr[4]),
+    );
+  }
+
+  @protected
+  FfiPullCommit dco_decode_ffi_pull_commit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return FfiPullCommit(
+      oid: dco_decode_String(arr[0]),
+      summary: dco_decode_String(arr[1]),
+      author: dco_decode_String(arr[2]),
+      time: dco_decode_i_64(arr[3]),
+    );
+  }
+
+  @protected
+  FfiPullDetail dco_decode_ffi_pull_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return FfiPullDetail(
+      pull: dco_decode_ffi_pull_request(arr[0]),
+      body: dco_decode_String(arr[1]),
+      mergeable: dco_decode_opt_box_autoadd_bool(arr[2]),
+      checks: dco_decode_opt_box_autoadd_ffi_check_state(arr[3]),
+      commits: dco_decode_list_ffi_pull_commit(arr[4]),
+      files: dco_decode_list_ffi_pull_file(arr[5]),
+      reviews: dco_decode_list_ffi_pull_review(arr[6]),
+      comments: dco_decode_list_ffi_pull_comment(arr[7]),
+    );
+  }
+
+  @protected
+  FfiPullFile dco_decode_ffi_pull_file(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return FfiPullFile(
+      path: dco_decode_String(arr[0]),
+      additions: dco_decode_u_32(arr[1]),
+      deletions: dco_decode_u_32(arr[2]),
+      hunks: dco_decode_list_ffi_hunk(arr[3]),
+    );
+  }
+
+  @protected
+  FfiPullRequest dco_decode_ffi_pull_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return FfiPullRequest(
+      number: dco_decode_u_32(arr[0]),
+      title: dco_decode_String(arr[1]),
+      author: dco_decode_String(arr[2]),
+      state: dco_decode_ffi_pull_state(arr[3]),
+      source: dco_decode_String(arr[4]),
+      target: dco_decode_String(arr[5]),
+      url: dco_decode_String(arr[6]),
+      updated: dco_decode_i_64(arr[7]),
+    );
+  }
+
+  @protected
+  FfiPullReview dco_decode_ffi_pull_review(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return FfiPullReview(
+      author: dco_decode_String(arr[0]),
+      verdict: dco_decode_ffi_review_verdict(arr[1]),
+      body: dco_decode_String(arr[2]),
+      time: dco_decode_i_64(arr[3]),
+    );
+  }
+
+  @protected
+  FfiPullState dco_decode_ffi_pull_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FfiPullState.values[raw as int];
+  }
+
+  @protected
+  FfiPulls dco_decode_ffi_pulls(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return FfiPulls(
+      forge: dco_decode_ffi_forge_kind(arr[0]),
+      account: dco_decode_String(arr[1]),
+      repo: dco_decode_String(arr[2]),
+      remote: dco_decode_String(arr[3]),
+      openCount: dco_decode_u_32(arr[4]),
+      closedLoaded: dco_decode_bool(arr[5]),
+      loading: dco_decode_bool(arr[6]),
+      acting: dco_decode_bool(arr[7]),
+      selected: dco_decode_opt_box_autoadd_u_32(arr[8]),
+    );
   }
 
   @protected
@@ -1972,6 +2244,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiReviewVerdict dco_decode_ffi_review_verdict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FfiReviewVerdict.values[raw as int];
+  }
+
+  @protected
   FfiSelection dco_decode_ffi_selection(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -2009,8 +2287,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiSnapshot dco_decode_ffi_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 40)
-      throw Exception('unexpected arr length: expect 40 but see ${arr.length}');
+    if (arr.length != 43)
+      throw Exception('unexpected arr length: expect 43 but see ${arr.length}');
     return FfiSnapshot(
       revision: dco_decode_u_64(arr[0]),
       graphRev: dco_decode_u_64(arr[1]),
@@ -2021,37 +2299,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       changesRev: dco_decode_u_64(arr[6]),
       filesRev: dco_decode_u_64(arr[7]),
       fileRev: dco_decode_u_64(arr[8]),
-      workspaces: dco_decode_list_ffi_workspace(arr[9]),
-      activeWorkspace: dco_decode_u_32(arr[10]),
-      overview: dco_decode_list_ffi_overview_row(arr[11]),
-      bulk: dco_decode_opt_box_autoadd_ffi_bulk(arr[12]),
-      repo: dco_decode_opt_box_autoadd_ffi_repo_info(arr[13]),
-      identity: dco_decode_ffi_identity(arr[14]),
-      defaultIdentity: dco_decode_ffi_identity(arr[15]),
-      fetchPrune: dco_decode_bool(arr[16]),
-      branches: dco_decode_list_ffi_branch(arr[17]),
-      tags: dco_decode_list_ffi_tag(arr[18]),
-      stashes: dco_decode_list_ffi_stash(arr[19]),
-      status: dco_decode_ffi_status(arr[20]),
-      merge: dco_decode_opt_box_autoadd_ffi_merge(arr[21]),
-      refFilter: dco_decode_ffi_ref_filter(arr[22]),
-      selection: dco_decode_ffi_selection(arr[23]),
-      commitDetails: dco_decode_opt_box_autoadd_ffi_commit_details(arr[24]),
-      diffRequest: dco_decode_opt_box_autoadd_ffi_diff_request(arr[25]),
-      conflict: dco_decode_opt_box_autoadd_ffi_conflict_file(arr[26]),
-      edit: dco_decode_opt_box_autoadd_ffi_edit_session(arr[27]),
-      files: dco_decode_opt_box_autoadd_ffi_file_browser(arr[28]),
-      amend: dco_decode_bool(arr[29]),
-      amendBase: dco_decode_opt_box_autoadd_ffi_amend_base(arr[30]),
-      rebase: dco_decode_opt_box_autoadd_ffi_rebase_plan(arr[31]),
-      rebaseRunning: dco_decode_bool(arr[32]),
-      transfer: dco_decode_opt_box_autoadd_ffi_transfer(arr[33]),
-      busy: dco_decode_opt_String(arr[34]),
-      forges: dco_decode_list_ffi_forge(arr[35]),
-      forgeConnecting: dco_decode_bool(arr[36]),
-      windowFocused: dco_decode_bool(arr[37]),
-      watcherOk: dco_decode_bool(arr[38]),
-      update: dco_decode_ffi_update(arr[39]),
+      pullsRev: dco_decode_u_64(arr[9]),
+      pullRev: dco_decode_u_64(arr[10]),
+      workspaces: dco_decode_list_ffi_workspace(arr[11]),
+      activeWorkspace: dco_decode_u_32(arr[12]),
+      overview: dco_decode_list_ffi_overview_row(arr[13]),
+      bulk: dco_decode_opt_box_autoadd_ffi_bulk(arr[14]),
+      repo: dco_decode_opt_box_autoadd_ffi_repo_info(arr[15]),
+      identity: dco_decode_ffi_identity(arr[16]),
+      defaultIdentity: dco_decode_ffi_identity(arr[17]),
+      fetchPrune: dco_decode_bool(arr[18]),
+      branches: dco_decode_list_ffi_branch(arr[19]),
+      tags: dco_decode_list_ffi_tag(arr[20]),
+      stashes: dco_decode_list_ffi_stash(arr[21]),
+      status: dco_decode_ffi_status(arr[22]),
+      merge: dco_decode_opt_box_autoadd_ffi_merge(arr[23]),
+      refFilter: dco_decode_ffi_ref_filter(arr[24]),
+      selection: dco_decode_ffi_selection(arr[25]),
+      commitDetails: dco_decode_opt_box_autoadd_ffi_commit_details(arr[26]),
+      diffRequest: dco_decode_opt_box_autoadd_ffi_diff_request(arr[27]),
+      conflict: dco_decode_opt_box_autoadd_ffi_conflict_file(arr[28]),
+      edit: dco_decode_opt_box_autoadd_ffi_edit_session(arr[29]),
+      files: dco_decode_opt_box_autoadd_ffi_file_browser(arr[30]),
+      pulls: dco_decode_opt_box_autoadd_ffi_pulls(arr[31]),
+      amend: dco_decode_bool(arr[32]),
+      amendBase: dco_decode_opt_box_autoadd_ffi_amend_base(arr[33]),
+      rebase: dco_decode_opt_box_autoadd_ffi_rebase_plan(arr[34]),
+      rebaseRunning: dco_decode_bool(arr[35]),
+      transfer: dco_decode_opt_box_autoadd_ffi_transfer(arr[36]),
+      busy: dco_decode_opt_String(arr[37]),
+      forges: dco_decode_list_ffi_forge(arr[38]),
+      forgeConnecting: dco_decode_bool(arr[39]),
+      windowFocused: dco_decode_bool(arr[40]),
+      watcherOk: dco_decode_bool(arr[41]),
+      update: dco_decode_ffi_update(arr[42]),
     );
   }
 
@@ -2299,6 +2580,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FfiPullComment> dco_decode_list_ffi_pull_comment(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_pull_comment).toList();
+  }
+
+  @protected
+  List<FfiPullCommit> dco_decode_list_ffi_pull_commit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_pull_commit).toList();
+  }
+
+  @protected
+  List<FfiPullFile> dco_decode_list_ffi_pull_file(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_pull_file).toList();
+  }
+
+  @protected
+  List<FfiPullRequest> dco_decode_list_ffi_pull_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_pull_request).toList();
+  }
+
+  @protected
+  List<FfiPullReview> dco_decode_list_ffi_pull_review(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_pull_review).toList();
+  }
+
+  @protected
   List<FfiRebaseStep> dco_decode_list_ffi_rebase_step(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_ffi_rebase_step).toList();
@@ -2383,6 +2694,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_bool(raw);
+  }
+
+  @protected
   FfiAmendBase? dco_decode_opt_box_autoadd_ffi_amend_base(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_ffi_amend_base(raw);
@@ -2398,6 +2715,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiCell? dco_decode_opt_box_autoadd_ffi_cell(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_ffi_cell(raw);
+  }
+
+  @protected
+  FfiCheckState? dco_decode_opt_box_autoadd_ffi_check_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_ffi_check_state(raw);
   }
 
   @protected
@@ -2474,6 +2797,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiMerge? dco_decode_opt_box_autoadd_ffi_merge(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_ffi_merge(raw);
+  }
+
+  @protected
+  FfiPullDetail? dco_decode_opt_box_autoadd_ffi_pull_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_ffi_pull_detail(raw);
+  }
+
+  @protected
+  FfiPulls? dco_decode_opt_box_autoadd_ffi_pulls(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_ffi_pulls(raw);
   }
 
   @protected
@@ -2619,6 +2954,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_bool(deserializer));
+  }
+
+  @protected
   FfiAmendBase sse_decode_box_autoadd_ffi_amend_base(
     SseDeserializer deserializer,
   ) {
@@ -2644,6 +2985,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiCell sse_decode_box_autoadd_ffi_cell(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_ffi_cell(deserializer));
+  }
+
+  @protected
+  FfiCheckState sse_decode_box_autoadd_ffi_check_state(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ffi_check_state(deserializer));
   }
 
   @protected
@@ -2748,6 +3097,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiMerge sse_decode_box_autoadd_ffi_merge(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_ffi_merge(deserializer));
+  }
+
+  @protected
+  FfiPullDetail sse_decode_box_autoadd_ffi_pull_detail(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ffi_pull_detail(deserializer));
+  }
+
+  @protected
+  FfiPulls sse_decode_box_autoadd_ffi_pulls(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ffi_pulls(deserializer));
   }
 
   @protected
@@ -2960,6 +3323,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       hunks: var_hunks,
       tooLarge: var_tooLarge,
     );
+  }
+
+  @protected
+  FfiCheckState sse_decode_ffi_check_state(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FfiCheckState.values[inner];
   }
 
   @protected
@@ -3206,18 +3576,65 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_path = sse_decode_String(deserializer);
         return FfiCommand_OpenFile(path: var_path);
       case 71:
+        var var_closed = sse_decode_bool(deserializer);
+        return FfiCommand_RefreshPulls(closed: var_closed);
+      case 72:
+        var var_number = sse_decode_opt_box_autoadd_u_32(deserializer);
+        return FfiCommand_SelectPull(number: var_number);
+      case 73:
+        var var_source = sse_decode_String(deserializer);
+        var var_target = sse_decode_String(deserializer);
+        var var_title = sse_decode_String(deserializer);
+        var var_body = sse_decode_String(deserializer);
+        var var_draft = sse_decode_bool(deserializer);
+        return FfiCommand_CreatePull(
+          source: var_source,
+          target: var_target,
+          title: var_title,
+          body: var_body,
+          draft: var_draft,
+        );
+      case 74:
+        var var_number = sse_decode_u_32(deserializer);
+        var var_method = sse_decode_ffi_merge_method(deserializer);
+        var var_deleteBranch = sse_decode_bool(deserializer);
+        return FfiCommand_MergePull(
+          number: var_number,
+          method: var_method,
+          deleteBranch: var_deleteBranch,
+        );
+      case 75:
+        var var_number = sse_decode_u_32(deserializer);
+        return FfiCommand_ClosePull(number: var_number);
+      case 76:
+        var var_number = sse_decode_u_32(deserializer);
+        var var_verdict = sse_decode_ffi_review_verdict(deserializer);
+        var var_body = sse_decode_String(deserializer);
+        return FfiCommand_ReviewPull(
+          number: var_number,
+          verdict: var_verdict,
+          body: var_body,
+        );
+      case 77:
+        var var_number = sse_decode_u_32(deserializer);
+        var var_body = sse_decode_String(deserializer);
+        return FfiCommand_CommentPull(number: var_number, body: var_body);
+      case 78:
+        var var_number = sse_decode_u_32(deserializer);
+        return FfiCommand_CheckoutPull(number: var_number);
+      case 79:
         var var_message = sse_decode_String(deserializer);
         return FfiCommand_Commit(message: var_message);
-      case 72:
+      case 80:
         var var_on_ = sse_decode_bool(deserializer);
         return FfiCommand_SetAmend(on_: var_on_);
-      case 73:
+      case 81:
         var var_identity = sse_decode_box_autoadd_ffi_identity(deserializer);
         return FfiCommand_SaveIdentity(identity: var_identity);
-      case 74:
+      case 82:
         var var_on_ = sse_decode_bool(deserializer);
         return FfiCommand_SetFetchPrune(on_: var_on_);
-      case 75:
+      case 83:
         var var_kind = sse_decode_ffi_forge_kind(deserializer);
         var var_url = sse_decode_opt_String(deserializer);
         var var_token = sse_decode_String(deserializer);
@@ -3226,19 +3643,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           url: var_url,
           token: var_token,
         );
-      case 76:
+      case 84:
         var var_account = sse_decode_String(deserializer);
         var var_query = sse_decode_String(deserializer);
         return FfiCommand_ForgeSearch(account: var_account, query: var_query);
-      case 77:
+      case 85:
         var var_account = sse_decode_String(deserializer);
         return FfiCommand_DisconnectForge(account: var_account);
-      case 78:
+      case 86:
         var var_interactive = sse_decode_bool(deserializer);
         return FfiCommand_CheckForUpdates(interactive: var_interactive);
-      case 79:
+      case 87:
         return FfiCommand_InstallUpdate();
-      case 80:
+      case 88:
         return FfiCommand_OpenReleasePage();
       default:
         throw UnimplementedError('');
@@ -3691,6 +4108,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiMergeMethod sse_decode_ffi_merge_method(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FfiMergeMethod.values[inner];
+  }
+
+  @protected
   FfiNoticeKind sse_decode_ffi_notice_kind(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -3734,6 +4158,146 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FfiPick.values[inner];
+  }
+
+  @protected
+  FfiPullComment sse_decode_ffi_pull_comment(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_author = sse_decode_String(deserializer);
+    var var_body = sse_decode_String(deserializer);
+    var var_time = sse_decode_i_64(deserializer);
+    var var_path = sse_decode_opt_String(deserializer);
+    var var_line = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return FfiPullComment(
+      author: var_author,
+      body: var_body,
+      time: var_time,
+      path: var_path,
+      line: var_line,
+    );
+  }
+
+  @protected
+  FfiPullCommit sse_decode_ffi_pull_commit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_oid = sse_decode_String(deserializer);
+    var var_summary = sse_decode_String(deserializer);
+    var var_author = sse_decode_String(deserializer);
+    var var_time = sse_decode_i_64(deserializer);
+    return FfiPullCommit(
+      oid: var_oid,
+      summary: var_summary,
+      author: var_author,
+      time: var_time,
+    );
+  }
+
+  @protected
+  FfiPullDetail sse_decode_ffi_pull_detail(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pull = sse_decode_ffi_pull_request(deserializer);
+    var var_body = sse_decode_String(deserializer);
+    var var_mergeable = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_checks = sse_decode_opt_box_autoadd_ffi_check_state(deserializer);
+    var var_commits = sse_decode_list_ffi_pull_commit(deserializer);
+    var var_files = sse_decode_list_ffi_pull_file(deserializer);
+    var var_reviews = sse_decode_list_ffi_pull_review(deserializer);
+    var var_comments = sse_decode_list_ffi_pull_comment(deserializer);
+    return FfiPullDetail(
+      pull: var_pull,
+      body: var_body,
+      mergeable: var_mergeable,
+      checks: var_checks,
+      commits: var_commits,
+      files: var_files,
+      reviews: var_reviews,
+      comments: var_comments,
+    );
+  }
+
+  @protected
+  FfiPullFile sse_decode_ffi_pull_file(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_additions = sse_decode_u_32(deserializer);
+    var var_deletions = sse_decode_u_32(deserializer);
+    var var_hunks = sse_decode_list_ffi_hunk(deserializer);
+    return FfiPullFile(
+      path: var_path,
+      additions: var_additions,
+      deletions: var_deletions,
+      hunks: var_hunks,
+    );
+  }
+
+  @protected
+  FfiPullRequest sse_decode_ffi_pull_request(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_number = sse_decode_u_32(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_author = sse_decode_String(deserializer);
+    var var_state = sse_decode_ffi_pull_state(deserializer);
+    var var_source = sse_decode_String(deserializer);
+    var var_target = sse_decode_String(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    var var_updated = sse_decode_i_64(deserializer);
+    return FfiPullRequest(
+      number: var_number,
+      title: var_title,
+      author: var_author,
+      state: var_state,
+      source: var_source,
+      target: var_target,
+      url: var_url,
+      updated: var_updated,
+    );
+  }
+
+  @protected
+  FfiPullReview sse_decode_ffi_pull_review(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_author = sse_decode_String(deserializer);
+    var var_verdict = sse_decode_ffi_review_verdict(deserializer);
+    var var_body = sse_decode_String(deserializer);
+    var var_time = sse_decode_i_64(deserializer);
+    return FfiPullReview(
+      author: var_author,
+      verdict: var_verdict,
+      body: var_body,
+      time: var_time,
+    );
+  }
+
+  @protected
+  FfiPullState sse_decode_ffi_pull_state(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FfiPullState.values[inner];
+  }
+
+  @protected
+  FfiPulls sse_decode_ffi_pulls(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_forge = sse_decode_ffi_forge_kind(deserializer);
+    var var_account = sse_decode_String(deserializer);
+    var var_repo = sse_decode_String(deserializer);
+    var var_remote = sse_decode_String(deserializer);
+    var var_openCount = sse_decode_u_32(deserializer);
+    var var_closedLoaded = sse_decode_bool(deserializer);
+    var var_loading = sse_decode_bool(deserializer);
+    var var_acting = sse_decode_bool(deserializer);
+    var var_selected = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return FfiPulls(
+      forge: var_forge,
+      account: var_account,
+      repo: var_repo,
+      remote: var_remote,
+      openCount: var_openCount,
+      closedLoaded: var_closedLoaded,
+      loading: var_loading,
+      acting: var_acting,
+      selected: var_selected,
+    );
   }
 
   @protected
@@ -3934,6 +4498,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiReviewVerdict sse_decode_ffi_review_verdict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FfiReviewVerdict.values[inner];
+  }
+
+  @protected
   FfiSelection sse_decode_ffi_selection(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3982,6 +4553,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_changesRev = sse_decode_u_64(deserializer);
     var var_filesRev = sse_decode_u_64(deserializer);
     var var_fileRev = sse_decode_u_64(deserializer);
+    var var_pullsRev = sse_decode_u_64(deserializer);
+    var var_pullRev = sse_decode_u_64(deserializer);
     var var_workspaces = sse_decode_list_ffi_workspace(deserializer);
     var var_activeWorkspace = sse_decode_u_32(deserializer);
     var var_overview = sse_decode_list_ffi_overview_row(deserializer);
@@ -4008,6 +4581,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     var var_edit = sse_decode_opt_box_autoadd_ffi_edit_session(deserializer);
     var var_files = sse_decode_opt_box_autoadd_ffi_file_browser(deserializer);
+    var var_pulls = sse_decode_opt_box_autoadd_ffi_pulls(deserializer);
     var var_amend = sse_decode_bool(deserializer);
     var var_amendBase = sse_decode_opt_box_autoadd_ffi_amend_base(deserializer);
     var var_rebase = sse_decode_opt_box_autoadd_ffi_rebase_plan(deserializer);
@@ -4029,6 +4603,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       changesRev: var_changesRev,
       filesRev: var_filesRev,
       fileRev: var_fileRev,
+      pullsRev: var_pullsRev,
+      pullRev: var_pullRev,
       workspaces: var_workspaces,
       activeWorkspace: var_activeWorkspace,
       overview: var_overview,
@@ -4049,6 +4625,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       conflict: var_conflict,
       edit: var_edit,
       files: var_files,
+      pulls: var_pulls,
       amend: var_amend,
       amendBase: var_amendBase,
       rebase: var_rebase,
@@ -4396,6 +4973,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FfiPullComment> sse_decode_list_ffi_pull_comment(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiPullComment>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_pull_comment(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiPullCommit> sse_decode_list_ffi_pull_commit(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiPullCommit>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_pull_commit(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiPullFile> sse_decode_list_ffi_pull_file(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiPullFile>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_pull_file(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiPullRequest> sse_decode_list_ffi_pull_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiPullRequest>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_pull_request(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiPullReview> sse_decode_list_ffi_pull_review(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiPullReview>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_pull_review(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<FfiRebaseStep> sse_decode_list_ffi_rebase_step(
     SseDeserializer deserializer,
   ) {
@@ -4558,6 +5205,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_bool(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   FfiAmendBase? sse_decode_opt_box_autoadd_ffi_amend_base(
     SseDeserializer deserializer,
   ) {
@@ -4587,6 +5245,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_ffi_cell(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FfiCheckState? sse_decode_opt_box_autoadd_ffi_check_state(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_ffi_check_state(deserializer));
     } else {
       return null;
     }
@@ -4739,6 +5410,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_ffi_merge(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FfiPullDetail? sse_decode_opt_box_autoadd_ffi_pull_detail(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_ffi_pull_detail(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FfiPulls? sse_decode_opt_box_autoadd_ffi_pulls(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_ffi_pulls(deserializer));
     } else {
       return null;
     }
@@ -4951,6 +5646,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_ffi_amend_base(
     FfiAmendBase self,
     SseSerializer serializer,
@@ -4978,6 +5679,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_ffi_cell(FfiCell self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_ffi_cell(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ffi_check_state(
+    FfiCheckState self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_check_state(self, serializer);
   }
 
   @protected
@@ -5101,6 +5811,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_ffi_merge(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ffi_pull_detail(
+    FfiPullDetail self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_pull_detail(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ffi_pulls(
+    FfiPulls self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_pulls(self, serializer);
   }
 
   @protected
@@ -5297,6 +6025,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.binary, serializer);
     sse_encode_list_ffi_hunk(self.hunks, serializer);
     sse_encode_bool(self.tooLarge, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_check_state(
+    FfiCheckState self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -5532,41 +6269,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiCommand_OpenFile(path: final path):
         sse_encode_i_32(70, serializer);
         sse_encode_String(path, serializer);
-      case FfiCommand_Commit(message: final message):
+      case FfiCommand_RefreshPulls(closed: final closed):
         sse_encode_i_32(71, serializer);
+        sse_encode_bool(closed, serializer);
+      case FfiCommand_SelectPull(number: final number):
+        sse_encode_i_32(72, serializer);
+        sse_encode_opt_box_autoadd_u_32(number, serializer);
+      case FfiCommand_CreatePull(
+        source: final source,
+        target: final target,
+        title: final title,
+        body: final body,
+        draft: final draft,
+      ):
+        sse_encode_i_32(73, serializer);
+        sse_encode_String(source, serializer);
+        sse_encode_String(target, serializer);
+        sse_encode_String(title, serializer);
+        sse_encode_String(body, serializer);
+        sse_encode_bool(draft, serializer);
+      case FfiCommand_MergePull(
+        number: final number,
+        method: final method,
+        deleteBranch: final deleteBranch,
+      ):
+        sse_encode_i_32(74, serializer);
+        sse_encode_u_32(number, serializer);
+        sse_encode_ffi_merge_method(method, serializer);
+        sse_encode_bool(deleteBranch, serializer);
+      case FfiCommand_ClosePull(number: final number):
+        sse_encode_i_32(75, serializer);
+        sse_encode_u_32(number, serializer);
+      case FfiCommand_ReviewPull(
+        number: final number,
+        verdict: final verdict,
+        body: final body,
+      ):
+        sse_encode_i_32(76, serializer);
+        sse_encode_u_32(number, serializer);
+        sse_encode_ffi_review_verdict(verdict, serializer);
+        sse_encode_String(body, serializer);
+      case FfiCommand_CommentPull(number: final number, body: final body):
+        sse_encode_i_32(77, serializer);
+        sse_encode_u_32(number, serializer);
+        sse_encode_String(body, serializer);
+      case FfiCommand_CheckoutPull(number: final number):
+        sse_encode_i_32(78, serializer);
+        sse_encode_u_32(number, serializer);
+      case FfiCommand_Commit(message: final message):
+        sse_encode_i_32(79, serializer);
         sse_encode_String(message, serializer);
       case FfiCommand_SetAmend(on_: final on_):
-        sse_encode_i_32(72, serializer);
+        sse_encode_i_32(80, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_SaveIdentity(identity: final identity):
-        sse_encode_i_32(73, serializer);
+        sse_encode_i_32(81, serializer);
         sse_encode_box_autoadd_ffi_identity(identity, serializer);
       case FfiCommand_SetFetchPrune(on_: final on_):
-        sse_encode_i_32(74, serializer);
+        sse_encode_i_32(82, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_ConnectForge(
         kind: final kind,
         url: final url,
         token: final token,
       ):
-        sse_encode_i_32(75, serializer);
+        sse_encode_i_32(83, serializer);
         sse_encode_ffi_forge_kind(kind, serializer);
         sse_encode_opt_String(url, serializer);
         sse_encode_String(token, serializer);
       case FfiCommand_ForgeSearch(account: final account, query: final query):
-        sse_encode_i_32(76, serializer);
+        sse_encode_i_32(84, serializer);
         sse_encode_String(account, serializer);
         sse_encode_String(query, serializer);
       case FfiCommand_DisconnectForge(account: final account):
-        sse_encode_i_32(77, serializer);
+        sse_encode_i_32(85, serializer);
         sse_encode_String(account, serializer);
       case FfiCommand_CheckForUpdates(interactive: final interactive):
-        sse_encode_i_32(78, serializer);
+        sse_encode_i_32(86, serializer);
         sse_encode_bool(interactive, serializer);
       case FfiCommand_InstallUpdate():
-        sse_encode_i_32(79, serializer);
+        sse_encode_i_32(87, serializer);
       case FfiCommand_OpenReleasePage():
-        sse_encode_i_32(80, serializer);
+        sse_encode_i_32(88, serializer);
     }
   }
 
@@ -5917,6 +6701,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ffi_merge_method(
+    FfiMergeMethod self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_ffi_notice_kind(
     FfiNoticeKind self,
     SseSerializer serializer,
@@ -5954,6 +6747,104 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_ffi_pick(FfiPick self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pull_comment(
+    FfiPullComment self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.author, serializer);
+    sse_encode_String(self.body, serializer);
+    sse_encode_i_64(self.time, serializer);
+    sse_encode_opt_String(self.path, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.line, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pull_commit(
+    FfiPullCommit self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.oid, serializer);
+    sse_encode_String(self.summary, serializer);
+    sse_encode_String(self.author, serializer);
+    sse_encode_i_64(self.time, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pull_detail(
+    FfiPullDetail self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_pull_request(self.pull, serializer);
+    sse_encode_String(self.body, serializer);
+    sse_encode_opt_box_autoadd_bool(self.mergeable, serializer);
+    sse_encode_opt_box_autoadd_ffi_check_state(self.checks, serializer);
+    sse_encode_list_ffi_pull_commit(self.commits, serializer);
+    sse_encode_list_ffi_pull_file(self.files, serializer);
+    sse_encode_list_ffi_pull_review(self.reviews, serializer);
+    sse_encode_list_ffi_pull_comment(self.comments, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pull_file(FfiPullFile self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_u_32(self.additions, serializer);
+    sse_encode_u_32(self.deletions, serializer);
+    sse_encode_list_ffi_hunk(self.hunks, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pull_request(
+    FfiPullRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.number, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.author, serializer);
+    sse_encode_ffi_pull_state(self.state, serializer);
+    sse_encode_String(self.source, serializer);
+    sse_encode_String(self.target, serializer);
+    sse_encode_String(self.url, serializer);
+    sse_encode_i_64(self.updated, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pull_review(
+    FfiPullReview self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.author, serializer);
+    sse_encode_ffi_review_verdict(self.verdict, serializer);
+    sse_encode_String(self.body, serializer);
+    sse_encode_i_64(self.time, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pull_state(FfiPullState self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_pulls(FfiPulls self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_forge_kind(self.forge, serializer);
+    sse_encode_String(self.account, serializer);
+    sse_encode_String(self.repo, serializer);
+    sse_encode_String(self.remote, serializer);
+    sse_encode_u_32(self.openCount, serializer);
+    sse_encode_bool(self.closedLoaded, serializer);
+    sse_encode_bool(self.loading, serializer);
+    sse_encode_bool(self.acting, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.selected, serializer);
   }
 
   @protected
@@ -6109,6 +7000,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ffi_review_verdict(
+    FfiReviewVerdict self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_ffi_selection(FfiSelection self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
@@ -6149,6 +7049,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.changesRev, serializer);
     sse_encode_u_64(self.filesRev, serializer);
     sse_encode_u_64(self.fileRev, serializer);
+    sse_encode_u_64(self.pullsRev, serializer);
+    sse_encode_u_64(self.pullRev, serializer);
     sse_encode_list_ffi_workspace(self.workspaces, serializer);
     sse_encode_u_32(self.activeWorkspace, serializer);
     sse_encode_list_ffi_overview_row(self.overview, serializer);
@@ -6172,6 +7074,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_ffi_conflict_file(self.conflict, serializer);
     sse_encode_opt_box_autoadd_ffi_edit_session(self.edit, serializer);
     sse_encode_opt_box_autoadd_ffi_file_browser(self.files, serializer);
+    sse_encode_opt_box_autoadd_ffi_pulls(self.pulls, serializer);
     sse_encode_bool(self.amend, serializer);
     sse_encode_opt_box_autoadd_ffi_amend_base(self.amendBase, serializer);
     sse_encode_opt_box_autoadd_ffi_rebase_plan(self.rebase, serializer);
@@ -6466,6 +7369,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_ffi_pull_comment(
+    List<FfiPullComment> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_pull_comment(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_pull_commit(
+    List<FfiPullCommit> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_pull_commit(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_pull_file(
+    List<FfiPullFile> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_pull_file(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_pull_request(
+    List<FfiPullRequest> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_pull_request(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_pull_review(
+    List<FfiPullReview> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_pull_review(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_ffi_rebase_step(
     List<FfiRebaseStep> self,
     SseSerializer serializer,
@@ -6620,6 +7583,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_bool(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_ffi_amend_base(
     FfiAmendBase? self,
     SseSerializer serializer,
@@ -6655,6 +7628,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_ffi_cell(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_check_state(
+    FfiCheckState? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_ffi_check_state(self, serializer);
     }
   }
 
@@ -6811,6 +7797,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_ffi_merge(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_pull_detail(
+    FfiPullDetail? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_ffi_pull_detail(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_pulls(
+    FfiPulls? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_ffi_pulls(self, serializer);
     }
   }
 
@@ -7009,6 +8021,16 @@ class CoreHandleImpl extends RustOpaque implements CoreHandle {
   /// The file open in the file browser — pulled when `file_rev` moves.
   Future<FfiFileView?> openFile() =>
       RustLib.instance.api.crateApiCoreHandleOpenFile(that: this);
+
+  /// The detail of the pull request shown — pulled when `pull_rev` moves.
+  Future<FfiPullDetail?> pullDetail() =>
+      RustLib.instance.api.crateApiCoreHandlePullDetail(that: this);
+
+  /// The open pull requests, or the merged and closed ones — pulled when `pulls_rev` moves.
+  Future<List<FfiPullRequest>> pullRequests({required bool closed}) => RustLib
+      .instance
+      .api
+      .crateApiCoreHandlePullRequests(that: this, closed: closed);
 
   /// Send a command. Returns at once: its effects run in the background and
   /// report through the signal stream.

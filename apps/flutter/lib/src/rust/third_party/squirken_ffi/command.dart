@@ -182,6 +182,38 @@ sealed class FfiCommand with _$FfiCommand {
       FfiCommand_BrowseFiles;
   const factory FfiCommand.openFile({required String path}) =
       FfiCommand_OpenFile;
+
+  /// Re-list the open pull requests, and the merged and closed ones when `closed`.
+  const factory FfiCommand.refreshPulls({required bool closed}) =
+      FfiCommand_RefreshPulls;
+  const factory FfiCommand.selectPull({int? number}) = FfiCommand_SelectPull;
+
+  /// Open a pull request from local branch `source` (pushed).
+  const factory FfiCommand.createPull({
+    required String source,
+    required String target,
+    required String title,
+    required String body,
+    required bool draft,
+  }) = FfiCommand_CreatePull;
+  const factory FfiCommand.mergePull({
+    required int number,
+    required FfiMergeMethod method,
+    required bool deleteBranch,
+  }) = FfiCommand_MergePull;
+  const factory FfiCommand.closePull({required int number}) =
+      FfiCommand_ClosePull;
+  const factory FfiCommand.reviewPull({
+    required int number,
+    required FfiReviewVerdict verdict,
+    required String body,
+  }) = FfiCommand_ReviewPull;
+  const factory FfiCommand.commentPull({
+    required int number,
+    required String body,
+  }) = FfiCommand_CommentPull;
+  const factory FfiCommand.checkoutPull({required int number}) =
+      FfiCommand_CheckoutPull;
   const factory FfiCommand.commit({required String message}) =
       FfiCommand_Commit;
   const factory FfiCommand.setAmend({required bool on_}) = FfiCommand_SetAmend;

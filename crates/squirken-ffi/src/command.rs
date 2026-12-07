@@ -9,7 +9,9 @@ use squirken_core::git::merge::Pick;
 use squirken_core::git::pick::ResetMode;
 use squirken_core::git::remote::{Credential, CredentialRequest};
 
-use crate::model::{FfiDiffRequest, FfiForgeKind, FfiIdentity, FfiRebaseAction, FfiTreeSource, FfiView};
+use crate::model::{
+    FfiDiffRequest, FfiForgeKind, FfiIdentity, FfiMergeMethod, FfiRebaseAction, FfiReviewVerdict, FfiTreeSource, FfiView,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 
@@ -147,6 +149,17 @@ pub enum FfiCommand {
     BrowseFiles { source: Option<FfiTreeSource> },
     OpenFile { path: String },
 
+    /// Re-list the open pull requests, and the merged and closed ones when `closed`.
+    RefreshPulls { closed: bool },
+    SelectPull { number: Option<u32> },
+    /// Open a pull request from local branch `source` (pushed).
+    CreatePull { source: String, target: String, title: String, body: String, draft: bool },
+    MergePull { number: u32, method: FfiMergeMethod, delete_branch: bool },
+    ClosePull { number: u32 },
+    ReviewPull { number: u32, verdict: FfiReviewVerdict, body: String },
+    CommentPull { number: u32, body: String },
+    CheckoutPull { number: u32 },
+
     Commit { message: String },
     SetAmend { on: bool },
 
@@ -273,6 +286,20 @@ impl FfiCommand {
             F::CancelEdit => Command::CancelEdit,
             F::BrowseFiles { source } => Command::BrowseFiles(source.map(Into::into)),
             F::OpenFile { path } => Command::OpenFile(path),
+            F::RefreshPulls { closed } => Command::RefreshPulls { closed },
+            F::SelectPull { number } => Command::SelectPull(number.map(u64::from)),
+            F::CreatePull { source, target, title, body, draft } => {
+                Command::CreatePull { source, target, title, body, draft }
+            }
+            F::MergePull { number, method, delete_branch } => {
+                Command::MergePull { number: number.into(), method: method.into(), delete_branch }
+            }
+            F::ClosePull { number } => Command::ClosePull(number.into()),
+            F::ReviewPull { number, verdict, body } => {
+                Command::ReviewPull { number: number.into(), verdict: verdict.into(), body }
+            }
+            F::CommentPull { number, body } => Command::CommentPull { number: number.into(), body },
+            F::CheckoutPull { number } => Command::CheckoutPull(number.into()),
             F::Commit { message } => Command::Commit(message),
             F::SetAmend { on } => Command::SetAmend(on),
             F::SaveIdentity { identity } => Command::SaveIdentity(identity.into()),

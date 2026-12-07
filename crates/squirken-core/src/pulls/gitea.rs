@@ -8,7 +8,7 @@ use super::github::{
 };
 use super::{
     MergeMethod, NewPull, PullComment, PullDetail, PullFile, PullFilter, PullRequest, ReviewVerdict, Target,
-    split_diff,
+    parse_patch, split_diff,
 };
 use crate::gitea::{api_base, client};
 
@@ -70,7 +70,7 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
         files: files?
             .into_iter()
             .map(|f| PullFile {
-                patch: patch_of(&f.filename).filter(|p| !p.is_empty()),
+                hunks: patch_of(&f.filename).as_deref().map(parse_patch).unwrap_or_default(),
                 path: f.filename,
                 additions: f.additions,
                 deletions: f.deletions,

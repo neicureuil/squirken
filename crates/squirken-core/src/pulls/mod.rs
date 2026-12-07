@@ -10,6 +10,8 @@ mod github;
 use serde::Deserialize;
 
 use crate::forge::{ForgeAccount, ForgeKind, RepoSlug};
+use crate::git::changes::MAX_PREVIEW_LINES;
+use crate::git::diff::{DiffHunk, DiffLine, DiffLineKind};
 
 /// Where a pull request stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,14 +86,14 @@ pub struct PullCommit {
     pub time: i64,
 }
 
-/// A file the pull request changes; `patch` is its hunks (from the first
-/// `@@`), when the forge gives them.
+/// A file the pull request changes, with its hunks when the forge gives them
+/// (none past `MAX_PREVIEW_LINES` lines).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PullFile {
     pub path: String,
     pub additions: u32,
     pub deletions: u32,
-    pub patch: Option<String>,
+    pub hunks: Vec<DiffHunk>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -315,6 +317,47 @@ fn split_diff(text: &str) -> Vec<(String, String)> {
     files
 }
 
+/// A file's hunks from its patch text (from the first `@@`); none when longer than `MAX_PREVIEW_LINES`.
+fn parse_patch(patch: &str) -> Vec<DiffHunk> {
+    if patch.lines().count() > MAX_PREVIEW_LINES {
+        return Vec::new();
+    }
+    let mut hunks: Vec<DiffHunk> = Vec::new();
+    let (mut old, mut new) = (0u32, 0u32);
+    for line in patch.lines() {
+        if line.starts_with("@@") {
+            // `@@ -old,count +new,count @@ context`
+            let start = |sign: char| {
+                line.split_whitespace()
+                    .find_map(|w| w.strip_prefix(sign))
+                    .and_then(|w| w.split(',').next()?.parse().ok())
+                    .unwrap_or(1)
+            };
+            (old, new) = (start('-'), start('+'));
+            hunks.push(DiffHunk { header: line.to_string(), lines: Vec::new() });
+            continue;
+        }
+        let Some(hunk) = hunks.last_mut() else { continue };
+        let (kind, content) = match line.split_at_checked(1) {
+            Some(("+", rest)) => (DiffLineKind::Added, rest),
+            Some(("-", rest)) => (DiffLineKind::Removed, rest),
+            Some((" ", rest)) => (DiffLineKind::Context, rest),
+            // `\ No newline at end of file`, or an empty context line some servers trim.
+            Some(("\\", _)) => continue,
+            _ => (DiffLineKind::Context, ""),
+        };
+        let (old_lineno, new_lineno) = match kind {
+            DiffLineKind::Added => (None, Some(new)),
+            DiffLineKind::Removed => (Some(old), None),
+            DiffLineKind::Context => (Some(old), Some(new)),
+        };
+        old += u32::from(kind != DiffLineKind::Added);
+        new += u32::from(kind != DiffLineKind::Removed);
+        hunk.lines.push(DiffLine { kind, old_lineno, new_lineno, content: content.to_string() });
+    }
+    hunks
+}
+
 /// The first line of a commit message.
 fn summary_of(message: &str) -> String {
     message.lines().next().unwrap_or_default().to_string()
@@ -331,6 +374,19 @@ mod tests {
         assert_eq!(parse_time("2024-05-01T12:00:00.1234567+02:00"), 1_714_557_600);
         assert_eq!(parse_time("2024-05-01T08:30:00-01:30"), 1_714_557_600);
         assert_eq!(parse_time("garbage"), 0);
+    }
+
+    #[test]
+    fn a_patch_parses_into_numbered_hunks() {
+        let hunks = parse_patch("@@ -3,3 +3,3 @@ fn main\n a\n-b\n+c\n\\ No newline at end of file\n@@ -10 +10,2 @@\n+d\n e\n");
+        assert_eq!(hunks.len(), 2);
+        assert_eq!(hunks[0].header, "@@ -3,3 +3,3 @@ fn main");
+        let rows: Vec<(DiffLineKind, Option<u32>, Option<u32>, &str)> =
+            hunks[0].lines.iter().map(|l| (l.kind, l.old_lineno, l.new_lineno, l.content.as_str())).collect();
+        use DiffLineKind::*;
+        assert_eq!(rows, [(Context, Some(3), Some(3), "a"), (Removed, Some(4), None, "b"), (Added, None, Some(4), "c")]);
+        assert_eq!(hunks[1].lines[1].old_lineno, Some(10));
+        assert_eq!(hunks[1].lines[1].new_lineno, Some(11));
     }
 
     #[test]

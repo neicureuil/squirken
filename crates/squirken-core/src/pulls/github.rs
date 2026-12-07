@@ -6,7 +6,7 @@ use serde_json::json;
 
 use super::{
     CheckState, MergeMethod, NewPull, PullComment, PullCommit, PullDetail, PullFile, PullFilter, PullRequest,
-    PullReview, PullState, ReviewVerdict, Target, parse_time, summary_of,
+    PullReview, PullState, ReviewVerdict, Target, parse_patch, parse_time, summary_of,
 };
 
 const API: &str = "https://api.github.com";
@@ -299,7 +299,12 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
         commits: commits?.into_iter().map(convert_commit).collect(),
         files: files?
             .into_iter()
-            .map(|f| PullFile { path: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })
+            .map(|f| PullFile {
+                path: f.filename,
+                additions: f.additions,
+                deletions: f.deletions,
+                hunks: f.patch.as_deref().map(parse_patch).unwrap_or_default(),
+            })
             .collect(),
         reviews: reviews?.into_iter().filter_map(convert_review).collect(),
         comments,

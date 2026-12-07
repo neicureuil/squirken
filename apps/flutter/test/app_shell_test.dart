@@ -36,6 +36,8 @@ FfiSnapshot snapshot({
       changesRev: BigInt.one,
       filesRev: BigInt.from(filesRev),
       fileRev: BigInt.from(fileRev),
+      pullsRev: BigInt.one,
+      pullRev: BigInt.one,
       workspaces: workspaces,
       activeWorkspace: 0,
       overview: const [FfiOverviewRow(path: '/r/demo', name: 'demo', pullable: false)],

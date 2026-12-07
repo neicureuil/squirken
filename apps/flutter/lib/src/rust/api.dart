@@ -58,6 +58,12 @@ abstract class CoreHandle implements RustOpaqueInterface {
   /// The file open in the file browser — pulled when `file_rev` moves.
   Future<FfiFileView?> openFile();
 
+  /// The detail of the pull request shown — pulled when `pull_rev` moves.
+  Future<FfiPullDetail?> pullDetail();
+
+  /// The open pull requests, or the merged and closed ones — pulled when `pulls_rev` moves.
+  Future<List<FfiPullRequest>> pullRequests({required bool closed});
+
   /// Send a command. Returns at once: its effects run in the background and
   /// report through the signal stream.
   void send({required FfiCommand command});
