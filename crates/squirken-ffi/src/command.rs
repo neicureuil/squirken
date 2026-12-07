@@ -12,7 +12,7 @@ use squirken_core::git::pick::ResetMode;
 use squirken_core::git::remote::{Credential, CredentialRequest};
 
 use crate::model::{
-    FfiDiffRequest, FfiForgeKind, FfiIdentity, FfiMergeMethod, FfiRebaseAction, FfiReviewVerdict, FfiTreeSource, FfiView,
+    FfiDiffRequest, FfiForgeKind, FfiIdentity, FfiInputValue, FfiMergeMethod, FfiRebaseAction, FfiReviewVerdict, FfiTreeSource, FfiView,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -186,6 +186,16 @@ pub enum FfiCommand {
     /// Open a link of a pull request's text in the browser.
     OpenLink { url: String },
 
+    /// Re-list the latest runs (and the workflows when `workflows`), and re-read the run shown.
+    RefreshActions { workflows: bool },
+    /// Show this run's jobs (`None`: none).
+    SelectRun { id: Option<i64> },
+    /// Run a workflow by hand on a branch of the remote.
+    DispatchWorkflow { workflow: String, branch: String, inputs: Vec<FfiInputValue> },
+    /// Run a run again: every job, or only the failed ones.
+    RerunRun { id: i64, failed_only: bool },
+    CancelRun { id: i64 },
+
     Commit { message: String },
     SetAmend { on: bool },
 
@@ -333,6 +343,15 @@ impl FfiCommand {
             F::CheckoutPull { number } => Command::CheckoutPull(number.into()),
             F::OpenPullPage { number } => Command::OpenPullPage(number.into()),
             F::OpenLink { url } => Command::OpenLink(url),
+            F::RefreshActions { workflows } => Command::RefreshActions { workflows },
+            F::SelectRun { id } => Command::SelectRun(id.map(|id| id as u64)),
+            F::DispatchWorkflow { workflow, branch, inputs } => Command::DispatchWorkflow {
+                workflow,
+                branch,
+                inputs: inputs.into_iter().map(|i| (i.name, i.value)).collect(),
+            },
+            F::RerunRun { id, failed_only } => Command::RerunRun { id: id as u64, failed_only },
+            F::CancelRun { id } => Command::CancelRun(id as u64),
             F::Commit { message } => Command::Commit(message),
             F::SetAmend { on } => Command::SetAmend(on),
             F::SaveIdentity { identity } => Command::SaveIdentity(identity.into()),

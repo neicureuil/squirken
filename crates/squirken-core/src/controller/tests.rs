@@ -655,7 +655,7 @@ fn pull_requests_follow_the_account_of_the_repository_s_remote() {
 
     // Open and closed ones listed together: still loading until both are back.
     d.core.state.pulls.as_mut().unwrap().listings = 2;
-    let listed = |closed| Finished::PullsListed { generation: d.core.internal.pulls_gen, closed, result: Ok(vec![]) };
+    let listed = |closed| Finished::PullsListed { generation: d.core.internal.forge_gen, closed, result: Ok(vec![]) };
     let (open, closed) = (listed(false), listed(true));
     d.core.update(CoreMsg::from(open));
     assert!(d.core.pulls.as_ref().unwrap().is_loading());
@@ -690,10 +690,99 @@ fn a_stale_pull_request_listing_is_dropped() {
         updated: 0,
     };
     let rev = d.core.pulls_rev;
-    let stale = Finished::PullsListed { generation: d.core.internal.pulls_gen + 1, closed: false, result: Ok(vec![pull]) };
+    let stale = Finished::PullsListed { generation: d.core.internal.forge_gen + 1, closed: false, result: Ok(vec![pull]) };
     d.core.update(CoreMsg::from(stale));
     assert!(d.core.pulls.is_none());
     assert_eq!(d.core.pulls_rev, rev);
+}
+
+/// A workflow named `name` (run by hand when it has `inputs`).
+fn workflow(name: &str, inputs: Option<Vec<crate::actions::WorkflowInput>>) -> crate::actions::Workflow {
+    crate::actions::Workflow {
+        id: format!("{name}.yml"),
+        name: name.into(),
+        key: format!("{name}.yml"),
+        dispatchable: inputs.is_some(),
+        inputs: inputs.unwrap_or_default(),
+    }
+}
+
+#[test]
+fn actions_follow_the_pull_requests_account_and_check_a_run_before_starting_it() {
+    use crate::actions::{InputKind, WorkflowInput};
+    use crate::forge::{ForgeAccount, ForgeKind};
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.repo.remote("origin", "https://git.squirken.invalid/acme/app.git").unwrap();
+    let account = ForgeAccount {
+        kind: ForgeKind::Gitea,
+        url: Some("https://git.squirken.invalid".into()),
+        login: "squirken-test".into(),
+    };
+    let mut s = settings(&[("W", &[])]);
+    s.add_forge(account.clone());
+    let mut d = Driver::new(s);
+    no_errors(&d.open(&t));
+    let actions = d.core.actions.as_ref().expect("linked");
+    assert!(actions.support.rerun_all && actions.support.cancel);
+
+    // Workflows and runs listed together: still loading until both are back.
+    d.core.state.actions.as_mut().unwrap().listings = 2;
+    let env = WorkflowInput {
+        name: "env".into(),
+        description: String::new(),
+        kind: InputKind::Choice(vec!["staging".into()]),
+        default: String::new(),
+        required: true,
+    };
+    let workflows = vec![workflow("ci", None), workflow("deploy", Some(vec![env]))];
+    let generation = d.core.internal.forge_gen;
+    d.core.update(CoreMsg::from(Finished::WorkflowsListed { generation, result: Ok(workflows) }));
+    assert!(d.core.actions.as_ref().unwrap().is_loading());
+    d.core.update(CoreMsg::from(Finished::RunsListed { generation, result: Ok(vec![]) }));
+    assert!(!d.core.actions.as_ref().unwrap().is_loading());
+
+    let dispatch = |workflow: &str, branch: &str, inputs: &[(&str, &str)]| Command::DispatchWorkflow {
+        workflow: workflow.into(),
+        branch: branch.into(),
+        inputs: inputs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+    };
+    let events = d.send(dispatch("ci.yml", "main", &[]));
+    assert_eq!(notices(&events, NoticeKind::Error), ["ci can't be run by hand."]);
+    let events = d.send(dispatch("deploy.yml", "main", &[("env", " ")]));
+    assert_eq!(notices(&events, NoticeKind::Error), ["Fill in env first."]);
+    let events = d.send(dispatch("deploy.yml", "", &[("env", "staging")]));
+    assert_eq!(notices(&events, NoticeKind::Error), ["Choose a branch to run the workflow on."]);
+    // Checked: then it needs the account's token.
+    let events = d.send(dispatch("deploy.yml", "main", &[("env", "staging")]));
+    assert_eq!(
+        notices(&events, NoticeKind::Error),
+        ["No token for git.squirken.invalid · squirken-test — reconnect it in Settings."]
+    );
+
+    // Without the account, the repository has no actions.
+    let rev = d.core.actions_rev;
+    d.send(Command::DisconnectForge(account.id()));
+    assert!(d.core.actions.is_none());
+    assert!(d.core.actions_rev > rev);
+    no_errors(&d.send(Command::RefreshActions { workflows: true }));
+}
+
+#[test]
+fn a_stale_workflow_listing_is_dropped() {
+    use crate::forge::{ForgeAccount, ForgeKind};
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.repo.remote("origin", "https://github.com/acme/app.git").unwrap();
+    let mut s = settings(&[("W", &[])]);
+    s.add_forge(ForgeAccount { kind: ForgeKind::GitHub, url: None, login: "squirken-test".into() });
+    let mut d = Driver::new(s);
+    d.open(&t);
+    let rev = d.core.actions_rev;
+    let generation = d.core.internal.forge_gen + 1;
+    d.core.update(CoreMsg::from(Finished::WorkflowsListed { generation, result: Ok(vec![workflow("ci", None)]) }));
+    assert!(d.core.actions.as_ref().unwrap().workflows.is_empty());
+    assert_eq!(d.core.actions_rev, rev);
 }
 
 #[test]

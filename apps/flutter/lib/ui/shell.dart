@@ -15,6 +15,7 @@ import '../l10n/l10n.dart';
 import '../model/app_model.dart';
 import '../model/scope.dart';
 import '../theme.dart';
+import 'actions_view.dart';
 import 'command_palette.dart';
 import 'files_view.dart';
 import 'inspector.dart';
@@ -78,6 +79,7 @@ class RootView extends StatelessWidget {
                         : switch (view) {
                             FfiView.files => const FilesView(key: ValueKey('files')),
                             FfiView.pullRequests => const PullsView(key: ValueKey('pulls')),
+                            FfiView.actions => const ActionsView(key: ValueKey('actions')),
                             _ => const RepoView(key: ValueKey('repo')),
                           },
                   ),
@@ -86,7 +88,7 @@ class RootView extends StatelessWidget {
             ),
             // The inspector slides in from the trailing edge.
             Presence<bool>(
-              value: repoScreen && view != FfiView.files && view != FfiView.pullRequests && inspectorShown ? true : null,
+              value: repoScreen && !model.graphHidden && inspectorShown ? true : null,
               builder: (context, _, animation) => SizeTransition(
                 sizeFactor: animation,
                 axis: Axis.horizontal,
@@ -188,6 +190,7 @@ class _Shortcuts extends StatelessWidget {
         key(LogicalKeyboardKey.digit3): () => model.setView(FfiView.changes),
         key(LogicalKeyboardKey.digit4): () => model.setView(FfiView.files),
         key(LogicalKeyboardKey.digit5): () => model.setView(FfiView.pullRequests),
+        key(LogicalKeyboardKey.digit6): () => model.setView(FfiView.actions),
         key(LogicalKeyboardKey.comma): () => model.openSettings(SettingsTab.general),
         key(LogicalKeyboardKey.keyF): model.openFind,
         key(LogicalKeyboardKey.keyF, shift: true): () => _remote(model, const FfiCommand.fetch()),

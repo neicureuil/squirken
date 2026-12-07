@@ -433,19 +433,20 @@ class _TagRow extends StatelessWidget {
   }
 }
 
-/// Files and Pull requests (repo open), Overview (repos needing attention); "Polling" when the watcher failed.
+/// Files, Pull requests and Actions (repo open), Overview (repos needing attention); "Polling" when the watcher failed.
 class _Footer extends StatelessWidget {
   const _Footer();
 
   @override
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
-    final (overview, files, pulls, onRepo, attention, polling) = AppScope.select(
+    final (overview, files, pulls, actions, onRepo, attention, polling) = AppScope.select(
       context,
       (m) => (
         m.view == FfiView.overview || m.snap.repo == null,
         m.view == FfiView.files && m.snap.repo != null,
         m.view == FfiView.pullRequests && m.snap.repo != null,
+        m.view == FfiView.actions && m.snap.repo != null,
         m.snap.repo != null,
         m.attentionCount,
         !m.snap.watcherOk && m.snap.repo != null,
@@ -490,6 +491,8 @@ class _Footer extends StatelessWidget {
               selected: files, onTap: () => model.setView(files ? FfiView.history : FfiView.files)),
           row(Icons.merge_type, tr('Pull requests'),
               selected: pulls, onTap: () => model.setView(pulls ? FfiView.history : FfiView.pullRequests)),
+          row(Icons.play_circle_outline, tr('Actions'),
+              selected: actions, onTap: () => model.setView(actions ? FfiView.history : FfiView.actions)),
         ],
         row(Icons.dashboard_outlined, tr('Overview'),
             selected: overview,

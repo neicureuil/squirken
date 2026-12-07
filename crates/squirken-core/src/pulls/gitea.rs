@@ -3,7 +3,7 @@
 use serde_json::json;
 
 use super::github::{
-    self, CombinedStatus, Comment, Commit, File, Pull, Review, convert, convert_comment, convert_commit, convert_review,
+    CombinedStatus, Comment, Commit, File, Pull, Review, convert, convert_comment, convert_commit, convert_review,
 };
 use super::{
     MergeMethod, NewPull, PullComment, PullDetail, PullFile, PullFilter, PullRequest, ReviewVerdict, Target,
@@ -12,7 +12,7 @@ use super::{
 use crate::gitea::{api_base, client};
 
 fn repo_url(target: &Target) -> Result<String, String> {
-    Ok(github::repo_url(&api_base(&target.server()?), target))
+    Ok(crate::github::repo_url(&api_base(&target.server()?), target))
 }
 
 pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<PullRequest>, String> {
@@ -29,10 +29,7 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
     let get = |path: String| client.get(format!("{base}/{path}")).query(&[("limit", "100")]);
     let pull: Pull = super::json(get(format!("pulls/{number}"))).await?;
     let head = pull.head.sha.clone();
-    let diff = async {
-        let resp = super::send(client.get(format!("{base}/pulls/{number}.diff"))).await?;
-        resp.text().await.map_err(|e| e.to_string())
-    };
+    let diff = super::text(client.get(format!("{base}/pulls/{number}.diff")));
     let (commits, files, diff, reviews, comments, status) = futures::join!(
         super::json::<Vec<Commit>>(get(format!("pulls/{number}/commits"))),
         super::json::<Vec<File>>(get(format!("pulls/{number}/files"))),

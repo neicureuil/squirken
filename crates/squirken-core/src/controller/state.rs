@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::forge::{ForgeAccount, RepoEntry, RepoSlug};
+use crate::actions::{RunDetail, Support, Workflow, WorkflowRun};
+use crate::forge::{ForgeAccount, ForgeKind, RepoEntry, RepoSlug};
 use crate::git::branch::{BranchInfo, BranchKind};
 use crate::git::commit::CommitDetails;
 use crate::git::diff::{DiffRow, FileDiff, ImageKind};
@@ -39,6 +40,8 @@ pub enum View {
     Files,
     /// The open repository's pull requests on its forge.
     PullRequests,
+    /// The open repository's CI workflows and runs on its forge.
+    Actions,
 }
 
 /// A fetch/pull fanned out over the workspace's repositories.
@@ -148,6 +151,42 @@ impl Pulls {
     }
 }
 
+/// The open repository's CI workflows and runs, on the account its pull requests are read from.
+#[derive(Debug, Clone)]
+pub struct Actions {
+    /// What the forge can do to a run.
+    pub support: Support,
+    /// Active workflows (`Arc`: taken out of the lock cheaply).
+    pub workflows: Arc<Vec<Workflow>>,
+    /// The latest runs, newest first.
+    pub runs: Arc<Vec<WorkflowRun>>,
+    /// Listings running (workflows and runs run together).
+    pub listings: u32,
+    /// The run shown in detail, and its jobs once loaded.
+    pub selected: Option<u64>,
+    pub detail: Option<Arc<RunDetail>>,
+    /// An action (run, re-run, cancel) is running.
+    pub acting: bool,
+}
+
+impl Actions {
+    pub fn new(kind: ForgeKind) -> Self {
+        Actions {
+            support: crate::actions::support(kind),
+            workflows: Default::default(),
+            runs: Default::default(),
+            listings: 0,
+            selected: None,
+            detail: None,
+            acting: false,
+        }
+    }
+
+    pub fn is_loading(&self) -> bool {
+        self.listings > 0
+    }
+}
+
 /// Live transfer progress for the status line.
 #[derive(Debug, Clone, Default)]
 pub struct Transfer {
@@ -233,6 +272,8 @@ pub struct State {
 
     /// The open repository's pull requests (`None`: its remote is on no connected account).
     pub pulls: Option<Pulls>,
+    /// The open repository's CI workflows and runs (`None` with `pulls`).
+    pub actions: Option<Actions>,
 
     // Commit composer: "Amend last commit" ticked, and HEAD as read for it.
     pub amend: bool,
@@ -290,6 +331,10 @@ pub struct State {
     pub pulls_rev: u64,
     /// Bumped whenever the pull request shown in detail (or its detail) changes.
     pub pull_rev: u64,
+    /// Bumped whenever `actions` changes, its detail aside.
+    pub actions_rev: u64,
+    /// Bumped whenever the run shown in detail (or its jobs) changes.
+    pub run_rev: u64,
     /// `(graph_rev, rows)`: when the graph became revision `graph_rev`, its
     /// first `rows` nodes were identical to the previous revision's (see
     /// `graph_changed_from`).

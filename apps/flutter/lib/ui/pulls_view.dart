@@ -10,10 +10,10 @@ import '../model/scope.dart';
 import '../theme.dart';
 import 'diff_pane.dart';
 import 'file_row.dart';
+import 'forge_kit.dart';
 import 'form_kit.dart';
 import 'graph/graph_layout.dart';
 import 'markdown_view.dart';
-import 'pressable.dart';
 import 'shell.dart';
 import 'workspace_changes.dart';
 
@@ -25,7 +25,7 @@ class PullsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
     final linked = AppScope.select(context, (m) => m.snap.pulls != null);
-    if (!linked) return const _NotLinked();
+    if (!linked) return NotLinked(icon: Icons.merge_type, title: tr('No pull requests to show'));
     final prefs = model.prefs;
     return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Resizable(
@@ -40,26 +40,6 @@ class PullsView extends StatelessWidget {
       ),
       const Expanded(child: _PullDetailPane()),
     ]);
-  }
-}
-
-class _NotLinked extends StatelessWidget {
-  const _NotLinked();
-
-  @override
-  Widget build(BuildContext context) {
-    final model = AppScope.read(context);
-    return Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Unavailable(
-          icon: Icons.merge_type,
-          title: tr('No pull requests to show'),
-          detail: tr(
-              "This repository's remote is on no connected account. Connect its GitHub, Gitea or Azure DevOps account."),
-        ),
-        ModalButton.primary(tr('Open Integrations'), onPressed: () => model.openSettings(SettingsTab.integrations)),
-      ]),
-    );
   }
 }
 
@@ -282,7 +262,7 @@ class _PullDetailViewState extends State<_PullDetailView> {
         _PullTab.checks => [
             () => const SizedBox(height: 8),
             if (d.checks.isEmpty) () => _Note(tr('No checks on this pull request')),
-            for (final c in d.checks) () => _CheckRow(check: c),
+            for (final c in d.checks) () => CheckLine(state: c.state, name: c.name, detail: c.description, url: c.url),
           ],
       },
       () => const SizedBox(height: 24),
@@ -358,7 +338,7 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           MetaChip(icon: Icons.call_split, text: '${pull.source} → ${pull.target}'),
-          if (detail.checkState case final checks?) _ChecksChip(checks),
+          if (detail.checkState case final checks?) ChecksChip(checks),
           if (open && detail.mergeable == false)
             MetaChip(icon: Icons.warning_amber_rounded, text: tr('Conflicts with %@', [pull.target]), mono: false),
         ]),
@@ -389,73 +369,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _ChecksChip extends StatelessWidget {
-  const _ChecksChip(this.checks);
-  final FfiCheckState checks;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = switch (checks) {
-      FfiCheckState.pending => tr('Checks running'),
-      FfiCheckState.success || FfiCheckState.skipped => tr('Checks passed'),
-      FfiCheckState.failure => tr('Checks failed'),
-    };
-    return MetaChip(icon: _checkIcon(checks), text: text, mono: false);
-  }
-}
-
-IconData _checkIcon(FfiCheckState state) => switch (state) {
-      FfiCheckState.pending => Icons.schedule,
-      FfiCheckState.success => Icons.check_circle_outline,
-      FfiCheckState.failure => Icons.error_outline,
-      FfiCheckState.skipped => Icons.remove_circle_outline,
-    };
-
-/// A CI check: its state, name and description; a click opens its page.
-class _CheckRow extends StatelessWidget {
-  const _CheckRow({required this.check});
-  final FfiPullCheck check;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = switch (check.state) {
-      FfiCheckState.pending => Palette.warn,
-      FfiCheckState.success => Palette.add,
-      FfiCheckState.failure => Palette.remove,
-      FfiCheckState.skipped => faintText(context),
-    };
-    final url = check.url;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Pressable(
-        onTap: url == null ? null : () => _openLink(context, url),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(children: [
-            Icon(_checkIcon(check.state), size: 16, color: color),
-            const SizedBox(width: 10),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 280),
-              child: Text(check.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(check.description,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: faintText(context))),
-            ),
-            if (url != null) Icon(Icons.open_in_new, size: 14, color: faintText(context)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-void _openLink(BuildContext context, String url) => AppScope.read(context).send(FfiCommand.openLink(url: url));
-
 class _Body extends StatelessWidget {
   const _Body({required this.text});
   final String text;
@@ -468,7 +381,7 @@ class _Body extends StatelessWidget {
           color: Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: MarkdownView(text, color: secondary(context), onLink: (url) => _openLink(context, url)),
+        child: MarkdownView(text, color: secondary(context), onLink: (url) => openLink(context, url)),
       );
 }
 
@@ -568,7 +481,7 @@ class _Entry extends StatelessWidget {
               ]),
               if (body.trim().isNotEmpty) ...[
                 const SizedBox(height: 3),
-                MarkdownView(body, onLink: (url) => _openLink(context, url)),
+                MarkdownView(body, onLink: (url) => openLink(context, url)),
               ],
             ]),
           ),

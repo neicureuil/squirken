@@ -185,9 +185,12 @@ class AppModel extends ChangeNotifier {
 
   void openBrowsedFile(String path) => send(FfiCommand.openFile(path: path));
 
-  /// From the overview, the file browser or the pull requests to the graph's `v`.
+  /// The view takes the graph's place, and its inspector's (files, pull requests, actions).
+  bool get graphHidden => view == FfiView.files || view == FfiView.pullRequests || view == FfiView.actions;
+
+  /// From the overview, the file browser, the pull requests or the actions to the graph's `v`.
   void _toGraph(FfiView v) {
-    if (view == FfiView.overview || view == FfiView.files || view == FfiView.pullRequests) view = v;
+    if (view == FfiView.overview || graphHidden) view = v;
     _syncFilesShown();
   }
 
@@ -275,10 +278,77 @@ class AppModel extends ChangeNotifier {
   void refresh() {
     send(const FfiCommand.refresh());
     if (view == FfiView.pullRequests) _refreshPulls();
+    if (view == FfiView.actions) _refreshActions();
   }
 
   void _refreshPulls() {
     if (snap.pulls != null) send(FfiCommand.refreshPulls(closed: pullsClosed));
+  }
+
+  // MARK: Actions
+
+  /// The active workflows and the latest runs (pulled when `actionsRev` moves).
+  List<FfiWorkflow> workflows = const [];
+  List<FfiWorkflowRun> runs = const [];
+
+  /// The jobs of the run shown (pulled when `runRev` moves).
+  FfiRunDetail? runDetail;
+
+  /// The runs listed are this workflow's (`FfiWorkflow.key`); `null`: every workflow's.
+  String? runsWorkflow;
+
+  BigInt? _actionsRev;
+  BigInt? _runRev;
+  int _actionsLoad = 0;
+  int _runLoad = 0;
+
+  /// When a workflow was last started: its run shows up on the forge a few seconds later.
+  DateTime? _dispatchedAt;
+
+  List<FfiWorkflowRun> get shownRuns =>
+      runsWorkflow == null ? runs : runs.where((r) => r.key == runsWorkflow).toList();
+
+  void showRunsOf(String? workflow) {
+    runsWorkflow = workflow;
+    notifyListeners();
+  }
+
+  void selectRun(int? id) => send(FfiCommand.selectRun(id: id));
+
+  void dispatchWorkflow(String workflow, String branch, List<FfiInputValue> inputs) {
+    _dispatchedAt = DateTime.now();
+    send(FfiCommand.dispatchWorkflow(workflow: workflow, branch: branch, inputs: inputs));
+  }
+
+  /// Re-list the runs, and the workflows when `workflows`.
+  void _refreshActions({bool workflows = true}) {
+    if (snap.actions != null) send(FfiCommand.refreshActions(workflows: workflows));
+  }
+
+  /// Whether the runs shown may still change: one is running, or one was just started.
+  bool get _runsMoving {
+    final started = _dispatchedAt;
+    if (started != null && DateTime.now().difference(started) < const Duration(minutes: 1)) return true;
+    return runs.any((r) => r.state == FfiCheckState.pending) || runDetail?.run.state == FfiCheckState.pending;
+  }
+
+  Future<void> _loadActions() async {
+    final load = ++_actionsLoad;
+    final list = await core.workflows();
+    final latest = await core.workflowRuns();
+    if (_disposed || load != _actionsLoad) return;
+    workflows = list;
+    runs = latest;
+    if (runsWorkflow != null && !list.any((w) => w.key == runsWorkflow)) runsWorkflow = null;
+    notifyListeners();
+  }
+
+  Future<void> _loadRunDetail() async {
+    final load = ++_runLoad;
+    final detail = await core.runDetail();
+    if (_disposed || load != _runLoad) return;
+    runDetail = detail;
+    notifyListeners();
   }
 
   /// The summary of a loaded commit, if the graph has it.
@@ -521,11 +591,11 @@ class AppModel extends ChangeNotifier {
   // MARK: Navigation & small actions
 
   void setView(FfiView v) {
-    // The pull requests are re-listed each time they are shown.
-    if (v == FfiView.pullRequests) {
+    // The pull requests and the actions are re-listed each time they are shown.
+    if (v == FfiView.pullRequests || v == FfiView.actions) {
       if (snap.repo == null) return;
       _showView(v);
-      _refreshPulls();
+      v == FfiView.actions ? _refreshActions() : _refreshPulls();
       return;
     }
     // The file browser opens on what was browsed last, else the selected commit, else the working tree.
@@ -1380,6 +1450,8 @@ class AppModel extends ChangeNotifier {
       fileRev: s.fileRev,
       pullsRev: s.pullsRev,
       pullRev: s.pullRev,
+      actionsRev: s.actionsRev,
+      runRev: s.runRev,
       workspaces: s.workspaces,
       activeWorkspace: s.activeWorkspace,
       overview: s.overview,
@@ -1401,6 +1473,7 @@ class AppModel extends ChangeNotifier {
       edit: s.edit,
       files: s.files,
       pulls: s.pulls,
+      actions: s.actions,
       amend: s.amend,
       amendBase: s.amendBase,
       rebase: s.rebase,
@@ -1450,7 +1523,8 @@ class AppModel extends ChangeNotifier {
       if (_repoPath != null) view = FfiView.history;
     }
     // On the repo screen, the WIP row selected means "changes"; the file browser stays while the core shows it.
-    final paneShown = (view == FfiView.files && snap.files != null) || view == FfiView.pullRequests;
+    final paneShown =
+        (view == FfiView.files && snap.files != null) || view == FfiView.pullRequests || view == FfiView.actions;
     if (view != FfiView.overview && !paneShown) {
       view = snap.selection is FfiSelection_WorkingTree ? FfiView.changes : FfiView.history;
     }
@@ -1474,6 +1548,14 @@ class AppModel extends ChangeNotifier {
     if (full || snap.pullRev != _pullRev) {
       _pullRev = snap.pullRev;
       _loadPullDetail();
+    }
+    if (full || snap.actionsRev != _actionsRev) {
+      _actionsRev = snap.actionsRev;
+      _loadActions();
+    }
+    if (full || snap.runRev != _runRev) {
+      _runRev = snap.runRev;
+      _loadRunDetail();
     }
     // A different file starts on its preview (for SVGs: not the source).
     final path = snap.diffRequest?.path;
@@ -1640,6 +1722,12 @@ class AppModel extends ChangeNotifier {
     // repository is watched): re-read them more often while they show.
     _timers.add(Timer.periodic(const Duration(seconds: 15), (_) {
       if (_changesShown && snap.windowFocused) core.send(command: const FfiCommand.refreshSummaries());
+    }));
+    // Follow the runs while one is running or was just started.
+    _timers.add(Timer.periodic(const Duration(seconds: 10), (_) {
+      if (view == FfiView.actions && snap.windowFocused && snap.actions?.loading == false && _runsMoving) {
+        _refreshActions(workflows: false);
+      }
     }));
   }
 }

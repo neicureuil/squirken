@@ -365,8 +365,8 @@ const Map<String, String> frStrings = {
   "Azure DevOps token rejected: %@": "Jeton Azure DevOps refusé : %@",
   "This Azure DevOps account has no organization URL.": "Ce compte Azure DevOps n'a pas d'URL d'organisation.",
   "Enter both an Azure DevOps organization and a token.": "Saisissez une organisation Azure DevOps et un jeton.",
-  "Azure DevOps Services or Server. The personal access token needs the Code (Read) scope; it is stored in the OS keychain.":
-      "Azure DevOps Services ou Server. Le jeton d'accès personnel doit avoir le scope Code (Read) ; il est stocké dans le trousseau du système.",
+  "Azure DevOps Services or Server. The personal access token needs the Code (Read) and Build (Read & execute) scopes; it is stored in the OS keychain.":
+      "Azure DevOps Services ou Server. Le jeton d'accès personnel doit avoir les scopes Code (Read) et Build (Read & execute) ; il est stocké dans le trousseau du système.",
   "Organization": "Organisation",
   "Live refresh unavailable (%@) — polling instead": "Actualisation en direct indisponible (%@) — actualisation périodique à la place",
   "Scanning %@…": "Recherche dans %@…",

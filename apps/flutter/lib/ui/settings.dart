@@ -513,7 +513,7 @@ class _IntegrationsTab extends StatelessWidget {
                   FfiForgeKind.gitea =>
                     tr('Self-hosted Gitea, Forgejo or Codeberg. The token is stored in the OS keychain.'),
                   FfiForgeKind.azureDevOps => tr(
-                      'Azure DevOps Services or Server. The personal access token needs the Code (Read) scope; it is stored in the OS keychain.'),
+                      'Azure DevOps Services or Server. The personal access token needs the Code (Read) and Build (Read & execute) scopes; it is stored in the OS keychain.'),
                 },
                 style: caption,
               ),

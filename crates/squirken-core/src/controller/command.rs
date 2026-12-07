@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use crate::forge::{ForgeKind, RepoEntry};
+use crate::actions::{RunDetail, Workflow, WorkflowRun};
 use crate::pulls::{MergeMethod, NewPull, PullDetail, PullRequest, ReviewVerdict};
 use crate::git::branch::SwitchOutcome;
 use crate::git::commit::{AmendBase, CommitDetails};
@@ -165,6 +166,18 @@ pub enum Command {
     OpenPullPage(u64),
     /// Open a link of a pull request's text in the browser (http and https only).
     OpenLink(String),
+
+    // Actions
+    /// Re-list the latest runs (and the workflows when `workflows`), and re-read the run shown.
+    RefreshActions { workflows: bool },
+    /// Show this run's jobs (`None`: none).
+    SelectRun(Option<u64>),
+    /// Run a workflow by hand on a branch of the remote, with its inputs' values.
+    DispatchWorkflow { workflow: String, branch: String, inputs: Vec<(String, String)> },
+    /// Run a run again: every job, or only the failed ones.
+    RerunRun { id: u64, failed_only: bool },
+    /// Cancel a running run.
+    CancelRun(u64),
 
     // Commit composer
     Commit(String),
@@ -343,6 +356,14 @@ pub(crate) enum Finished {
     PullUpstream { generation: u64, new: NewPull, result: Result<Option<String>, GitError> },
     /// A pull request action finished: its notices, and the pull request to show then (one just opened).
     PullActed { generation: u64, done: String, failed: String, result: Result<Option<u64>, String> },
+    /// The workflows (forge generation).
+    WorkflowsListed { generation: u64, result: Result<Vec<Workflow>, String> },
+    /// The latest runs (forge generation).
+    RunsListed { generation: u64, result: Result<Vec<WorkflowRun>, String> },
+    /// A run's jobs (forge generation, its id).
+    RunLoaded { generation: u64, id: u64, result: Result<Box<RunDetail>, String> },
+    /// An action on the workflows finished, with its notices.
+    ActionsActed { generation: u64, done: String, failed: String, result: Result<(), String> },
     UpdateChecked { interactive: bool, result: Result<crate::update::Release, String> },
     UpdateInstall(crate::update::InstallEvent),
 }

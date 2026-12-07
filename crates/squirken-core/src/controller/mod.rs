@@ -13,6 +13,7 @@
 //! end. When the controller needs an answer (a blocked checkout, credentials,
 //! a rejected push) it emits a `Prompt` and waits for the answering command.
 
+mod actions;
 mod command;
 mod handlers;
 mod load;
@@ -32,7 +33,7 @@ pub use command::{
 };
 pub use load::{LoadedDiff, RepoData};
 pub use state::{
-    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, OpenFile, Pulls,
+    Actions, BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, OpenFile, Pulls,
     Selection, State, Transfer, UpdateState, View, repo_display_name,
 };
 
@@ -108,8 +109,8 @@ struct Internal {
     files_gen: u64,
     /// Bumped by every file browser read, and when its file closes: an older `FileRead` is dropped.
     file_gen: u64,
-    /// Bumped when the pull requests' account or repository changes: older pull request work is dropped.
-    pulls_gen: u64,
+    /// Bumped when the forge link (account or repository) changes: older pull request and actions work is dropped.
+    forge_gen: u64,
     /// Sequence of working-tree status reads; the last applied one, so an
     /// older read landing late doesn't overwrite a newer status.
     status_seq: u64,
@@ -197,6 +198,7 @@ impl Core {
             edit: None,
             files: None,
             pulls: None,
+            actions: None,
             amend: false,
             amend_base: None,
             rebase: None,
@@ -220,6 +222,8 @@ impl Core {
             file_rev: 0,
             pulls_rev: 0,
             pull_rev: 0,
+            actions_rev: 0,
+            run_rev: 0,
             graph_prefix: (0, 0),
             repo_key: None,
         };

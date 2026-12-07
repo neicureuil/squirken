@@ -32,6 +32,7 @@ two-face = { version = "0.5.2", default-features = false, features = ["syntect-f
 tempfile = "3"
 dunce = "1"
 sha2 = "0.10"
+yaml-rust2 = { version = "0.13", default-features = false }
 
 [profile.release]
 opt-level = "z"     # optimize for small binary

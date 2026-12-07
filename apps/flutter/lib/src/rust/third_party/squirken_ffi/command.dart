@@ -228,6 +228,29 @@ sealed class FfiCommand with _$FfiCommand {
   /// Open a link of a pull request's text in the browser.
   const factory FfiCommand.openLink({required String url}) =
       FfiCommand_OpenLink;
+
+  /// Re-list the latest runs (and the workflows when `workflows`), and re-read the run shown.
+  const factory FfiCommand.refreshActions({required bool workflows}) =
+      FfiCommand_RefreshActions;
+
+  /// Show this run's jobs (`None`: none).
+  const factory FfiCommand.selectRun({PlatformInt64? id}) =
+      FfiCommand_SelectRun;
+
+  /// Run a workflow by hand on a branch of the remote.
+  const factory FfiCommand.dispatchWorkflow({
+    required String workflow,
+    required String branch,
+    required List<FfiInputValue> inputs,
+  }) = FfiCommand_DispatchWorkflow;
+
+  /// Run a run again: every job, or only the failed ones.
+  const factory FfiCommand.rerunRun({
+    required PlatformInt64 id,
+    required bool failedOnly,
+  }) = FfiCommand_RerunRun;
+  const factory FfiCommand.cancelRun({required PlatformInt64 id}) =
+      FfiCommand_CancelRun;
   const factory FfiCommand.commit({required String message}) =
       FfiCommand_Commit;
   const factory FfiCommand.setAmend({required bool on_}) = FfiCommand_SetAmend;
