@@ -369,10 +369,14 @@ class _Header extends StatelessWidget {
               icon: Icons.download_outlined,
               onPressed: () => model.send(FfiCommand.checkoutPull(number: pull.number))),
           ModalButton(tr('Open in browser'),
-              icon: Icons.open_in_new, onPressed: () => model.send(FfiCommand.openPullPage(number: pull.number))),
+              icon: Icons.open_in_new,
+              iconOnly: true,
+              onPressed: () => model.send(FfiCommand.openPullPage(number: pull.number))),
           if (open)
             ModalButton(tr('Close…'),
-                icon: Icons.block, onPressed: acting ? null : () => model.openConfirm(ClosePullConfirm(pull.number))),
+                icon: Icons.block,
+                iconOnly: true,
+                onPressed: acting ? null : () => model.openConfirm(ClosePullConfirm(pull.number))),
         ]),
       ]),
     );

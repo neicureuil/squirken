@@ -11,17 +11,22 @@ import 'pressable.dart';
 /// A modal / form button: outlined (secondary), filled accent (primary) or
 /// filled red (destructive). Disabled when `onPressed` is null.
 class ModalButton extends StatelessWidget {
-  const ModalButton(this.label, {super.key, required this.onPressed, this.icon})
+  const ModalButton(this.label, {super.key, required this.onPressed, this.icon, this.iconOnly = false})
       : _kind = _Kind.secondary;
   const ModalButton.primary(this.label, {super.key, required this.onPressed, this.icon})
-      : _kind = _Kind.primary;
+      : _kind = _Kind.primary,
+        iconOnly = false;
   const ModalButton.destructive(this.label, {super.key, required this.onPressed, this.icon})
-      : _kind = _Kind.destructive;
+      : _kind = _Kind.destructive,
+        iconOnly = false;
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final _Kind _kind;
+
+  /// Shows the icon alone, the label becoming its tooltip.
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +38,7 @@ class ModalButton extends StatelessWidget {
       _Kind.secondary => scheme.surface,
     };
     final fg = filled ? scheme.onPrimary : scheme.onSurface;
-    return Opacity(
+    final button = Opacity(
       opacity: onPressed == null ? 0.45 : 1,
       child: Material(
         color: bg,
@@ -47,15 +52,19 @@ class ModalButton extends StatelessWidget {
           // Sized to its label (no alignment: a Container with one expands).
           child: Container(
             height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: EdgeInsets.symmetric(horizontal: iconOnly ? 9 : 14),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: fg)),
+              if (icon != null) Icon(icon, size: 15, color: fg),
+              if (!iconOnly) ...[
+                if (icon != null) const SizedBox(width: 6),
+                Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: fg)),
+              ],
             ]),
           ),
         ),
       ),
     );
+    return iconOnly ? Tooltip(message: label, child: Semantics(label: label, child: button)) : button;
   }
 }
 
