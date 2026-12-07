@@ -22,6 +22,8 @@ keyring.workspace = true
 # Hosting integrations: GitHub (octocrab), Gitea and Azure DevOps (REST via reqwest).
 octocrab.workspace = true
 reqwest = { workspace = true, features = ["blocking"] }
+# Workflow files, read for their manual-run inputs.
+yaml-rust2.workspace = true
 # Checksum of the self-update download.
 sha2.workspace = true
 # Async runtime: blocking pool for git work, channels for the transport bridge.

@@ -72,7 +72,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1473363093;
+  int get rustContentHash => 117172510;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -125,6 +125,8 @@ abstract class RustLibApi extends BaseApi {
     required bool closed,
   });
 
+  Future<FfiRunDetail?> crateApiCoreHandleRunDetail({required CoreHandle that});
+
   void crateApiCoreHandleSend({
     required CoreHandle that,
     required FfiCommand command,
@@ -139,6 +141,14 @@ abstract class RustLibApi extends BaseApi {
     required bool refs,
     required bool status,
     required bool details,
+  });
+
+  Future<List<FfiWorkflowRun>> crateApiCoreHandleWorkflowRuns({
+    required CoreHandle that,
+  });
+
+  Future<List<FfiWorkflow>> crateApiCoreHandleWorkflows({
+    required CoreHandle that,
   });
 
   Future<List<FfiRepoChanges>> crateApiCoreHandleWorkspaceChanges({
@@ -588,6 +598,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<FfiRunDetail?> crateApiCoreHandleRunDetail({
+    required CoreHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCoreHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_ffi_run_detail,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreHandleRunDetailConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreHandleRunDetailConstMeta =>
+      const TaskConstMeta(
+        debugName: "CoreHandle_run_detail",
+        argNames: ["that"],
+      );
+
+  @override
   void crateApiCoreHandleSend({
     required CoreHandle that,
     required FfiCommand command,
@@ -601,7 +647,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_ffi_command(command, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -631,7 +677,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_core_signal_Sse(sink, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -660,7 +706,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_ffi_snapshot,
@@ -694,7 +740,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_bool(refs, serializer);
           sse_encode_bool(status, serializer);
           sse_encode_bool(details, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_ffi_snapshot,
@@ -714,6 +760,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<List<FfiWorkflowRun>> crateApiCoreHandleWorkflowRuns({
+    required CoreHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCoreHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_ffi_workflow_run,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreHandleWorkflowRunsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreHandleWorkflowRunsConstMeta =>
+      const TaskConstMeta(
+        debugName: "CoreHandle_workflow_runs",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<List<FfiWorkflow>> crateApiCoreHandleWorkflows({
+    required CoreHandle that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCoreHandle(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_ffi_workflow,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreHandleWorkflowsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreHandleWorkflowsConstMeta =>
+      const TaskConstMeta(
+        debugName: "CoreHandle_workflows",
+        argNames: ["that"],
+      );
+
+  @override
   Future<List<FfiRepoChanges>> crateApiCoreHandleWorkspaceChanges({
     required CoreHandle that,
   }) {
@@ -728,7 +846,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 21,
             port: port_,
           );
         },
@@ -758,7 +876,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 22,
             port: port_,
           );
         },
@@ -785,7 +903,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 23,
             port: port_,
           );
         },
@@ -810,7 +928,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(remote, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -893,6 +1011,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   bool dco_decode_box_autoadd_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
+  }
+
+  @protected
+  FfiActions dco_decode_box_autoadd_ffi_actions(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ffi_actions(raw);
   }
 
   @protected
@@ -1060,6 +1184,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiRunDetail dco_decode_box_autoadd_ffi_run_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ffi_run_detail(raw);
+  }
+
+  @protected
   FfiTransfer dco_decode_box_autoadd_ffi_transfer(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_ffi_transfer(raw);
@@ -1110,6 +1240,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double dco_decode_f_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
+  }
+
+  @protected
+  FfiActions dco_decode_ffi_actions(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return FfiActions(
+      loading: dco_decode_bool(arr[0]),
+      acting: dco_decode_bool(arr[1]),
+      selected: dco_decode_opt_box_autoadd_i_64(arr[2]),
+      rerunAll: dco_decode_bool(arr[3]),
+      rerunFailed: dco_decode_bool(arr[4]),
+      cancel: dco_decode_bool(arr[5]),
+    );
   }
 
   @protected
@@ -1482,33 +1628,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 81:
         return FfiCommand_OpenLink(url: dco_decode_String(raw[1]));
       case 82:
-        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
+        return FfiCommand_RefreshActions(workflows: dco_decode_bool(raw[1]));
       case 83:
-        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+        return FfiCommand_SelectRun(
+          id: dco_decode_opt_box_autoadd_i_64(raw[1]),
+        );
       case 84:
+        return FfiCommand_DispatchWorkflow(
+          workflow: dco_decode_String(raw[1]),
+          branch: dco_decode_String(raw[2]),
+          inputs: dco_decode_list_ffi_input_value(raw[3]),
+        );
+      case 85:
+        return FfiCommand_RerunRun(
+          id: dco_decode_i_64(raw[1]),
+          failedOnly: dco_decode_bool(raw[2]),
+        );
+      case 86:
+        return FfiCommand_CancelRun(id: dco_decode_i_64(raw[1]));
+      case 87:
+        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
+      case 88:
+        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+      case 89:
         return FfiCommand_SaveIdentity(
           identity: dco_decode_box_autoadd_ffi_identity(raw[1]),
         );
-      case 85:
+      case 90:
         return FfiCommand_SetFetchPrune(on_: dco_decode_bool(raw[1]));
-      case 86:
+      case 91:
         return FfiCommand_ConnectForge(
           kind: dco_decode_ffi_forge_kind(raw[1]),
           url: dco_decode_opt_String(raw[2]),
           token: dco_decode_String(raw[3]),
         );
-      case 87:
+      case 92:
         return FfiCommand_ForgeSearch(
           account: dco_decode_String(raw[1]),
           query: dco_decode_String(raw[2]),
         );
-      case 88:
+      case 93:
         return FfiCommand_DisconnectForge(account: dco_decode_String(raw[1]));
-      case 89:
+      case 94:
         return FfiCommand_CheckForUpdates(interactive: dco_decode_bool(raw[1]));
-      case 90:
+      case 95:
         return FfiCommand_InstallUpdate();
-      case 91:
+      case 96:
         return FfiCommand_OpenReleasePage();
       default:
         throw Exception("unreachable");
@@ -1913,6 +2078,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiInputKind dco_decode_ffi_input_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return FfiInputKind_Text();
+      case 1:
+        return FfiInputKind_Boolean();
+      case 2:
+        return FfiInputKind_Number();
+      case 3:
+        return FfiInputKind_Choice(options: dco_decode_list_String(raw[1]));
+      case 4:
+        return FfiInputKind_Environment();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  FfiInputValue dco_decode_ffi_input_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FfiInputValue(
+      name: dco_decode_String(arr[0]),
+      value: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
   FfiLine dco_decode_ffi_line(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2302,6 +2498,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiRunDetail dco_decode_ffi_run_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FfiRunDetail(
+      run: dco_decode_ffi_workflow_run(arr[0]),
+      jobs: dco_decode_list_ffi_run_job(arr[1]),
+    );
+  }
+
+  @protected
+  FfiRunJob dco_decode_ffi_run_job(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return FfiRunJob(
+      name: dco_decode_String(arr[0]),
+      state: dco_decode_ffi_check_state(arr[1]),
+      url: dco_decode_opt_String(arr[2]),
+      steps: dco_decode_list_ffi_run_step(arr[3]),
+    );
+  }
+
+  @protected
+  FfiRunStep dco_decode_ffi_run_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FfiRunStep(
+      name: dco_decode_String(arr[0]),
+      state: dco_decode_ffi_check_state(arr[1]),
+    );
+  }
+
+  @protected
   FfiSelection dco_decode_ffi_selection(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -2339,8 +2573,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FfiSnapshot dco_decode_ffi_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 43)
-      throw Exception('unexpected arr length: expect 43 but see ${arr.length}');
+    if (arr.length != 46)
+      throw Exception('unexpected arr length: expect 46 but see ${arr.length}');
     return FfiSnapshot(
       revision: dco_decode_u_64(arr[0]),
       graphRev: dco_decode_u_64(arr[1]),
@@ -2353,38 +2587,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fileRev: dco_decode_u_64(arr[8]),
       pullsRev: dco_decode_u_64(arr[9]),
       pullRev: dco_decode_u_64(arr[10]),
-      workspaces: dco_decode_list_ffi_workspace(arr[11]),
-      activeWorkspace: dco_decode_u_32(arr[12]),
-      overview: dco_decode_list_ffi_overview_row(arr[13]),
-      bulk: dco_decode_opt_box_autoadd_ffi_bulk(arr[14]),
-      repo: dco_decode_opt_box_autoadd_ffi_repo_info(arr[15]),
-      identity: dco_decode_ffi_identity(arr[16]),
-      defaultIdentity: dco_decode_ffi_identity(arr[17]),
-      fetchPrune: dco_decode_bool(arr[18]),
-      branches: dco_decode_list_ffi_branch(arr[19]),
-      tags: dco_decode_list_ffi_tag(arr[20]),
-      stashes: dco_decode_list_ffi_stash(arr[21]),
-      status: dco_decode_ffi_status(arr[22]),
-      merge: dco_decode_opt_box_autoadd_ffi_merge(arr[23]),
-      refFilter: dco_decode_ffi_ref_filter(arr[24]),
-      selection: dco_decode_ffi_selection(arr[25]),
-      commitDetails: dco_decode_opt_box_autoadd_ffi_commit_details(arr[26]),
-      diffRequest: dco_decode_opt_box_autoadd_ffi_diff_request(arr[27]),
-      conflict: dco_decode_opt_box_autoadd_ffi_conflict_file(arr[28]),
-      edit: dco_decode_opt_box_autoadd_ffi_edit_session(arr[29]),
-      files: dco_decode_opt_box_autoadd_ffi_file_browser(arr[30]),
-      pulls: dco_decode_opt_box_autoadd_ffi_pulls(arr[31]),
-      amend: dco_decode_bool(arr[32]),
-      amendBase: dco_decode_opt_box_autoadd_ffi_amend_base(arr[33]),
-      rebase: dco_decode_opt_box_autoadd_ffi_rebase_plan(arr[34]),
-      rebaseRunning: dco_decode_bool(arr[35]),
-      transfer: dco_decode_opt_box_autoadd_ffi_transfer(arr[36]),
-      busy: dco_decode_opt_String(arr[37]),
-      forges: dco_decode_list_ffi_forge(arr[38]),
-      forgeConnecting: dco_decode_bool(arr[39]),
-      windowFocused: dco_decode_bool(arr[40]),
-      watcherOk: dco_decode_bool(arr[41]),
-      update: dco_decode_ffi_update(arr[42]),
+      actionsRev: dco_decode_u_64(arr[11]),
+      runRev: dco_decode_u_64(arr[12]),
+      workspaces: dco_decode_list_ffi_workspace(arr[13]),
+      activeWorkspace: dco_decode_u_32(arr[14]),
+      overview: dco_decode_list_ffi_overview_row(arr[15]),
+      bulk: dco_decode_opt_box_autoadd_ffi_bulk(arr[16]),
+      repo: dco_decode_opt_box_autoadd_ffi_repo_info(arr[17]),
+      identity: dco_decode_ffi_identity(arr[18]),
+      defaultIdentity: dco_decode_ffi_identity(arr[19]),
+      fetchPrune: dco_decode_bool(arr[20]),
+      branches: dco_decode_list_ffi_branch(arr[21]),
+      tags: dco_decode_list_ffi_tag(arr[22]),
+      stashes: dco_decode_list_ffi_stash(arr[23]),
+      status: dco_decode_ffi_status(arr[24]),
+      merge: dco_decode_opt_box_autoadd_ffi_merge(arr[25]),
+      refFilter: dco_decode_ffi_ref_filter(arr[26]),
+      selection: dco_decode_ffi_selection(arr[27]),
+      commitDetails: dco_decode_opt_box_autoadd_ffi_commit_details(arr[28]),
+      diffRequest: dco_decode_opt_box_autoadd_ffi_diff_request(arr[29]),
+      conflict: dco_decode_opt_box_autoadd_ffi_conflict_file(arr[30]),
+      edit: dco_decode_opt_box_autoadd_ffi_edit_session(arr[31]),
+      files: dco_decode_opt_box_autoadd_ffi_file_browser(arr[32]),
+      pulls: dco_decode_opt_box_autoadd_ffi_pulls(arr[33]),
+      actions: dco_decode_opt_box_autoadd_ffi_actions(arr[34]),
+      amend: dco_decode_bool(arr[35]),
+      amendBase: dco_decode_opt_box_autoadd_ffi_amend_base(arr[36]),
+      rebase: dco_decode_opt_box_autoadd_ffi_rebase_plan(arr[37]),
+      rebaseRunning: dco_decode_bool(arr[38]),
+      transfer: dco_decode_opt_box_autoadd_ffi_transfer(arr[39]),
+      busy: dco_decode_opt_String(arr[40]),
+      forges: dco_decode_list_ffi_forge(arr[41]),
+      forgeConnecting: dco_decode_bool(arr[42]),
+      windowFocused: dco_decode_bool(arr[43]),
+      watcherOk: dco_decode_bool(arr[44]),
+      update: dco_decode_ffi_update(arr[45]),
     );
   }
 
@@ -2529,6 +2766,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiWorkflow dco_decode_ffi_workflow(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return FfiWorkflow(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      key: dco_decode_String(arr[2]),
+      dispatchable: dco_decode_bool(arr[3]),
+      inputs: dco_decode_list_ffi_workflow_input(arr[4]),
+    );
+  }
+
+  @protected
+  FfiWorkflowInput dco_decode_ffi_workflow_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return FfiWorkflowInput(
+      name: dco_decode_String(arr[0]),
+      description: dco_decode_String(arr[1]),
+      kind: dco_decode_ffi_input_kind(arr[2]),
+      default_: dco_decode_String(arr[3]),
+      required_: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  FfiWorkflowRun dco_decode_ffi_workflow_run(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return FfiWorkflowRun(
+      id: dco_decode_i_64(arr[0]),
+      workflow: dco_decode_String(arr[1]),
+      key: dco_decode_String(arr[2]),
+      title: dco_decode_String(arr[3]),
+      number: dco_decode_String(arr[4]),
+      branch: dco_decode_String(arr[5]),
+      event: dco_decode_String(arr[6]),
+      actor: dco_decode_String(arr[7]),
+      state: dco_decode_ffi_check_state(arr[8]),
+      updated: dco_decode_i_64(arr[9]),
+      url: dco_decode_String(arr[10]),
+    );
+  }
+
+  @protected
   FfiWorkspace dco_decode_ffi_workspace(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2632,6 +2920,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FfiInputValue> dco_decode_list_ffi_input_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_input_value).toList();
+  }
+
+  @protected
   List<FfiLine> dco_decode_list_ffi_line(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_ffi_line).toList();
@@ -2710,6 +3004,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FfiRunJob> dco_decode_list_ffi_run_job(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_run_job).toList();
+  }
+
+  @protected
+  List<FfiRunStep> dco_decode_list_ffi_run_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_run_step).toList();
+  }
+
+  @protected
   List<FfiSideRow> dco_decode_list_ffi_side_row(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_ffi_side_row).toList();
@@ -2737,6 +3043,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<FfiTag> dco_decode_list_ffi_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_ffi_tag).toList();
+  }
+
+  @protected
+  List<FfiWorkflow> dco_decode_list_ffi_workflow(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_workflow).toList();
+  }
+
+  @protected
+  List<FfiWorkflowInput> dco_decode_list_ffi_workflow_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_workflow_input).toList();
+  }
+
+  @protected
+  List<FfiWorkflowRun> dco_decode_list_ffi_workflow_run(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ffi_workflow_run).toList();
   }
 
   @protected
@@ -2773,6 +3097,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_bool(raw);
+  }
+
+  @protected
+  FfiActions? dco_decode_opt_box_autoadd_ffi_actions(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_ffi_actions(raw);
   }
 
   @protected
@@ -2918,6 +3248,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiRunDetail? dco_decode_opt_box_autoadd_ffi_run_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_ffi_run_detail(raw);
+  }
+
+  @protected
   FfiTransfer? dco_decode_opt_box_autoadd_ffi_transfer(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_ffi_transfer(raw);
@@ -3045,6 +3381,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_bool(deserializer));
+  }
+
+  @protected
+  FfiActions sse_decode_box_autoadd_ffi_actions(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ffi_actions(deserializer));
   }
 
   @protected
@@ -3248,6 +3590,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiRunDetail sse_decode_box_autoadd_ffi_run_detail(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ffi_run_detail(deserializer));
+  }
+
+  @protected
   FfiTransfer sse_decode_box_autoadd_ffi_transfer(
     SseDeserializer deserializer,
   ) {
@@ -3310,6 +3660,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double sse_decode_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat32();
+  }
+
+  @protected
+  FfiActions sse_decode_ffi_actions(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_loading = sse_decode_bool(deserializer);
+    var var_acting = sse_decode_bool(deserializer);
+    var var_selected = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_rerunAll = sse_decode_bool(deserializer);
+    var var_rerunFailed = sse_decode_bool(deserializer);
+    var var_cancel = sse_decode_bool(deserializer);
+    return FfiActions(
+      loading: var_loading,
+      acting: var_acting,
+      selected: var_selected,
+      rerunAll: var_rerunAll,
+      rerunFailed: var_rerunFailed,
+      cancel: var_cancel,
+    );
   }
 
   @protected
@@ -3744,18 +4113,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_url = sse_decode_String(deserializer);
         return FfiCommand_OpenLink(url: var_url);
       case 82:
+        var var_workflows = sse_decode_bool(deserializer);
+        return FfiCommand_RefreshActions(workflows: var_workflows);
+      case 83:
+        var var_id = sse_decode_opt_box_autoadd_i_64(deserializer);
+        return FfiCommand_SelectRun(id: var_id);
+      case 84:
+        var var_workflow = sse_decode_String(deserializer);
+        var var_branch = sse_decode_String(deserializer);
+        var var_inputs = sse_decode_list_ffi_input_value(deserializer);
+        return FfiCommand_DispatchWorkflow(
+          workflow: var_workflow,
+          branch: var_branch,
+          inputs: var_inputs,
+        );
+      case 85:
+        var var_id = sse_decode_i_64(deserializer);
+        var var_failedOnly = sse_decode_bool(deserializer);
+        return FfiCommand_RerunRun(id: var_id, failedOnly: var_failedOnly);
+      case 86:
+        var var_id = sse_decode_i_64(deserializer);
+        return FfiCommand_CancelRun(id: var_id);
+      case 87:
         var var_message = sse_decode_String(deserializer);
         return FfiCommand_Commit(message: var_message);
-      case 83:
+      case 88:
         var var_on_ = sse_decode_bool(deserializer);
         return FfiCommand_SetAmend(on_: var_on_);
-      case 84:
+      case 89:
         var var_identity = sse_decode_box_autoadd_ffi_identity(deserializer);
         return FfiCommand_SaveIdentity(identity: var_identity);
-      case 85:
+      case 90:
         var var_on_ = sse_decode_bool(deserializer);
         return FfiCommand_SetFetchPrune(on_: var_on_);
-      case 86:
+      case 91:
         var var_kind = sse_decode_ffi_forge_kind(deserializer);
         var var_url = sse_decode_opt_String(deserializer);
         var var_token = sse_decode_String(deserializer);
@@ -3764,19 +4155,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           url: var_url,
           token: var_token,
         );
-      case 87:
+      case 92:
         var var_account = sse_decode_String(deserializer);
         var var_query = sse_decode_String(deserializer);
         return FfiCommand_ForgeSearch(account: var_account, query: var_query);
-      case 88:
+      case 93:
         var var_account = sse_decode_String(deserializer);
         return FfiCommand_DisconnectForge(account: var_account);
-      case 89:
+      case 94:
         var var_interactive = sse_decode_bool(deserializer);
         return FfiCommand_CheckForUpdates(interactive: var_interactive);
-      case 90:
+      case 95:
         return FfiCommand_InstallUpdate();
-      case 91:
+      case 96:
         return FfiCommand_OpenReleasePage();
       default:
         throw UnimplementedError('');
@@ -4214,6 +4605,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       width: var_width,
       height: var_height,
     );
+  }
+
+  @protected
+  FfiInputKind sse_decode_ffi_input_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return FfiInputKind_Text();
+      case 1:
+        return FfiInputKind_Boolean();
+      case 2:
+        return FfiInputKind_Number();
+      case 3:
+        var var_options = sse_decode_list_String(deserializer);
+        return FfiInputKind_Choice(options: var_options);
+      case 4:
+        return FfiInputKind_Environment();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  FfiInputValue sse_decode_ffi_input_value(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_value = sse_decode_String(deserializer);
+    return FfiInputValue(name: var_name, value: var_value);
   }
 
   @protected
@@ -4657,6 +5078,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiRunDetail sse_decode_ffi_run_detail(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_run = sse_decode_ffi_workflow_run(deserializer);
+    var var_jobs = sse_decode_list_ffi_run_job(deserializer);
+    return FfiRunDetail(run: var_run, jobs: var_jobs);
+  }
+
+  @protected
+  FfiRunJob sse_decode_ffi_run_job(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_state = sse_decode_ffi_check_state(deserializer);
+    var var_url = sse_decode_opt_String(deserializer);
+    var var_steps = sse_decode_list_ffi_run_step(deserializer);
+    return FfiRunJob(
+      name: var_name,
+      state: var_state,
+      url: var_url,
+      steps: var_steps,
+    );
+  }
+
+  @protected
+  FfiRunStep sse_decode_ffi_run_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_state = sse_decode_ffi_check_state(deserializer);
+    return FfiRunStep(name: var_name, state: var_state);
+  }
+
+  @protected
   FfiSelection sse_decode_ffi_selection(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4707,6 +5159,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_fileRev = sse_decode_u_64(deserializer);
     var var_pullsRev = sse_decode_u_64(deserializer);
     var var_pullRev = sse_decode_u_64(deserializer);
+    var var_actionsRev = sse_decode_u_64(deserializer);
+    var var_runRev = sse_decode_u_64(deserializer);
     var var_workspaces = sse_decode_list_ffi_workspace(deserializer);
     var var_activeWorkspace = sse_decode_u_32(deserializer);
     var var_overview = sse_decode_list_ffi_overview_row(deserializer);
@@ -4734,6 +5188,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_edit = sse_decode_opt_box_autoadd_ffi_edit_session(deserializer);
     var var_files = sse_decode_opt_box_autoadd_ffi_file_browser(deserializer);
     var var_pulls = sse_decode_opt_box_autoadd_ffi_pulls(deserializer);
+    var var_actions = sse_decode_opt_box_autoadd_ffi_actions(deserializer);
     var var_amend = sse_decode_bool(deserializer);
     var var_amendBase = sse_decode_opt_box_autoadd_ffi_amend_base(deserializer);
     var var_rebase = sse_decode_opt_box_autoadd_ffi_rebase_plan(deserializer);
@@ -4757,6 +5212,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fileRev: var_fileRev,
       pullsRev: var_pullsRev,
       pullRev: var_pullRev,
+      actionsRev: var_actionsRev,
+      runRev: var_runRev,
       workspaces: var_workspaces,
       activeWorkspace: var_activeWorkspace,
       overview: var_overview,
@@ -4778,6 +5235,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       edit: var_edit,
       files: var_files,
       pulls: var_pulls,
+      actions: var_actions,
       amend: var_amend,
       amendBase: var_amendBase,
       rebase: var_rebase,
@@ -4927,6 +5385,69 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FfiView.values[inner];
+  }
+
+  @protected
+  FfiWorkflow sse_decode_ffi_workflow(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_key = sse_decode_String(deserializer);
+    var var_dispatchable = sse_decode_bool(deserializer);
+    var var_inputs = sse_decode_list_ffi_workflow_input(deserializer);
+    return FfiWorkflow(
+      id: var_id,
+      name: var_name,
+      key: var_key,
+      dispatchable: var_dispatchable,
+      inputs: var_inputs,
+    );
+  }
+
+  @protected
+  FfiWorkflowInput sse_decode_ffi_workflow_input(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    var var_kind = sse_decode_ffi_input_kind(deserializer);
+    var var_default_ = sse_decode_String(deserializer);
+    var var_required_ = sse_decode_bool(deserializer);
+    return FfiWorkflowInput(
+      name: var_name,
+      description: var_description,
+      kind: var_kind,
+      default_: var_default_,
+      required_: var_required_,
+    );
+  }
+
+  @protected
+  FfiWorkflowRun sse_decode_ffi_workflow_run(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_i_64(deserializer);
+    var var_workflow = sse_decode_String(deserializer);
+    var var_key = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_number = sse_decode_String(deserializer);
+    var var_branch = sse_decode_String(deserializer);
+    var var_event = sse_decode_String(deserializer);
+    var var_actor = sse_decode_String(deserializer);
+    var var_state = sse_decode_ffi_check_state(deserializer);
+    var var_updated = sse_decode_i_64(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    return FfiWorkflowRun(
+      id: var_id,
+      workflow: var_workflow,
+      key: var_key,
+      title: var_title,
+      number: var_number,
+      branch: var_branch,
+      event: var_event,
+      actor: var_actor,
+      state: var_state,
+      updated: var_updated,
+      url: var_url,
+    );
   }
 
   @protected
@@ -5102,6 +5623,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <FfiHunk>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_ffi_hunk(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiInputValue> sse_decode_list_ffi_input_value(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiInputValue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_input_value(deserializer));
     }
     return ans_;
   }
@@ -5285,6 +5820,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FfiRunJob> sse_decode_list_ffi_run_job(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiRunJob>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_run_job(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiRunStep> sse_decode_list_ffi_run_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiRunStep>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_run_step(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<FfiSideRow> sse_decode_list_ffi_side_row(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5347,6 +5906,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FfiWorkflow> sse_decode_list_ffi_workflow(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiWorkflow>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_workflow(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiWorkflowInput> sse_decode_list_ffi_workflow_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiWorkflowInput>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_workflow_input(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FfiWorkflowRun> sse_decode_list_ffi_workflow_run(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FfiWorkflowRun>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ffi_workflow_run(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<FfiWorkspace> sse_decode_list_ffi_workspace(
     SseDeserializer deserializer,
   ) {
@@ -5398,6 +5997,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_bool(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FfiActions? sse_decode_opt_box_autoadd_ffi_actions(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_ffi_actions(deserializer));
     } else {
       return null;
     }
@@ -5693,6 +6305,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FfiRunDetail? sse_decode_opt_box_autoadd_ffi_run_detail(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_ffi_run_detail(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   FfiTransfer? sse_decode_opt_box_autoadd_ffi_transfer(
     SseDeserializer deserializer,
   ) {
@@ -5863,6 +6488,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ffi_actions(
+    FfiActions self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_actions(self, serializer);
   }
 
   @protected
@@ -6100,6 +6734,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_ffi_run_detail(
+    FfiRunDetail self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_run_detail(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_ffi_transfer(
     FfiTransfer self,
     SseSerializer serializer,
@@ -6164,6 +6807,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_f_32(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat32(self);
+  }
+
+  @protected
+  void sse_encode_ffi_actions(FfiActions self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.loading, serializer);
+    sse_encode_bool(self.acting, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.selected, serializer);
+    sse_encode_bool(self.rerunAll, serializer);
+    sse_encode_bool(self.rerunFailed, serializer);
+    sse_encode_bool(self.cancel, serializer);
   }
 
   @protected
@@ -6565,41 +7219,63 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiCommand_OpenLink(url: final url):
         sse_encode_i_32(81, serializer);
         sse_encode_String(url, serializer);
-      case FfiCommand_Commit(message: final message):
+      case FfiCommand_RefreshActions(workflows: final workflows):
         sse_encode_i_32(82, serializer);
+        sse_encode_bool(workflows, serializer);
+      case FfiCommand_SelectRun(id: final id):
+        sse_encode_i_32(83, serializer);
+        sse_encode_opt_box_autoadd_i_64(id, serializer);
+      case FfiCommand_DispatchWorkflow(
+        workflow: final workflow,
+        branch: final branch,
+        inputs: final inputs,
+      ):
+        sse_encode_i_32(84, serializer);
+        sse_encode_String(workflow, serializer);
+        sse_encode_String(branch, serializer);
+        sse_encode_list_ffi_input_value(inputs, serializer);
+      case FfiCommand_RerunRun(id: final id, failedOnly: final failedOnly):
+        sse_encode_i_32(85, serializer);
+        sse_encode_i_64(id, serializer);
+        sse_encode_bool(failedOnly, serializer);
+      case FfiCommand_CancelRun(id: final id):
+        sse_encode_i_32(86, serializer);
+        sse_encode_i_64(id, serializer);
+      case FfiCommand_Commit(message: final message):
+        sse_encode_i_32(87, serializer);
         sse_encode_String(message, serializer);
       case FfiCommand_SetAmend(on_: final on_):
-        sse_encode_i_32(83, serializer);
+        sse_encode_i_32(88, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_SaveIdentity(identity: final identity):
-        sse_encode_i_32(84, serializer);
+        sse_encode_i_32(89, serializer);
         sse_encode_box_autoadd_ffi_identity(identity, serializer);
       case FfiCommand_SetFetchPrune(on_: final on_):
-        sse_encode_i_32(85, serializer);
+        sse_encode_i_32(90, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_ConnectForge(
         kind: final kind,
         url: final url,
         token: final token,
       ):
-        sse_encode_i_32(86, serializer);
+        sse_encode_i_32(91, serializer);
         sse_encode_ffi_forge_kind(kind, serializer);
         sse_encode_opt_String(url, serializer);
         sse_encode_String(token, serializer);
       case FfiCommand_ForgeSearch(account: final account, query: final query):
-        sse_encode_i_32(87, serializer);
+        sse_encode_i_32(92, serializer);
         sse_encode_String(account, serializer);
         sse_encode_String(query, serializer);
       case FfiCommand_DisconnectForge(account: final account):
-        sse_encode_i_32(88, serializer);
+        sse_encode_i_32(93, serializer);
         sse_encode_String(account, serializer);
       case FfiCommand_CheckForUpdates(interactive: final interactive):
-        sse_encode_i_32(89, serializer);
+        sse_encode_i_32(94, serializer);
         sse_encode_bool(interactive, serializer);
       case FfiCommand_InstallUpdate():
-        sse_encode_i_32(90, serializer);
+        sse_encode_i_32(95, serializer);
       case FfiCommand_OpenReleasePage():
-        sse_encode_i_32(91, serializer);
+        sse_encode_i_32(96, serializer);
     }
   }
 
@@ -6946,6 +7622,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ffi_input_kind(FfiInputKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case FfiInputKind_Text():
+        sse_encode_i_32(0, serializer);
+      case FfiInputKind_Boolean():
+        sse_encode_i_32(1, serializer);
+      case FfiInputKind_Number():
+        sse_encode_i_32(2, serializer);
+      case FfiInputKind_Choice(options: final options):
+        sse_encode_i_32(3, serializer);
+        sse_encode_list_String(options, serializer);
+      case FfiInputKind_Environment():
+        sse_encode_i_32(4, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_ffi_input_value(
+    FfiInputValue self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.value, serializer);
+  }
+
+  @protected
   void sse_encode_ffi_line(FfiLine self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_ffi_line_kind(self.kind, serializer);
@@ -7283,6 +7987,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ffi_run_detail(FfiRunDetail self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ffi_workflow_run(self.run, serializer);
+    sse_encode_list_ffi_run_job(self.jobs, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_run_job(FfiRunJob self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_ffi_check_state(self.state, serializer);
+    sse_encode_opt_String(self.url, serializer);
+    sse_encode_list_ffi_run_step(self.steps, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_run_step(FfiRunStep self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_ffi_check_state(self.state, serializer);
+  }
+
+  @protected
   void sse_encode_ffi_selection(FfiSelection self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
@@ -7325,6 +8052,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.fileRev, serializer);
     sse_encode_u_64(self.pullsRev, serializer);
     sse_encode_u_64(self.pullRev, serializer);
+    sse_encode_u_64(self.actionsRev, serializer);
+    sse_encode_u_64(self.runRev, serializer);
     sse_encode_list_ffi_workspace(self.workspaces, serializer);
     sse_encode_u_32(self.activeWorkspace, serializer);
     sse_encode_list_ffi_overview_row(self.overview, serializer);
@@ -7349,6 +8078,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_ffi_edit_session(self.edit, serializer);
     sse_encode_opt_box_autoadd_ffi_file_browser(self.files, serializer);
     sse_encode_opt_box_autoadd_ffi_pulls(self.pulls, serializer);
+    sse_encode_opt_box_autoadd_ffi_actions(self.actions, serializer);
     sse_encode_bool(self.amend, serializer);
     sse_encode_opt_box_autoadd_ffi_amend_base(self.amendBase, serializer);
     sse_encode_opt_box_autoadd_ffi_rebase_plan(self.rebase, serializer);
@@ -7473,6 +8203,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_ffi_view(FfiView self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_workflow(FfiWorkflow self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.key, serializer);
+    sse_encode_bool(self.dispatchable, serializer);
+    sse_encode_list_ffi_workflow_input(self.inputs, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_workflow_input(
+    FfiWorkflowInput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.description, serializer);
+    sse_encode_ffi_input_kind(self.kind, serializer);
+    sse_encode_String(self.default_, serializer);
+    sse_encode_bool(self.required_, serializer);
+  }
+
+  @protected
+  void sse_encode_ffi_workflow_run(
+    FfiWorkflowRun self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.id, serializer);
+    sse_encode_String(self.workflow, serializer);
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.number, serializer);
+    sse_encode_String(self.branch, serializer);
+    sse_encode_String(self.event, serializer);
+    sse_encode_String(self.actor, serializer);
+    sse_encode_ffi_check_state(self.state, serializer);
+    sse_encode_i_64(self.updated, serializer);
+    sse_encode_String(self.url, serializer);
   }
 
   @protected
@@ -7625,6 +8397,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_ffi_hunk(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_input_value(
+    List<FfiInputValue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_input_value(item, serializer);
     }
   }
 
@@ -7782,6 +8566,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_ffi_run_job(
+    List<FfiRunJob> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_run_job(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_run_step(
+    List<FfiRunStep> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_run_step(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_ffi_side_row(
     List<FfiSideRow> self,
     SseSerializer serializer,
@@ -7832,6 +8640,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_ffi_tag(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_workflow(
+    List<FfiWorkflow> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_workflow(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_workflow_input(
+    List<FfiWorkflowInput> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_workflow_input(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ffi_workflow_run(
+    List<FfiWorkflowRun> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ffi_workflow_run(item, serializer);
     }
   }
 
@@ -7894,6 +8738,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_bool(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_actions(
+    FfiActions? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_ffi_actions(self, serializer);
     }
   }
 
@@ -8197,6 +9054,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_ffi_run_detail(
+    FfiRunDetail? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_ffi_run_detail(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_ffi_transfer(
     FfiTransfer? self,
     SseSerializer serializer,
@@ -8363,6 +9233,10 @@ class CoreHandleImpl extends RustOpaque implements CoreHandle {
       .api
       .crateApiCoreHandlePullRequests(that: this, closed: closed);
 
+  /// The jobs of the run shown — pulled when `run_rev` moves.
+  Future<FfiRunDetail?> runDetail() =>
+      RustLib.instance.api.crateApiCoreHandleRunDetail(that: this);
+
   /// Send a command. Returns at once: its effects run in the background and
   /// report through the signal stream.
   void send({required FfiCommand command}) =>
@@ -8390,6 +9264,14 @@ class CoreHandleImpl extends RustOpaque implements CoreHandle {
     status: status,
     details: details,
   );
+
+  /// The latest runs — pulled when `actions_rev` moves.
+  Future<List<FfiWorkflowRun>> workflowRuns() =>
+      RustLib.instance.api.crateApiCoreHandleWorkflowRuns(that: this);
+
+  /// The active workflows — pulled when `actions_rev` moves.
+  Future<List<FfiWorkflow>> workflows() =>
+      RustLib.instance.api.crateApiCoreHandleWorkflows(that: this);
 
   /// Every workspace repository's changes in progress (while shown) —
   /// pulled when `changes_rev` moves, built off the UI isolate.

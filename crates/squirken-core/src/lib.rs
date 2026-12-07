@@ -13,12 +13,14 @@
 //!   gitea       Gitea REST discovery (async)
 //!   azure       Azure DevOps REST discovery (async)
 //!   pulls       pull requests on the open repository's forge (async)
+//!   actions     CI workflows and their runs on the open repository's forge (async)
 //!   syntax      syntax token classes for the diff view (no colors)
 //!   design      design tokens shared by every front end (lane colors…)
 //!
 //! Nothing here depends on a UI toolkit, so any front end (the iced app, a
 //! native macOS app over FFI) drives the same code.
 
+pub mod actions;
 pub mod auth;
 pub mod azure;
 pub mod controller;

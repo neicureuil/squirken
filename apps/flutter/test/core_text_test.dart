@@ -26,6 +26,14 @@ void main() {
     expect(CoreText.translate('Merged pull request #7'), 'Pull request #7 mergée');
   });
 
+  test('actions notices translate with their forge reason', () {
+    L10n.preference = AppLanguage.fr;
+    expect(CoreText.translate('Started Deploy on main'), 'Deploy lancé sur main');
+    expect(CoreText.translate("Couldn't cancel CI #12: the token was not accepted"),
+        "Impossible d'annuler CI #12 : le jeton n'a pas été accepté");
+    expect(CoreText.translate('Fill in env first.'), "Renseignez d'abord env.");
+  });
+
   test('bulk failures translate each part', () {
     L10n.preference = AppLanguage.fr;
     final out = CoreText.translate('repo-a: needs a merge');

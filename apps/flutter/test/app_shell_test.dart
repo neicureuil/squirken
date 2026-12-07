@@ -27,6 +27,8 @@ FfiSnapshot snapshot({
   FfiPulls? pulls,
   int pullsRev = 1,
   int pullRev = 1,
+  FfiActions? actions,
+  int runRev = 1,
   List<FfiWorkspace> workspaces = const [FfiWorkspace(name: 'Work', repos: ['/r/demo'])],
 }) =>
     FfiSnapshot(
@@ -41,6 +43,8 @@ FfiSnapshot snapshot({
       fileRev: BigInt.from(fileRev),
       pullsRev: BigInt.from(pullsRev),
       pullRev: BigInt.from(pullRev),
+      actionsRev: BigInt.one,
+      runRev: BigInt.from(runRev),
       workspaces: workspaces,
       activeWorkspace: 0,
       overview: const [FfiOverviewRow(path: '/r/demo', name: 'demo', pullable: false)],
@@ -58,6 +62,7 @@ FfiSnapshot snapshot({
       diffRequest: diffRequest,
       files: files,
       pulls: pulls,
+      actions: actions,
       amend: false,
       rebaseRunning: false,
       forges: const [],
@@ -145,6 +150,18 @@ class FakeCore implements CoreHandle {
   Future<List<FfiPullRequest>> pullRequests({required bool closed}) async => closed ? const [] : pulls;
   @override
   Future<FfiPullDetail?> pullDetail() async => detail;
+
+  /// What the actions view lists and shows.
+  List<FfiWorkflow> workflowList = const [];
+  List<FfiWorkflowRun> runList = const [];
+  FfiRunDetail? run;
+
+  @override
+  Future<List<FfiWorkflow>> workflows() async => workflowList;
+  @override
+  Future<List<FfiWorkflowRun>> workflowRuns() async => runList;
+  @override
+  Future<FfiRunDetail?> runDetail() async => run;
   @override
   Future<FfiFileView?> openFile() async => file;
   @override
@@ -273,6 +290,90 @@ void main() {
     core.event(const FfiEvent.repoSwitched());
     await settle(tester);
     expect(model.collapsedFileFolders, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+  });
+
+  testWidgets('the actions view lists the runs, shows one with its jobs and starts a workflow', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const repo = FfiRepoInfo(name: 'demo', path: '/r/demo', headBranch: 'main', detached: false);
+    const pulls = FfiPulls(repo: 'acme/demo', remote: 'origin', closedLoaded: false, loading: false, acting: false);
+    FfiActions actions({int? selected}) => FfiActions(
+          loading: false,
+          acting: false,
+          selected: selected,
+          rerunAll: true,
+          rerunFailed: true,
+          cancel: true,
+        );
+    const run = FfiWorkflowRun(
+      id: 12345678901,
+      workflow: 'CI',
+      key: 'ci.yml',
+      title: 'Fix the graph',
+      number: '42',
+      branch: 'main',
+      event: 'push',
+      actor: 'grace',
+      state: FfiCheckState.failure,
+      updated: 0,
+      url: 'https://github.com/acme/demo/actions/runs/12345678901',
+    );
+    const branches = [
+      FfiBranch(name: 'origin/main', kind: FfiBranchKind.remote, isHead: false, ahead: 0, behind: 0, fullRef: 'refs/remotes/origin/main'),
+    ];
+    final core = FakeCore(snapshot(repo: repo, branches: branches, pulls: pulls, actions: actions()))
+      ..workflowList = const [
+        FfiWorkflow(
+          id: '161335',
+          name: 'CI',
+          key: 'ci.yml',
+          dispatchable: true,
+          inputs: [FfiWorkflowInput(name: 'target', description: '', kind: FfiInputKind.text(), default_: 'staging', required_: true)],
+        ),
+      ]
+      ..runList = const [run];
+    core.onSend = (c) {
+      if (c case FfiCommand_SelectRun(:final id?)) {
+        core.run = const FfiRunDetail(run: run, jobs: [
+          FfiRunJob(
+            name: 'test',
+            state: FfiCheckState.failure,
+            steps: [FfiRunStep(name: 'Run the tests', state: FfiCheckState.failure)],
+          ),
+        ]);
+        core.change(
+            snapshot(revision: 2, repo: repo, branches: branches, pulls: pulls, actions: actions(selected: id), runRev: 2));
+      }
+    };
+    final model = AppModel(core, UiPrefs.memory());
+    await tester.pumpWidget(SquirkenApp(model: model));
+    await settle(tester);
+
+    model.setView(FfiView.actions);
+    await settle(tester);
+    expect(core.sent.last, const FfiCommand.refreshActions(workflows: true));
+    expect(find.text('Fix the graph'), findsOneWidget);
+
+    model.selectRun(run.id);
+    await settle(tester);
+    // A failed job starts unfolded on its steps.
+    expect(find.text('Run the tests'), findsOneWidget);
+    await tester.tap(find.text('Re-run failed jobs'));
+    expect(core.sent.last, const FfiCommand.rerunRun(id: 12345678901, failedOnly: true));
+
+    model.openSheet(const RunWorkflowSheet());
+    await settle(tester);
+    await tester.tap(find.text('Run workflow').last);
+    await settle(tester);
+    expect(
+      core.sent.last,
+      const FfiCommand.dispatchWorkflow(
+          workflow: '161335', branch: 'main', inputs: [FfiInputValue(name: 'target', value: 'staging')]),
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     model.dispose();

@@ -339,6 +339,24 @@ impl SquirkenCore {
         detail.map(|d| model::pull_detail(&d))
     }
 
+    /// The active workflows (empty until listed) — pulled when `snapshot().actions_rev` moves.
+    pub fn workflows(&self) -> Vec<FfiWorkflow> {
+        let list = self.inner.read(|c| c.actions.as_ref().map(|a| a.workflows.clone()));
+        list.map(|l| l.iter().map(model::workflow).collect()).unwrap_or_default()
+    }
+
+    /// The latest runs (empty until listed) — pulled when `snapshot().actions_rev` moves.
+    pub fn workflow_runs(&self) -> Vec<FfiWorkflowRun> {
+        let list = self.inner.read(|c| c.actions.as_ref().map(|a| a.runs.clone()));
+        list.map(|l| l.iter().map(model::workflow_run).collect()).unwrap_or_default()
+    }
+
+    /// The jobs of the run shown, once loaded — pulled when `snapshot().run_rev` moves.
+    pub fn run_detail(&self) -> Option<FfiRunDetail> {
+        let detail = self.inner.read(|c| c.actions.as_ref().and_then(|a| a.detail.clone()));
+        detail.map(|d| model::run_detail(&d))
+    }
+
     fn browsed_file(&self) -> Option<Arc<OpenFile>> {
         self.inner.read(|c| c.files.as_ref().and_then(|f| f.open.clone()))
     }
@@ -587,5 +605,34 @@ mod tests {
         let record = model::pull_request(&pull);
         assert_eq!((record.number, record.state, record.updated), (12, FfiPullState::Draft, 60));
         assert_eq!(record.source, "feat/login");
+    }
+
+    #[test]
+    fn actions_commands_and_records_mirror_the_core() {
+        let input = FfiInputValue { name: "env".into(), value: "staging".into() };
+        let dispatch = FfiCommand::DispatchWorkflow { workflow: "deploy.yml".into(), branch: "main".into(), inputs: vec![input] };
+        let Command::DispatchWorkflow { workflow, branch, inputs } = dispatch.into_command(None) else { panic!("not a dispatch") };
+        assert_eq!((workflow.as_str(), branch.as_str()), ("deploy.yml", "main"));
+        assert_eq!(inputs, [("env".to_string(), "staging".to_string())]);
+        // Run ids pass 32 bits on GitHub.
+        let rerun = FfiCommand::RerunRun { id: 12_345_678_901, failed_only: true };
+        assert!(matches!(rerun.into_command(None), Command::RerunRun { id: 12_345_678_901, failed_only: true }));
+
+        let workflow = squirken_core::actions::Workflow {
+            id: "161335".into(),
+            name: "Deploy".into(),
+            key: "deploy.yml".into(),
+            dispatchable: true,
+            inputs: vec![squirken_core::actions::WorkflowInput {
+                name: "env".into(),
+                description: String::new(),
+                kind: squirken_core::actions::InputKind::Choice(vec!["staging".into()]),
+                default: "staging".into(),
+                required: true,
+            }],
+        };
+        let record = model::workflow(&workflow);
+        assert_eq!(record.inputs[0].kind, FfiInputKind::Choice { options: vec!["staging".into()] });
+        assert!(record.dispatchable);
     }
 }

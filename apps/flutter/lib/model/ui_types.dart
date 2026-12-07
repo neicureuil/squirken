@@ -136,6 +136,12 @@ class ReviewPullSheet extends Sheet {
   final FfiPullRequest pull;
 }
 
+/// Run a workflow by hand (`workflow`: its id, else the first that can be).
+class RunWorkflowSheet extends Sheet {
+  const RunWorkflowSheet({this.workflow});
+  final String? workflow;
+}
+
 /// The Settings window (a sheet here: Flutter desktop has one window).
 class SettingsSheet extends Sheet {
   const SettingsSheet();

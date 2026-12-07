@@ -7,28 +7,7 @@ use super::{
     CheckState, MergeMethod, NewPull, PullCheck, PullComment, PullCommit, PullDetail, PullFile, PullFilter,
     PullRequest, PullReview, PullState, ReviewVerdict, Target, parse_time, summary_of,
 };
-use crate::azure::{API_VERSION, client, current_user_id, normalize_org};
-
-/// The organization's URL and the repository's API base on it.
-fn urls(target: &Target) -> Result<(String, String), String> {
-    let org = normalize_org(&target.server()?);
-    let api = format!("{org}/{}/_apis/git/repositories/{}", target.slug.owner, target.slug.name);
-    Ok((org, api))
-}
-
-fn get(target: &Target, url: String) -> Result<reqwest::RequestBuilder, String> {
-    Ok(with_auth(client()?.get(url), target))
-}
-
-fn with_auth(request: reqwest::RequestBuilder, target: &Target) -> reqwest::RequestBuilder {
-    request.basic_auth("", Some(&target.token)).query(&[("api-version", API_VERSION)])
-}
-
-#[derive(Deserialize)]
-struct List<T> {
-    #[serde(default = "Vec::new")]
-    value: Vec<T>,
-}
+use crate::azure::{List, client, current_user_id, get, repository_urls, with_auth};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -257,7 +236,7 @@ struct ChangeItem {
 }
 
 pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<PullRequest>, String> {
-    let (org, api) = urls(target)?;
+    let (org, api) = repository_urls(target)?;
     let status = match filter {
         PullFilter::Open => "active",
         PullFilter::Closed => "all",
@@ -273,7 +252,7 @@ pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<Pull
 }
 
 pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, String> {
-    let (org, api) = urls(target)?;
+    let (org, api) = repository_urls(target)?;
     let base = format!("{api}/pullRequests/{number}");
     let pull: Pull = super::json(get(target, base.clone())?).await?;
     let (commits, threads, statuses, iterations) = futures::join!(
@@ -325,7 +304,7 @@ struct Created {
 }
 
 pub(super) async fn create(target: &Target, new: &NewPull) -> Result<u64, String> {
-    let (_, api) = urls(target)?;
+    let (_, api) = repository_urls(target)?;
     let body = json!({
         "sourceRefName": format!("refs/heads/{}", new.source),
         "targetRefName": format!("refs/heads/{}", new.target),
@@ -339,7 +318,7 @@ pub(super) async fn create(target: &Target, new: &NewPull) -> Result<u64, String
 
 /// Update pull request `number`'s fields.
 async fn patch(target: &Target, number: u64, body: serde_json::Value) -> Result<(), String> {
-    let (_, api) = urls(target)?;
+    let (_, api) = repository_urls(target)?;
     let request = with_auth(client()?.patch(format!("{api}/pullrequests/{number}")), target).json(&body);
     super::send(request).await.map(drop)
 }
@@ -375,7 +354,7 @@ pub(super) async fn review(target: &Target, number: u64, verdict: ReviewVerdict,
         ReviewVerdict::Comment => None,
     };
     if let Some(vote) = vote {
-        let (org, api) = urls(target)?;
+        let (org, api) = repository_urls(target)?;
         let me = current_user_id(&org, &target.token).await?;
         let url = format!("{api}/pullRequests/{number}/reviewers/{me}");
         super::send(with_auth(client()?.put(url), target).json(&json!({ "vote": vote }))).await?;
@@ -384,7 +363,7 @@ pub(super) async fn review(target: &Target, number: u64, verdict: ReviewVerdict,
 }
 
 pub(super) async fn comment(target: &Target, number: u64, body: &str) -> Result<(), String> {
-    let (_, api) = urls(target)?;
+    let (_, api) = repository_urls(target)?;
     let thread = json!({ "comments": [{ "parentCommentId": 0, "content": body, "commentType": 1 }], "status": 1 });
     let request = with_auth(client()?.post(format!("{api}/pullRequests/{number}/threads")), target).json(&thread);
     super::send(request).await.map(drop)

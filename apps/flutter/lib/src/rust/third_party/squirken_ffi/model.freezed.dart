@@ -755,6 +755,386 @@ as BigInt,
 }
 
 /// @nodoc
+mixin _$FfiInputKind {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiInputKind);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiInputKind()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiInputKindCopyWith<$Res>  {
+$FfiInputKindCopyWith(FfiInputKind _, $Res Function(FfiInputKind) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiInputKind].
+extension FfiInputKindPatterns on FfiInputKind {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiInputKind_Text value)?  text,TResult Function( FfiInputKind_Boolean value)?  boolean,TResult Function( FfiInputKind_Number value)?  number,TResult Function( FfiInputKind_Choice value)?  choice,TResult Function( FfiInputKind_Environment value)?  environment,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiInputKind_Text() when text != null:
+return text(_that);case FfiInputKind_Boolean() when boolean != null:
+return boolean(_that);case FfiInputKind_Number() when number != null:
+return number(_that);case FfiInputKind_Choice() when choice != null:
+return choice(_that);case FfiInputKind_Environment() when environment != null:
+return environment(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiInputKind_Text value)  text,required TResult Function( FfiInputKind_Boolean value)  boolean,required TResult Function( FfiInputKind_Number value)  number,required TResult Function( FfiInputKind_Choice value)  choice,required TResult Function( FfiInputKind_Environment value)  environment,}){
+final _that = this;
+switch (_that) {
+case FfiInputKind_Text():
+return text(_that);case FfiInputKind_Boolean():
+return boolean(_that);case FfiInputKind_Number():
+return number(_that);case FfiInputKind_Choice():
+return choice(_that);case FfiInputKind_Environment():
+return environment(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiInputKind_Text value)?  text,TResult? Function( FfiInputKind_Boolean value)?  boolean,TResult? Function( FfiInputKind_Number value)?  number,TResult? Function( FfiInputKind_Choice value)?  choice,TResult? Function( FfiInputKind_Environment value)?  environment,}){
+final _that = this;
+switch (_that) {
+case FfiInputKind_Text() when text != null:
+return text(_that);case FfiInputKind_Boolean() when boolean != null:
+return boolean(_that);case FfiInputKind_Number() when number != null:
+return number(_that);case FfiInputKind_Choice() when choice != null:
+return choice(_that);case FfiInputKind_Environment() when environment != null:
+return environment(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  text,TResult Function()?  boolean,TResult Function()?  number,TResult Function( List<String> options)?  choice,TResult Function()?  environment,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiInputKind_Text() when text != null:
+return text();case FfiInputKind_Boolean() when boolean != null:
+return boolean();case FfiInputKind_Number() when number != null:
+return number();case FfiInputKind_Choice() when choice != null:
+return choice(_that.options);case FfiInputKind_Environment() when environment != null:
+return environment();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  text,required TResult Function()  boolean,required TResult Function()  number,required TResult Function( List<String> options)  choice,required TResult Function()  environment,}) {final _that = this;
+switch (_that) {
+case FfiInputKind_Text():
+return text();case FfiInputKind_Boolean():
+return boolean();case FfiInputKind_Number():
+return number();case FfiInputKind_Choice():
+return choice(_that.options);case FfiInputKind_Environment():
+return environment();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  text,TResult? Function()?  boolean,TResult? Function()?  number,TResult? Function( List<String> options)?  choice,TResult? Function()?  environment,}) {final _that = this;
+switch (_that) {
+case FfiInputKind_Text() when text != null:
+return text();case FfiInputKind_Boolean() when boolean != null:
+return boolean();case FfiInputKind_Number() when number != null:
+return number();case FfiInputKind_Choice() when choice != null:
+return choice(_that.options);case FfiInputKind_Environment() when environment != null:
+return environment();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiInputKind_Text extends FfiInputKind {
+  const FfiInputKind_Text(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiInputKind_Text);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiInputKind.text()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiInputKind_Boolean extends FfiInputKind {
+  const FfiInputKind_Boolean(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiInputKind_Boolean);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiInputKind.boolean()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiInputKind_Number extends FfiInputKind {
+  const FfiInputKind_Number(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiInputKind_Number);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiInputKind.number()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiInputKind_Choice extends FfiInputKind {
+  const FfiInputKind_Choice({required  List<String> options}): _options = options,super._();
+  
+
+ final  List<String> _options;
+ List<String> get options {
+  if (_options is EqualUnmodifiableListView) return _options;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_options);
+}
+
+
+/// Create a copy of FfiInputKind
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiInputKind_ChoiceCopyWith<FfiInputKind_Choice> get copyWith => _$FfiInputKind_ChoiceCopyWithImpl<FfiInputKind_Choice>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiInputKind_Choice&&const DeepCollectionEquality().equals(other.options, _options));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_options));
+}
+
+@override
+String toString() {
+    return 'FfiInputKind.choice(options: $options)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiInputKind_ChoiceCopyWith<$Res> implements $FfiInputKindCopyWith<$Res> {
+  factory $FfiInputKind_ChoiceCopyWith(FfiInputKind_Choice value, $Res Function(FfiInputKind_Choice) _then) = _$FfiInputKind_ChoiceCopyWithImpl;
+@useResult
+$Res call({
+ List<String> options
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiInputKind_ChoiceCopyWithImpl<$Res>
+    implements $FfiInputKind_ChoiceCopyWith<$Res> {
+  _$FfiInputKind_ChoiceCopyWithImpl(this._self, this._then);
+
+  final FfiInputKind_Choice _self;
+  final $Res Function(FfiInputKind_Choice) _then;
+
+/// Create a copy of FfiInputKind
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? options = null,}) {
+  return _then(FfiInputKind_Choice(
+options: null == options ? _self._options : options // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiInputKind_Environment extends FfiInputKind {
+  const FfiInputKind_Environment(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiInputKind_Environment);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiInputKind.environment()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
 mixin _$FfiRebaseAction {
 
 

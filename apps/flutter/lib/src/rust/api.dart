@@ -64,6 +64,9 @@ abstract class CoreHandle implements RustOpaqueInterface {
   /// The open pull requests, or the merged and closed ones — pulled when `pulls_rev` moves.
   Future<List<FfiPullRequest>> pullRequests({required bool closed});
 
+  /// The jobs of the run shown — pulled when `run_rev` moves.
+  Future<FfiRunDetail?> runDetail();
+
   /// Send a command. Returns at once: its effects run in the background and
   /// report through the signal stream.
   void send({required FfiCommand command});
@@ -83,6 +86,12 @@ abstract class CoreHandle implements RustOpaqueInterface {
     required bool status,
     required bool details,
   });
+
+  /// The latest runs — pulled when `actions_rev` moves.
+  Future<List<FfiWorkflowRun>> workflowRuns();
+
+  /// The active workflows — pulled when `actions_rev` moves.
+  Future<List<FfiWorkflow>> workflows();
 
   /// Every workspace repository's changes in progress (while shown) —
   /// pulled when `changes_rev` moves, built off the UI isolate.

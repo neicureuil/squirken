@@ -33,6 +33,7 @@ List<PaletteEntry> paletteEntries(AppModel model) {
     PaletteEntry(tr('Go to changes'), _shortcut('3'), () => model.setView(FfiView.changes)),
     PaletteEntry(tr('Browse files'), _shortcut('4'), () => model.setView(FfiView.files)),
     PaletteEntry(tr('Go to pull requests'), _shortcut('5'), () => model.setView(FfiView.pullRequests)),
+    PaletteEntry(tr('Go to actions'), _shortcut('6'), () => model.setView(FfiView.actions)),
     PaletteEntry(tr('Refresh'), _shortcut('R'), model.refresh),
   ];
   final repo = snap.repo;
@@ -50,6 +51,8 @@ List<PaletteEntry> paletteEntries(AppModel model) {
       PaletteEntry(tr('Find a commit…'), shortcutLabel('F'), model.openFind),
       if (snap.pulls != null)
         PaletteEntry(tr('Create pull request…'), tr('Pull requests'), () => model.openSheet(const CreatePullSheet())),
+      if (snap.actions != null)
+        PaletteEntry(tr('Run workflow…'), tr('Actions'), () => model.openSheet(const RunWorkflowSheet())),
       PaletteEntry(tr('Write a commit message'), shortcutLabel('C', shift: true), model.focusComposer),
     ]);
     if (snap.status.staged.isNotEmpty || snap.status.unstaged.isNotEmpty) {

@@ -616,6 +616,13 @@ impl Core {
             | Command::OpenPullPage(_)
             | Command::OpenLink(_) => self.pull_command(command),
 
+            // --- actions --------------------------------------------------
+            Command::RefreshActions { .. }
+            | Command::SelectRun(_)
+            | Command::DispatchWorkflow { .. }
+            | Command::RerunRun { .. }
+            | Command::CancelRun(_) => self.actions_command(command),
+
             // --- commit composer ------------------------------------------
             Command::Commit(message) => {
                 let identity = self.state.identity.clone();
@@ -724,7 +731,7 @@ impl Core {
                 let _ = crate::auth::delete_forge_token(&conn.account);
                 self.state.settings.forge_accounts.retain(|a| a.id() != id);
                 self.state.settings.save();
-                self.sync_pulls_link();
+                self.sync_forge_link();
             }
             Command::CheckForUpdates { interactive } => {
                 if self.state.update.is_busy() {
@@ -1167,7 +1174,7 @@ impl Core {
                     None => self.state.forges.push(ForgeConn { busy: true, ..ForgeConn::new(account.clone()) }),
                 }
                 self.notify_success(format!("Connected to {} as {}", kind.label(), account.login));
-                self.sync_pulls_link();
+                self.sync_forge_link();
                 self.emit(Event::ForgeConnected(id.clone()));
                 // Immediately load the account's repos.
                 self.spawn(Effect::future(async move {
@@ -1187,6 +1194,10 @@ impl Core {
             | Finished::PullLoaded { .. }
             | Finished::PullUpstream { .. }
             | Finished::PullActed { .. }) => self.pull_done(done),
+            done @ (Finished::WorkflowsListed { .. }
+            | Finished::RunsListed { .. }
+            | Finished::RunLoaded { .. }
+            | Finished::ActionsActed { .. }) => self.actions_done(done),
             Finished::ForgeReposLoaded { account, result } => {
                 // Dropped if the account was disconnected meanwhile.
                 let Some(conn) = self.state.forges.iter_mut().find(|f| f.account.id() == account) else {
@@ -1238,7 +1249,7 @@ impl Core {
             self.state.settings.save();
         }
         self.state.repo_info = Some(data.info);
-        self.sync_pulls_link();
+        self.sync_forge_link();
         // Prefer git config identity over the saved default; a workspace
         // override beats both (see `refresh_identity`).
         if data.identity.is_complete() {
@@ -1719,7 +1730,7 @@ impl Core {
         self.refresh_identity();
         self.clear_diff();
         self.close_files();
-        self.sync_pulls_link();
+        self.sync_forge_link();
         self.emit(Event::RepoClosed);
     }
 

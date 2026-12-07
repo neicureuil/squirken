@@ -127,6 +127,21 @@ impl CoreHandle {
         self.core.pull_detail()
     }
 
+    /// The active workflows — pulled when `actions_rev` moves.
+    pub fn workflows(&self) -> Vec<squirken_ffi::FfiWorkflow> {
+        self.core.workflows()
+    }
+
+    /// The latest runs — pulled when `actions_rev` moves.
+    pub fn workflow_runs(&self) -> Vec<squirken_ffi::FfiWorkflowRun> {
+        self.core.workflow_runs()
+    }
+
+    /// The jobs of the run shown — pulled when `run_rev` moves.
+    pub fn run_detail(&self) -> Option<squirken_ffi::FfiRunDetail> {
+        self.core.run_detail()
+    }
+
     /// The edited file's starting text.
     #[frb(sync)]
     pub fn edit_text(&self) -> Option<String> {

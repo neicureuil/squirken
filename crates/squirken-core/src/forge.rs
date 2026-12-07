@@ -24,6 +24,97 @@ pub(crate) fn http_client(mut headers: reqwest::header::HeaderMap) -> Result<req
         .map_err(|e| e.to_string())
 }
 
+/// A repository on its account's forge, with the token to reach it.
+#[derive(Debug, Clone)]
+pub struct Target {
+    pub account: ForgeAccount,
+    pub token: String,
+    pub slug: RepoSlug,
+}
+
+impl Target {
+    /// The server URL a Gitea or Azure DevOps account needs.
+    pub(crate) fn server(&self) -> Result<String, String> {
+        self.account.url.clone().ok_or_else(|| match self.account.kind {
+            ForgeKind::AzureDevOps => "This Azure DevOps account has no organization URL.".to_string(),
+            _ => "This Gitea account has no server URL.".to_string(),
+        })
+    }
+}
+
+/// An error answer's `{ "message": …, "errors": [{ "message": … }] }`.
+#[derive(Deserialize)]
+struct ErrorBody {
+    #[serde(default)]
+    message: String,
+    #[serde(default)]
+    errors: Vec<ErrorDetail>,
+}
+
+#[derive(Deserialize)]
+struct ErrorDetail {
+    #[serde(default)]
+    message: String,
+}
+
+/// Send `request`; an error status becomes the server's message.
+pub(crate) async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Response, String> {
+    let resp = request.send().await.map_err(|e| e.to_string())?;
+    let status = resp.status();
+    if token_rejected(status) {
+        return Err("the token was not accepted".into());
+    }
+    if status.is_success() {
+        return Ok(resp);
+    }
+    let text = resp.text().await.unwrap_or_default();
+    Err(match serde_json::from_str::<ErrorBody>(&text) {
+        Ok(body) => {
+            let details = body.errors.into_iter().map(|e| e.message).filter(|m| !m.is_empty());
+            let message: Vec<String> = std::iter::once(body.message).filter(|m| !m.is_empty()).chain(details).collect();
+            if message.is_empty() { format!("the server returned {status}") } else { message.join(" — ") }
+        }
+        Err(_) => format!("the server returned {status}"),
+    })
+}
+
+/// Send `request` and decode its JSON answer.
+pub(crate) async fn json<T: serde::de::DeserializeOwned>(request: reqwest::RequestBuilder) -> Result<T, String> {
+    send(request).await?.json().await.map_err(|e| format!("unexpected answer from the server: {e}"))
+}
+
+/// Send `request` and read its answer as text.
+pub(crate) async fn text(request: reqwest::RequestBuilder) -> Result<String, String> {
+    send(request).await?.text().await.map_err(|e| e.to_string())
+}
+
+/// Seconds since the epoch of an RFC 3339 time (`…T12:00:00.123+02:00`); 0 when unreadable.
+pub(crate) fn parse_time(s: &str) -> i64 {
+    fn num(s: &str, range: std::ops::Range<usize>) -> Option<i64> {
+        s.get(range)?.parse().ok()
+    }
+    let parsed = (|| {
+        let (y, mo, d) = (num(s, 0..4)?, num(s, 5..7)?, num(s, 8..10)?);
+        let (h, mi, se) = (num(s, 11..13)?, num(s, 14..16)?, num(s, 17..19)?);
+        // Days from civil (Howard Hinnant's algorithm).
+        let y = if mo <= 2 { y - 1 } else { y };
+        let era = y.div_euclid(400);
+        let yoe = y - era * 400;
+        let doy = (153 * (mo + if mo > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
+        let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
+        let rest = s[19..].trim_start_matches(|c: char| c == '.' || c.is_ascii_digit());
+        let offset = match rest.as_bytes().first() {
+            Some(b'+' | b'-') => {
+                let sign = if rest.starts_with('-') { -1 } else { 1 };
+                sign * (num(rest, 1..3)? * 3600 + num(rest, 4..6)? * 60)
+            }
+            _ => 0,
+        };
+        Some(days * 86_400 + h * 3600 + mi * 60 + se - offset)
+    })();
+    parsed.unwrap_or(0)
+}
+
 /// A repository surfaced from a hosting provider, trimmed to what the UI shows.
 #[derive(Debug, Clone)]
 pub struct RepoEntry {
@@ -213,6 +304,15 @@ mod tests {
             url: Some(crate::gitea::normalize_base(url)),
             login: login.into(),
         }
+    }
+
+    #[test]
+    fn times_parse_with_fractions_and_offsets() {
+        assert_eq!(parse_time("1970-01-01T00:00:00Z"), 0);
+        assert_eq!(parse_time("2024-05-01T10:00:00Z"), 1_714_557_600);
+        assert_eq!(parse_time("2024-05-01T12:00:00.1234567+02:00"), 1_714_557_600);
+        assert_eq!(parse_time("2024-05-01T08:30:00-01:30"), 1_714_557_600);
+        assert_eq!(parse_time("garbage"), 0);
     }
 
     #[test]

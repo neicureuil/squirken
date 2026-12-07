@@ -3,12 +3,12 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use crate::forge::ForgeAccount;
+use crate::forge::{ForgeAccount, Target};
 use crate::git::branch::BranchKind;
-use crate::pulls::{self, NewPull, Target};
+use crate::pulls::{self, NewPull};
 
 use super::command::{Command, Event, Finished};
-use super::state::{Pulls, View};
+use super::state::{Actions, Pulls, View};
 use super::{Core, Effect};
 
 impl Core {
@@ -23,14 +23,14 @@ impl Core {
             Command::SelectPull(number) => self.select_pull(number),
             Command::CreatePull { source, target, title, body, draft } => {
                 let Some(path) = self.open_path() else { return };
-                if self.pulls_target().is_none() {
+                if self.forge_target().is_none() {
                     return;
                 }
                 if title.trim().is_empty() {
                     self.notify_error("Give the pull request a title.".into());
                     return;
                 }
-                let generation = self.internal.pulls_gen;
+                let generation = self.internal.forge_gen;
                 let new = NewPull { source: source.clone(), target, title: title.trim().to_string(), body, draft };
                 self.blocking(move || {
                     let result = crate::git::repo::open(&path).and_then(|r| crate::git::branch::upstream_of(&r, &source));
@@ -102,7 +102,7 @@ impl Core {
             | Finished::PullLoaded { generation, .. }
             | Finished::PullUpstream { generation, .. }
             | Finished::PullActed { generation, .. }
-                if generation != self.internal.pulls_gen => {}
+                if generation != self.internal.forge_gen => {}
             Finished::PullsListed { closed, result, .. } => {
                 let Some(pulls) = self.state.pulls.as_mut() else { return };
                 pulls.listings = pulls.listings.saturating_sub(1);
@@ -154,7 +154,7 @@ impl Core {
     }
 
     /// Match the open repository's remote against the accounts; a new match drops what the previous one read.
-    pub(super) fn sync_pulls_link(&mut self) {
+    pub(super) fn sync_forge_link(&mut self) {
         let accounts: Vec<ForgeAccount> = self.state.forges.iter().map(|f| f.account.clone()).collect();
         let remote = self.state.repo_info.as_ref().and_then(|i| i.remote.clone());
         let link = remote.and_then(|(name, url)| {
@@ -164,9 +164,12 @@ impl Core {
         if link == current {
             return;
         }
-        self.internal.pulls_gen += 1;
+        self.internal.forge_gen += 1;
         self.state.pulls_rev += 1;
         self.state.pull_rev += 1;
+        self.state.actions_rev += 1;
+        self.state.run_rev += 1;
+        self.state.actions = link.as_ref().map(|(account, ..)| Actions::new(account.kind));
         self.state.pulls = link.map(|(account, slug, remote)| Pulls {
             account,
             slug,
@@ -180,8 +183,8 @@ impl Core {
         });
     }
 
-    /// Where the pull requests are read, with the account's token; says why when it can't.
-    fn pulls_target(&mut self) -> Option<Target> {
+    /// Where the pull requests and actions are read, with the account's token; says why when it can't.
+    pub(super) fn forge_target(&mut self) -> Option<Target> {
         let Some(pulls) = &self.state.pulls else {
             self.notify_error("This repository's remote is on no connected account.".into());
             return None;
@@ -196,16 +199,16 @@ impl Core {
 
     /// List the open pull requests, or the merged and closed ones.
     fn list_pulls(&mut self, closed: bool) {
-        // Unlinked: nothing to list, and nothing to say (pulls_target would).
+        // Unlinked: nothing to list, and nothing to say (forge_target would).
         if self.state.pulls.is_none() {
             return;
         }
-        let Some(target) = self.pulls_target() else { return };
+        let Some(target) = self.forge_target() else { return };
         if let Some(pulls) = self.state.pulls.as_mut() {
             pulls.listings += 1;
         }
         self.state.pulls_rev += 1;
-        let generation = self.internal.pulls_gen;
+        let generation = self.internal.forge_gen;
         let filter = if closed { pulls::PullFilter::Closed } else { pulls::PullFilter::Open };
         self.spawn(Effect::future(async move {
             let result = pulls::list(target, filter).await;
@@ -222,8 +225,8 @@ impl Core {
         }
         self.state.pull_rev += 1;
         let Some(number) = number else { return };
-        let Some(target) = self.pulls_target() else { return };
-        let generation = self.internal.pulls_gen;
+        let Some(target) = self.forge_target() else { return };
+        let generation = self.internal.forge_gen;
         self.spawn(Effect::future(async move {
             let result = pulls::detail(target, number).await.map(Box::new);
             Finished::PullLoaded { generation, number, result }.into()
@@ -236,12 +239,12 @@ impl Core {
         F: FnOnce(Target) -> Fut,
         Fut: Future<Output = Result<Option<u64>, String>> + Send + 'static,
     {
-        let Some(target) = self.pulls_target() else { return };
+        let Some(target) = self.forge_target() else { return };
         if let Some(pulls) = self.state.pulls.as_mut() {
             pulls.acting = true;
         }
         self.state.pulls_rev += 1;
-        let generation = self.internal.pulls_gen;
+        let generation = self.internal.forge_gen;
         let work = act(target);
         self.spawn(Effect::future(async move {
             Finished::PullActed { generation, done, failed, result: work.await }.into()

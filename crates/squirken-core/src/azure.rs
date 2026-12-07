@@ -7,7 +7,7 @@
 
 use serde::Deserialize;
 
-use crate::forge::RepoEntry;
+use crate::forge::{RepoEntry, Target};
 
 /// Old enough for Azure DevOps Server 2020; Services accepts it too.
 pub(crate) const API_VERSION: &str = "6.0";
@@ -34,6 +34,30 @@ pub(crate) fn client() -> Result<reqwest::Client, String> {
     let mut headers = HeaderMap::new();
     headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
     crate::forge::http_client(headers)
+}
+
+/// `request` authenticated with `target`'s token, at `API_VERSION`.
+pub(crate) fn with_auth(request: reqwest::RequestBuilder, target: &Target) -> reqwest::RequestBuilder {
+    request.basic_auth("", Some(&target.token)).query(&[("api-version", API_VERSION)])
+}
+
+/// A GET of `url` authenticated with `target`'s token.
+pub(crate) fn get(target: &Target, url: String) -> Result<reqwest::RequestBuilder, String> {
+    Ok(with_auth(client()?.get(url), target))
+}
+
+/// The organization's URL and `target`'s repository API base on it.
+pub(crate) fn repository_urls(target: &Target) -> Result<(String, String), String> {
+    let org = normalize_org(&target.server()?);
+    let api = format!("{org}/{}/_apis/git/repositories/{}", target.slug.owner, target.slug.name);
+    Ok((org, api))
+}
+
+/// A listing's `{ "value": [...] }`.
+#[derive(Deserialize)]
+pub(crate) struct List<T> {
+    #[serde(default = "Vec::new")]
+    pub(crate) value: Vec<T>,
 }
 
 /// GET `url` with the token and decode its JSON.

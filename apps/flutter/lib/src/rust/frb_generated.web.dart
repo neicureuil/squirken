@@ -64,6 +64,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
+  FfiActions dco_decode_box_autoadd_ffi_actions(dynamic raw);
+
+  @protected
   FfiAmendBase dco_decode_box_autoadd_ffi_amend_base(dynamic raw);
 
   @protected
@@ -145,6 +148,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiRepoSummary dco_decode_box_autoadd_ffi_repo_summary(dynamic raw);
 
   @protected
+  FfiRunDetail dco_decode_box_autoadd_ffi_run_detail(dynamic raw);
+
+  @protected
   FfiTransfer dco_decode_box_autoadd_ffi_transfer(dynamic raw);
 
   @protected
@@ -164,6 +170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_32(dynamic raw);
+
+  @protected
+  FfiActions dco_decode_ffi_actions(dynamic raw);
 
   @protected
   FfiAmendBase dco_decode_ffi_amend_base(dynamic raw);
@@ -277,6 +286,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiImageVersion dco_decode_ffi_image_version(dynamic raw);
 
   @protected
+  FfiInputKind dco_decode_ffi_input_kind(dynamic raw);
+
+  @protected
+  FfiInputValue dco_decode_ffi_input_value(dynamic raw);
+
+  @protected
   FfiLine dco_decode_ffi_line(dynamic raw);
 
   @protected
@@ -367,6 +382,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiReviewVerdict dco_decode_ffi_review_verdict(dynamic raw);
 
   @protected
+  FfiRunDetail dco_decode_ffi_run_detail(dynamic raw);
+
+  @protected
+  FfiRunJob dco_decode_ffi_run_job(dynamic raw);
+
+  @protected
+  FfiRunStep dco_decode_ffi_run_step(dynamic raw);
+
+  @protected
   FfiSelection dco_decode_ffi_selection(dynamic raw);
 
   @protected
@@ -407,6 +431,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiView dco_decode_ffi_view(dynamic raw);
+
+  @protected
+  FfiWorkflow dco_decode_ffi_workflow(dynamic raw);
+
+  @protected
+  FfiWorkflowInput dco_decode_ffi_workflow_input(dynamic raw);
+
+  @protected
+  FfiWorkflowRun dco_decode_ffi_workflow_run(dynamic raw);
 
   @protected
   FfiWorkspace dco_decode_ffi_workspace(dynamic raw);
@@ -451,6 +484,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FfiHunk> dco_decode_list_ffi_hunk(dynamic raw);
 
   @protected
+  List<FfiInputValue> dco_decode_list_ffi_input_value(dynamic raw);
+
+  @protected
   List<FfiLine> dco_decode_list_ffi_line(dynamic raw);
 
   @protected
@@ -490,6 +526,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FfiRepoChanges> dco_decode_list_ffi_repo_changes(dynamic raw);
 
   @protected
+  List<FfiRunJob> dco_decode_list_ffi_run_job(dynamic raw);
+
+  @protected
+  List<FfiRunStep> dco_decode_list_ffi_run_step(dynamic raw);
+
+  @protected
   List<FfiSideRow> dco_decode_list_ffi_side_row(dynamic raw);
 
   @protected
@@ -503,6 +545,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FfiTag> dco_decode_list_ffi_tag(dynamic raw);
+
+  @protected
+  List<FfiWorkflow> dco_decode_list_ffi_workflow(dynamic raw);
+
+  @protected
+  List<FfiWorkflowInput> dco_decode_list_ffi_workflow_input(dynamic raw);
+
+  @protected
+  List<FfiWorkflowRun> dco_decode_list_ffi_workflow_run(dynamic raw);
 
   @protected
   List<FfiWorkspace> dco_decode_list_ffi_workspace(dynamic raw);
@@ -521,6 +572,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  FfiActions? dco_decode_opt_box_autoadd_ffi_actions(dynamic raw);
 
   @protected
   FfiAmendBase? dco_decode_opt_box_autoadd_ffi_amend_base(dynamic raw);
@@ -594,6 +648,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiRepoSummary? dco_decode_opt_box_autoadd_ffi_repo_summary(dynamic raw);
 
   @protected
+  FfiRunDetail? dco_decode_opt_box_autoadd_ffi_run_detail(dynamic raw);
+
+  @protected
   FfiTransfer? dco_decode_opt_box_autoadd_ffi_transfer(dynamic raw);
 
   @protected
@@ -657,6 +714,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  FfiActions sse_decode_box_autoadd_ffi_actions(SseDeserializer deserializer);
 
   @protected
   FfiAmendBase sse_decode_box_autoadd_ffi_amend_base(
@@ -776,6 +836,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FfiRunDetail sse_decode_box_autoadd_ffi_run_detail(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FfiTransfer sse_decode_box_autoadd_ffi_transfer(SseDeserializer deserializer);
 
   @protected
@@ -799,6 +864,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  FfiActions sse_decode_ffi_actions(SseDeserializer deserializer);
 
   @protected
   FfiAmendBase sse_decode_ffi_amend_base(SseDeserializer deserializer);
@@ -916,6 +984,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiImageVersion sse_decode_ffi_image_version(SseDeserializer deserializer);
 
   @protected
+  FfiInputKind sse_decode_ffi_input_kind(SseDeserializer deserializer);
+
+  @protected
+  FfiInputValue sse_decode_ffi_input_value(SseDeserializer deserializer);
+
+  @protected
   FfiLine sse_decode_ffi_line(SseDeserializer deserializer);
 
   @protected
@@ -1006,6 +1080,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiReviewVerdict sse_decode_ffi_review_verdict(SseDeserializer deserializer);
 
   @protected
+  FfiRunDetail sse_decode_ffi_run_detail(SseDeserializer deserializer);
+
+  @protected
+  FfiRunJob sse_decode_ffi_run_job(SseDeserializer deserializer);
+
+  @protected
+  FfiRunStep sse_decode_ffi_run_step(SseDeserializer deserializer);
+
+  @protected
   FfiSelection sse_decode_ffi_selection(SseDeserializer deserializer);
 
   @protected
@@ -1046,6 +1129,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiView sse_decode_ffi_view(SseDeserializer deserializer);
+
+  @protected
+  FfiWorkflow sse_decode_ffi_workflow(SseDeserializer deserializer);
+
+  @protected
+  FfiWorkflowInput sse_decode_ffi_workflow_input(SseDeserializer deserializer);
+
+  @protected
+  FfiWorkflowRun sse_decode_ffi_workflow_run(SseDeserializer deserializer);
 
   @protected
   FfiWorkspace sse_decode_ffi_workspace(SseDeserializer deserializer);
@@ -1096,6 +1188,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FfiHunk> sse_decode_list_ffi_hunk(SseDeserializer deserializer);
+
+  @protected
+  List<FfiInputValue> sse_decode_list_ffi_input_value(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<FfiLine> sse_decode_list_ffi_line(SseDeserializer deserializer);
@@ -1155,6 +1252,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<FfiRunJob> sse_decode_list_ffi_run_job(SseDeserializer deserializer);
+
+  @protected
+  List<FfiRunStep> sse_decode_list_ffi_run_step(SseDeserializer deserializer);
+
+  @protected
   List<FfiSideRow> sse_decode_list_ffi_side_row(SseDeserializer deserializer);
 
   @protected
@@ -1170,6 +1273,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FfiTag> sse_decode_list_ffi_tag(SseDeserializer deserializer);
+
+  @protected
+  List<FfiWorkflow> sse_decode_list_ffi_workflow(SseDeserializer deserializer);
+
+  @protected
+  List<FfiWorkflowInput> sse_decode_list_ffi_workflow_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<FfiWorkflowRun> sse_decode_list_ffi_workflow_run(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<FfiWorkspace> sse_decode_list_ffi_workspace(
@@ -1190,6 +1306,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  FfiActions? sse_decode_opt_box_autoadd_ffi_actions(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FfiAmendBase? sse_decode_opt_box_autoadd_ffi_amend_base(
@@ -1297,6 +1418,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FfiRunDetail? sse_decode_opt_box_autoadd_ffi_run_detail(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FfiTransfer? sse_decode_opt_box_autoadd_ffi_transfer(
     SseDeserializer deserializer,
   );
@@ -1373,6 +1499,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_ffi_actions(
+    FfiActions self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_ffi_amend_base(
@@ -1528,6 +1660,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_ffi_run_detail(
+    FfiRunDetail self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_ffi_transfer(
     FfiTransfer self,
     SseSerializer serializer,
@@ -1559,6 +1697,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_actions(FfiActions self, SseSerializer serializer);
 
   @protected
   void sse_encode_ffi_amend_base(FfiAmendBase self, SseSerializer serializer);
@@ -1702,6 +1843,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_ffi_input_kind(FfiInputKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_input_value(FfiInputValue self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ffi_line(FfiLine self, SseSerializer serializer);
 
   @protected
@@ -1816,6 +1963,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_ffi_run_detail(FfiRunDetail self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_run_job(FfiRunJob self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_run_step(FfiRunStep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ffi_selection(FfiSelection self, SseSerializer serializer);
 
   @protected
@@ -1862,6 +2018,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ffi_view(FfiView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_workflow(FfiWorkflow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_workflow_input(
+    FfiWorkflowInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_ffi_workflow_run(
+    FfiWorkflowRun self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_ffi_workspace(FfiWorkspace self, SseSerializer serializer);
@@ -1928,6 +2099,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_ffi_hunk(List<FfiHunk> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_ffi_input_value(
+    List<FfiInputValue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_ffi_line(List<FfiLine> self, SseSerializer serializer);
@@ -2005,6 +2182,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_ffi_run_job(
+    List<FfiRunJob> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ffi_run_step(
+    List<FfiRunStep> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_ffi_side_row(
     List<FfiSideRow> self,
     SseSerializer serializer,
@@ -2024,6 +2213,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_ffi_tag(List<FfiTag> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_ffi_workflow(
+    List<FfiWorkflow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ffi_workflow_input(
+    List<FfiWorkflowInput> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ffi_workflow_run(
+    List<FfiWorkflowRun> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_ffi_workspace(
@@ -2054,6 +2261,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_actions(
+    FfiActions? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_ffi_amend_base(
@@ -2190,6 +2403,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_ffi_repo_summary(
     FfiRepoSummary? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_run_detail(
+    FfiRunDetail? self,
     SseSerializer serializer,
   );
 

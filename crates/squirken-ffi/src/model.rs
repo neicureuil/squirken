@@ -3,8 +3,9 @@
 
 use std::path::Path;
 
+use squirken_core::actions::{InputKind, RunDetail, Workflow, WorkflowRun};
 use squirken_core::controller::{
-    BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, OpenFile, Pulls, Selection, State, Transfer, UpdateState,
+    Actions, BulkKind, DiffRequest, ForgeConn, ImageDiff, ImageVersion, OpenFile, Pulls, Selection, State, Transfer, UpdateState,
     View,
 };
 use squirken_core::forge::{ForgeKind, RepoEntry};
@@ -38,6 +39,7 @@ pub enum FfiView {
     Changes,
     Files,
     PullRequests,
+    Actions,
 }
 
 impl From<View> for FfiView {
@@ -48,6 +50,7 @@ impl From<View> for FfiView {
             View::Changes => FfiView::Changes,
             View::Files => FfiView::Files,
             View::PullRequests => FfiView::PullRequests,
+            View::Actions => FfiView::Actions,
         }
     }
 }
@@ -960,6 +963,10 @@ pub struct FfiSnapshot {
     pub pulls_rev: u64,
     /// Moves when the pull request shown in detail (`pull_detail()`) changes.
     pub pull_rev: u64,
+    /// Moves when `actions` or the workflow and run lists (`workflows()`, `workflow_runs()`) change.
+    pub actions_rev: u64,
+    /// Moves when the run shown in detail (`run_detail()`) changes.
+    pub run_rev: u64,
 
     pub workspaces: Vec<FfiWorkspace>,
     pub active_workspace: u32,
@@ -988,6 +995,8 @@ pub struct FfiSnapshot {
     pub files: Option<FfiFileBrowser>,
     /// The open repository's pull requests (`None`: its remote is on no connected account).
     pub pulls: Option<FfiPulls>,
+    /// The open repository's CI workflows and runs (`None` with `pulls`).
+    pub actions: Option<FfiActions>,
 
     pub amend: bool,
     pub amend_base: Option<FfiAmendBase>,
@@ -1030,6 +1039,8 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
         file_rev: s.file_rev,
         pulls_rev: s.pulls_rev,
         pull_rev: s.pull_rev,
+        actions_rev: s.actions_rev,
+        run_rev: s.run_rev,
         graph_rev: s.graph_rev,
         diff_rev: s.diff_rev,
         workspaces: s
@@ -1165,6 +1176,7 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             open_path: f.open.as_ref().map(|o| o.path.clone()),
         }),
         pulls: s.pulls.as_ref().map(pulls),
+        actions: s.actions.as_ref().map(actions),
         amend: s.amend,
         amend_base: s.amend_base.as_ref().map(|b| FfiAmendBase { message: b.message.clone(), pushed: b.pushed }),
         rebase: s.rebase.as_ref().map(rebase_plan),
@@ -1417,6 +1429,153 @@ pub(crate) fn pull_detail(d: &PullDetail) -> FfiPullDetail {
         reviews: d.reviews.iter().map(review).collect(),
         comments: d.comments.iter().map(comment).collect(),
     }
+}
+
+// --- actions ----------------------------------------------------------------
+
+/// What the open repository's CI can do, and what is running.
+#[derive(Debug, Clone)]
+pub struct FfiActions {
+    pub loading: bool,
+    pub acting: bool,
+    pub selected: Option<i64>,
+    /// The forge can run a run's every job again, its failed ones, or cancel it.
+    pub rerun_all: bool,
+    pub rerun_failed: bool,
+    pub cancel: bool,
+}
+
+fn actions(a: &Actions) -> FfiActions {
+    FfiActions {
+        loading: a.is_loading(),
+        acting: a.acting,
+        selected: a.selected.map(|id| id as i64),
+        rerun_all: a.support.rerun_all,
+        rerun_failed: a.support.rerun_failed,
+        cancel: a.support.cancel,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiInputKind {
+    Text,
+    Boolean,
+    Number,
+    Choice { options: Vec<String> },
+    Environment,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiWorkflowInput {
+    pub name: String,
+    pub description: String,
+    pub kind: FfiInputKind,
+    /// Its default as text (`true` / `false` for a boolean).
+    pub default: String,
+    pub required: bool,
+}
+
+/// An input's value for `FfiCommand::DispatchWorkflow`.
+#[derive(Debug, Clone)]
+pub struct FfiInputValue {
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiWorkflow {
+    pub id: String,
+    pub name: String,
+    /// What ties its runs to it (`FfiWorkflowRun::key`).
+    pub key: String,
+    /// It can be run by hand.
+    pub dispatchable: bool,
+    pub inputs: Vec<FfiWorkflowInput>,
+}
+
+pub(crate) fn workflow(w: &Workflow) -> FfiWorkflow {
+    let input = |i: &squirken_core::actions::WorkflowInput| FfiWorkflowInput {
+        name: i.name.clone(),
+        description: i.description.clone(),
+        kind: match &i.kind {
+            InputKind::Text => FfiInputKind::Text,
+            InputKind::Boolean => FfiInputKind::Boolean,
+            InputKind::Number => FfiInputKind::Number,
+            InputKind::Choice(options) => FfiInputKind::Choice { options: options.clone() },
+            InputKind::Environment => FfiInputKind::Environment,
+        },
+        default: i.default.clone(),
+        required: i.required,
+    };
+    FfiWorkflow {
+        id: w.id.clone(),
+        name: w.name.clone(),
+        key: w.key.clone(),
+        dispatchable: w.dispatchable,
+        inputs: w.inputs.iter().map(input).collect(),
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiWorkflowRun {
+    pub id: i64,
+    pub workflow: String,
+    pub key: String,
+    pub title: String,
+    pub number: String,
+    pub branch: String,
+    pub event: String,
+    pub actor: String,
+    pub state: FfiCheckState,
+    pub updated: i64,
+    pub url: String,
+}
+
+pub(crate) fn workflow_run(r: &WorkflowRun) -> FfiWorkflowRun {
+    FfiWorkflowRun {
+        id: r.id as i64,
+        workflow: r.workflow.clone(),
+        key: r.key.clone(),
+        title: r.title.clone(),
+        number: r.number.clone(),
+        branch: r.branch.clone(),
+        event: r.event.clone(),
+        actor: r.actor.clone(),
+        state: r.state.into(),
+        updated: r.updated,
+        url: r.url.clone(),
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiRunStep {
+    pub name: String,
+    pub state: FfiCheckState,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiRunJob {
+    pub name: String,
+    pub state: FfiCheckState,
+    pub url: Option<String>,
+    pub steps: Vec<FfiRunStep>,
+}
+
+#[derive(Debug, Clone)]
+pub struct FfiRunDetail {
+    pub run: FfiWorkflowRun,
+    pub jobs: Vec<FfiRunJob>,
+}
+
+pub(crate) fn run_detail(d: &RunDetail) -> FfiRunDetail {
+    let job = |j: &squirken_core::actions::RunJob| FfiRunJob {
+        name: j.name.clone(),
+        state: j.state.into(),
+        url: j.url.clone(),
+        steps: j.steps.iter().map(|s| FfiRunStep { name: s.name.clone(), state: s.state.into() }).collect(),
+    };
+    FfiRunDetail { run: workflow_run(&d.run), jobs: d.jobs.iter().map(job).collect() }
 }
 
 // --- self-update ------------------------------------------------------------

@@ -7,24 +7,7 @@ use super::{
     CheckState, MergeMethod, NewPull, PullCheck, PullComment, PullCommit, PullDetail, PullFile, PullFilter,
     PullRequest, PullReview, PullState, ReviewVerdict, Target, parse_patch, parse_time, summary_of,
 };
-
-const API: &str = "https://api.github.com";
-
-fn client(token: &str) -> Result<reqwest::Client, String> {
-    use reqwest::header::{ACCEPT, AUTHORIZATION, HeaderMap, HeaderValue};
-    let mut headers = HeaderMap::new();
-    let mut auth = HeaderValue::from_str(&format!("Bearer {token}")).map_err(|e| e.to_string())?;
-    auth.set_sensitive(true);
-    headers.insert(AUTHORIZATION, auth);
-    headers.insert(ACCEPT, HeaderValue::from_static("application/vnd.github+json"));
-    headers.insert("X-GitHub-Api-Version", HeaderValue::from_static("2022-11-28"));
-    crate::forge::http_client(headers)
-}
-
-/// `…/repos/{owner}/{name}` on `api`.
-pub(super) fn repo_url(api: &str, target: &Target) -> String {
-    format!("{api}/repos/{}/{}", target.slug.owner, target.slug.name)
-}
+use crate::github::{API, repo_url, rest_client as client};
 
 // --- decoding (shared with Gitea) -----------------------------------------
 
@@ -227,15 +210,9 @@ struct CheckOutput {
 
 impl CheckRun {
     fn check(self) -> PullCheck {
-        let state = match (self.status.as_str(), self.conclusion.as_deref()) {
-            ("completed", Some("failure" | "timed_out" | "action_required" | "startup_failure")) => CheckState::Failure,
-            ("completed", Some("success")) => CheckState::Success,
-            ("completed", _) => CheckState::Skipped,
-            _ => CheckState::Pending,
-        };
         PullCheck {
+            state: super::run_state(&self.status, self.conclusion.as_deref()),
             name: self.name,
-            state,
             description: self.output.and_then(|o| o.title).unwrap_or_default(),
             url: self.html_url,
         }

@@ -10,7 +10,49 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Parts`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
+
+/// What the open repository's CI can do, and what is running.
+class FfiActions {
+  final bool loading;
+  final bool acting;
+  final PlatformInt64? selected;
+
+  /// The forge can run a run's every job again, its failed ones, or cancel it.
+  final bool rerunAll;
+  final bool rerunFailed;
+  final bool cancel;
+
+  const FfiActions({
+    required this.loading,
+    required this.acting,
+    this.selected,
+    required this.rerunAll,
+    required this.rerunFailed,
+    required this.cancel,
+  });
+
+  @override
+  int get hashCode =>
+      loading.hashCode ^
+      acting.hashCode ^
+      selected.hashCode ^
+      rerunAll.hashCode ^
+      rerunFailed.hashCode ^
+      cancel.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiActions &&
+          runtimeType == other.runtimeType &&
+          loading == other.loading &&
+          acting == other.acting &&
+          selected == other.selected &&
+          rerunAll == other.rerunAll &&
+          rerunFailed == other.rerunFailed &&
+          cancel == other.cancel;
+}
 
 class FfiAmendBase {
   final String message;
@@ -833,6 +875,37 @@ class FfiImageVersion {
           height == other.height;
 }
 
+@freezed
+sealed class FfiInputKind with _$FfiInputKind {
+  const FfiInputKind._();
+
+  const factory FfiInputKind.text() = FfiInputKind_Text;
+  const factory FfiInputKind.boolean() = FfiInputKind_Boolean;
+  const factory FfiInputKind.number() = FfiInputKind_Number;
+  const factory FfiInputKind.choice({required List<String> options}) =
+      FfiInputKind_Choice;
+  const factory FfiInputKind.environment() = FfiInputKind_Environment;
+}
+
+/// An input's value for `FfiCommand::DispatchWorkflow`.
+class FfiInputValue {
+  final String name;
+  final String value;
+
+  const FfiInputValue({required this.name, required this.value});
+
+  @override
+  int get hashCode => name.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiInputValue &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          value == other.value;
+}
+
 class FfiLine {
   final FfiLineKind kind;
   final int? oldLineno;
@@ -1594,6 +1667,70 @@ class FfiRepoSummary {
 
 enum FfiReviewVerdict { approve, requestChanges, comment }
 
+class FfiRunDetail {
+  final FfiWorkflowRun run;
+  final List<FfiRunJob> jobs;
+
+  const FfiRunDetail({required this.run, required this.jobs});
+
+  @override
+  int get hashCode => run.hashCode ^ jobs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiRunDetail &&
+          runtimeType == other.runtimeType &&
+          run == other.run &&
+          jobs == other.jobs;
+}
+
+class FfiRunJob {
+  final String name;
+  final FfiCheckState state;
+  final String? url;
+  final List<FfiRunStep> steps;
+
+  const FfiRunJob({
+    required this.name,
+    required this.state,
+    this.url,
+    required this.steps,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^ state.hashCode ^ url.hashCode ^ steps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiRunJob &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          state == other.state &&
+          url == other.url &&
+          steps == other.steps;
+}
+
+class FfiRunStep {
+  final String name;
+  final FfiCheckState state;
+
+  const FfiRunStep({required this.name, required this.state});
+
+  @override
+  int get hashCode => name.hashCode ^ state.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiRunStep &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          state == other.state;
+}
+
 @freezed
 sealed class FfiSelection with _$FfiSelection {
   const FfiSelection._();
@@ -1646,6 +1783,12 @@ class FfiSnapshot {
 
   /// Moves when the pull request shown in detail (`pull_detail()`) changes.
   final BigInt pullRev;
+
+  /// Moves when `actions` or the workflow and run lists (`workflows()`, `workflow_runs()`) change.
+  final BigInt actionsRev;
+
+  /// Moves when the run shown in detail (`run_detail()`) changes.
+  final BigInt runRev;
   final List<FfiWorkspace> workspaces;
   final int activeWorkspace;
   final List<FfiOverviewRow> overview;
@@ -1675,6 +1818,9 @@ class FfiSnapshot {
 
   /// The open repository's pull requests (`None`: its remote is on no connected account).
   final FfiPulls? pulls;
+
+  /// The open repository's CI workflows and runs (`None` with `pulls`).
+  final FfiActions? actions;
   final bool amend;
   final FfiAmendBase? amendBase;
   final FfiRebasePlan? rebase;
@@ -1703,6 +1849,8 @@ class FfiSnapshot {
     required this.fileRev,
     required this.pullsRev,
     required this.pullRev,
+    required this.actionsRev,
+    required this.runRev,
     required this.workspaces,
     required this.activeWorkspace,
     required this.overview,
@@ -1724,6 +1872,7 @@ class FfiSnapshot {
     this.edit,
     this.files,
     this.pulls,
+    this.actions,
     required this.amend,
     this.amendBase,
     this.rebase,
@@ -1750,6 +1899,8 @@ class FfiSnapshot {
       fileRev.hashCode ^
       pullsRev.hashCode ^
       pullRev.hashCode ^
+      actionsRev.hashCode ^
+      runRev.hashCode ^
       workspaces.hashCode ^
       activeWorkspace.hashCode ^
       overview.hashCode ^
@@ -1771,6 +1922,7 @@ class FfiSnapshot {
       edit.hashCode ^
       files.hashCode ^
       pulls.hashCode ^
+      actions.hashCode ^
       amend.hashCode ^
       amendBase.hashCode ^
       rebase.hashCode ^
@@ -1799,6 +1951,8 @@ class FfiSnapshot {
           fileRev == other.fileRev &&
           pullsRev == other.pullsRev &&
           pullRev == other.pullRev &&
+          actionsRev == other.actionsRev &&
+          runRev == other.runRev &&
           workspaces == other.workspaces &&
           activeWorkspace == other.activeWorkspace &&
           overview == other.overview &&
@@ -1820,6 +1974,7 @@ class FfiSnapshot {
           edit == other.edit &&
           files == other.files &&
           pulls == other.pulls &&
+          actions == other.actions &&
           amend == other.amend &&
           amendBase == other.amendBase &&
           rebase == other.rebase &&
@@ -2035,7 +2190,142 @@ sealed class FfiUpdateState with _$FfiUpdateState {
       FfiUpdateState_Failed;
 }
 
-enum FfiView { overview, history, changes, files, pullRequests }
+enum FfiView { overview, history, changes, files, pullRequests, actions }
+
+class FfiWorkflow {
+  final String id;
+  final String name;
+
+  /// What ties its runs to it (`FfiWorkflowRun::key`).
+  final String key;
+
+  /// It can be run by hand.
+  final bool dispatchable;
+  final List<FfiWorkflowInput> inputs;
+
+  const FfiWorkflow({
+    required this.id,
+    required this.name,
+    required this.key,
+    required this.dispatchable,
+    required this.inputs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      key.hashCode ^
+      dispatchable.hashCode ^
+      inputs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiWorkflow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          key == other.key &&
+          dispatchable == other.dispatchable &&
+          inputs == other.inputs;
+}
+
+class FfiWorkflowInput {
+  final String name;
+  final String description;
+  final FfiInputKind kind;
+
+  /// Its default as text (`true` / `false` for a boolean).
+  final String default_;
+  final bool required_;
+
+  const FfiWorkflowInput({
+    required this.name,
+    required this.description,
+    required this.kind,
+    required this.default_,
+    required this.required_,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      description.hashCode ^
+      kind.hashCode ^
+      default_.hashCode ^
+      required_.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiWorkflowInput &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          description == other.description &&
+          kind == other.kind &&
+          default_ == other.default_ &&
+          required_ == other.required_;
+}
+
+class FfiWorkflowRun {
+  final PlatformInt64 id;
+  final String workflow;
+  final String key;
+  final String title;
+  final String number;
+  final String branch;
+  final String event;
+  final String actor;
+  final FfiCheckState state;
+  final PlatformInt64 updated;
+  final String url;
+
+  const FfiWorkflowRun({
+    required this.id,
+    required this.workflow,
+    required this.key,
+    required this.title,
+    required this.number,
+    required this.branch,
+    required this.event,
+    required this.actor,
+    required this.state,
+    required this.updated,
+    required this.url,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      workflow.hashCode ^
+      key.hashCode ^
+      title.hashCode ^
+      number.hashCode ^
+      branch.hashCode ^
+      event.hashCode ^
+      actor.hashCode ^
+      state.hashCode ^
+      updated.hashCode ^
+      url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiWorkflowRun &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          workflow == other.workflow &&
+          key == other.key &&
+          title == other.title &&
+          number == other.number &&
+          branch == other.branch &&
+          event == other.event &&
+          actor == other.actor &&
+          state == other.state &&
+          updated == other.updated &&
+          url == other.url;
+}
 
 class FfiWorkspace {
   final String name;
