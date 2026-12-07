@@ -418,14 +418,8 @@ mod tests {
     }
 
     #[test]
-    fn checks_read_runs_and_statuses_and_combine() {
+    fn checks_read_runs_and_statuses() {
         use CheckState::*;
-        let combine = super::super::combine;
-        assert_eq!(combine(vec![]), None);
-        assert_eq!(combine(vec![Success, Skipped]), Some(Success));
-        assert_eq!(combine(vec![Success, Pending]), Some(Pending));
-        assert_eq!(combine(vec![Pending, Failure, Success]), Some(Failure));
-        assert_eq!(combine(vec![Skipped]), None);
         let runs: CheckRuns = serde_json::from_str(
             r#"{"check_runs":[{"name":"lint","status":"completed","conclusion":"skipped"},
                 {"name":"test","status":"in_progress","conclusion":null,"html_url":"https://x/1","output":{"title":"Running"}}]}"#,
@@ -434,7 +428,6 @@ mod tests {
         let runs: Vec<PullCheck> = runs.check_runs.into_iter().map(CheckRun::check).collect();
         assert_eq!(runs.iter().map(|c| c.state).collect::<Vec<_>>(), [Skipped, Pending]);
         assert_eq!((runs[1].name.as_str(), runs[1].description.as_str(), runs[1].url.as_deref()), ("test", "Running", Some("https://x/1")));
-        // Gitea names a status' state `status`.
         let status: CombinedStatus = serde_json::from_str(
             r#"{"statuses":[{"status":"failure","context":"ci/build","description":"Failed","target_url":""}]}"#,
         )

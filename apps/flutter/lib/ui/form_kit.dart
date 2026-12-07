@@ -12,7 +12,8 @@ import 'pressable.dart';
 /// filled red (destructive). Disabled when `onPressed` is null.
 class ModalButton extends StatelessWidget {
   const ModalButton(this.label, {super.key, required this.onPressed, this.icon, this.iconOnly = false})
-      : _kind = _Kind.secondary;
+      : assert(!iconOnly || icon != null),
+        _kind = _Kind.secondary;
   const ModalButton.primary(this.label, {super.key, required this.onPressed, this.icon})
       : _kind = _Kind.primary,
         iconOnly = false;
@@ -64,7 +65,7 @@ class ModalButton extends StatelessWidget {
         ),
       ),
     );
-    return iconOnly ? Tooltip(message: label, child: Semantics(label: label, child: button)) : button;
+    return iconOnly ? Tooltip(message: label, child: button) : button;
   }
 }
 

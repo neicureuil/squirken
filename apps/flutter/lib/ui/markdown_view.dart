@@ -8,9 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 
 class MarkdownView extends StatefulWidget {
-  const MarkdownView(this.source, {super.key, this.fontSize = 12.5, this.color, this.onLink});
+  const MarkdownView(this.source, {super.key, this.color, this.onLink});
   final String source;
-  final double fontSize;
   final Color? color;
 
   /// A link's URL, when one is clicked.
@@ -51,7 +50,7 @@ class _MarkdownViewState extends State<MarkdownView> {
   @override
   Widget build(BuildContext context) {
     _disposeRecognizers();
-    final base = TextStyle(fontSize: widget.fontSize, height: 1.45, color: widget.color);
+    final base = TextStyle(fontSize: 12.5, height: 1.45, color: widget.color);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: _blocks(context, _nodes, base),
@@ -110,14 +109,14 @@ class _MarkdownViewState extends State<MarkdownView> {
           child: Text(e.textContent.trimRight(), style: monoStyle(context, size: style.fontSize! - 1)),
         );
       case 'blockquote':
-        return _quote(context, faintText(context), _blocks(context, children, style.copyWith(color: secondary(context))));
+        return _quote(faintText(context), _blocks(context, children, style.copyWith(color: secondary(context))));
       case 'div' when (e.attributes['class'] ?? '').contains('markdown-alert'):
         return _alert(context, e, style);
       case 'hr':
         return const Divider(height: 1);
       case 'table':
         return _table(context, e, style);
-      case 'details' || 'summary' || 'section' || 'div' || 'dl' || 'dd' || 'dt':
+      case 'section' || 'div':
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _blocks(context, children, style));
       default:
         return null;
@@ -133,10 +132,11 @@ class _MarkdownViewState extends State<MarkdownView> {
         Padding(
           padding: EdgeInsets.only(top: i == 0 ? 0 : 3),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(
-              width: 20,
-              child: Text(ordered ? '${start + i}.' : '•', style: style.copyWith(color: faintText(context))),
-            ),
+            if (!_isTask(item))
+              SizedBox(
+                width: 20,
+                child: Text(ordered ? '${start + i}.' : '•', style: style.copyWith(color: faintText(context))),
+              ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -148,7 +148,13 @@ class _MarkdownViewState extends State<MarkdownView> {
     ]);
   }
 
-  Widget _quote(BuildContext context, Color bar, List<Widget> children) => Container(
+  /// A task list item starts with its checkbox, which replaces the bullet.
+  static bool _isTask(md.Element item) => switch (item.children?.firstOrNull) {
+        md.Element(tag: 'input') => true,
+        _ => false,
+      };
+
+  Widget _quote(Color bar, List<Widget> children) => Container(
         padding: const EdgeInsets.only(left: 10),
         decoration: BoxDecoration(border: Border(left: BorderSide(color: bar, width: 3))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
@@ -167,9 +173,10 @@ class _MarkdownViewState extends State<MarkdownView> {
     final children = e.children ?? const <md.Node>[];
     final first = children.firstOrNull;
     final titled = first is md.Element && first.attributes['class'] == 'markdown-alert-title';
-    return _quote(context, color, [
+    final titleColor = type == 'warning' ? warnText(context) : color;
+    return _quote(color, [
       if (titled)
-        Text(children.first.textContent.trim(), style: style.copyWith(color: color, fontWeight: FontWeight.w600)),
+        Text(children.first.textContent.trim(), style: style.copyWith(color: titleColor, fontWeight: FontWeight.w600)),
       ..._blocks(context, titled ? children.skip(1).toList() : children, style),
     ]);
   }
@@ -185,7 +192,7 @@ class _MarkdownViewState extends State<MarkdownView> {
     }
 
     collect(table);
-    return Table(
+    final grid = Table(
       defaultColumnWidth: const IntrinsicColumnWidth(),
       border: TableBorder.all(color: separator(context)),
       children: [
@@ -204,6 +211,7 @@ class _MarkdownViewState extends State<MarkdownView> {
           ]),
       ],
     );
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: grid);
   }
 
   List<InlineSpan> _inline(BuildContext context, List<md.Node> nodes, TextStyle style) => [
@@ -217,9 +225,9 @@ class _MarkdownViewState extends State<MarkdownView> {
   List<InlineSpan> _inlineElement(BuildContext context, md.Element e, TextStyle style) {
     final children = e.children ?? const <md.Node>[];
     switch (e.tag) {
-      case 'strong' || 'b':
+      case 'strong':
         return _inline(context, children, style.copyWith(fontWeight: FontWeight.w600));
-      case 'em' || 'i':
+      case 'em':
         return _inline(context, children, style.copyWith(fontStyle: FontStyle.italic));
       case 'del':
         return _inline(context, children, style.copyWith(decoration: TextDecoration.lineThrough));
@@ -230,7 +238,8 @@ class _MarkdownViewState extends State<MarkdownView> {
       case 'br':
         return const [TextSpan(text: '\n')];
       case 'img':
-        return const [];
+        final alt = e.attributes['alt'] ?? '';
+        return [if (alt.isNotEmpty) TextSpan(text: alt, style: style)];
       case 'input':
         final checked = e.attributes.containsKey('checked');
         return [
@@ -246,14 +255,14 @@ class _MarkdownViewState extends State<MarkdownView> {
       case 'a':
         final url = e.attributes['href'] ?? '';
         final onLink = widget.onLink;
-        final recognizer = onLink == null || url.isEmpty ? null : (TapGestureRecognizer()..onTap = () => onLink(url));
-        if (recognizer != null) _recognizers.add(recognizer);
+        final spans = _inline(context, children, style.copyWith(color: accent(context)));
+        if (onLink == null || !(url.startsWith('http://') || url.startsWith('https://'))) return spans;
+        final recognizer = TapGestureRecognizer()..onTap = () => onLink(url);
+        _recognizers.add(recognizer);
         // Taps reach the span under the pointer, so each piece of the link carries the recognizer.
         return [
-          for (final span in _inline(context, children, style.copyWith(color: accent(context))))
-            span is TextSpan && span.children == null && recognizer != null
-                ? TextSpan(text: span.text, style: span.style, recognizer: recognizer, mouseCursor: SystemMouseCursors.click)
-                : span,
+          for (final span in spans)
+            span is TextSpan ? TextSpan(text: span.text, style: span.style, recognizer: recognizer) : span,
         ];
       default:
         return _inline(context, children, style);
@@ -265,11 +274,12 @@ final _comment = RegExp(r'<!--[\s\S]*?-->');
 final _lineBreak = RegExp(r'<br\s*/?>', caseSensitive: false);
 final _tag = RegExp(r'</?[a-zA-Z][^>]*>');
 final _blankLines = RegExp(r'\n\s*\n+');
-const _entities = {'&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' '};
+// `&amp;` goes last so `&amp;lt;` reads as `&lt;`.
+const _entities = {'&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ', '&amp;': '&'};
 
-/// Raw text with its HTML (tags, comments, a few entities) reduced to what it reads as.
+/// Raw text with its HTML (tags, a few entities) reduced to what it reads as.
 String _plain(String text) {
-  var out = text.replaceAll(_comment, '').replaceAll(_lineBreak, '\n').replaceAll(_tag, '');
+  var out = text.replaceAll(_lineBreak, '\n').replaceAll(_tag, '');
   _entities.forEach((entity, char) => out = out.replaceAll(entity, char));
   return out.replaceAll(_blankLines, '\n');
 }

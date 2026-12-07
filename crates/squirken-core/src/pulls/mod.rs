@@ -413,6 +413,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn checks_combine_into_the_worst_state() {
+        use CheckState::*;
+        assert_eq!(combine(vec![]), None);
+        assert_eq!(combine(vec![Success, Skipped]), Some(Success));
+        assert_eq!(combine(vec![Success, Pending]), Some(Pending));
+        assert_eq!(combine(vec![Pending, Failure, Success]), Some(Failure));
+        assert_eq!(combine(vec![Skipped]), None);
+    }
+
+    #[test]
     fn times_parse_with_fractions_and_offsets() {
         assert_eq!(parse_time("1970-01-01T00:00:00Z"), 0);
         assert_eq!(parse_time("2024-05-01T10:00:00Z"), 1_714_557_600);

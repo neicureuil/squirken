@@ -211,10 +211,9 @@ class _PullDetailPane extends StatelessWidget {
   }
 }
 
-/// The detail's tabs.
 enum _PullTab { conversation, commits, files, checks }
 
-/// The header and actions, then the conversation, the commits or the files.
+/// The header and actions, then the conversation, the commits, the files or the checks.
 class _PullDetailView extends StatefulWidget {
   const _PullDetailView({super.key, required this.detail});
   final FfiPullDetail detail;
