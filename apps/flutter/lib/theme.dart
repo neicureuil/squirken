@@ -374,6 +374,9 @@ class Pill extends StatelessWidget {
       );
 }
 
+/// An opaque color from `0xRRGGBB`.
+Color rgbColor(int rgb) => Color(0xFF000000 | rgb);
+
 /// A stable hash of a name (FNV-1a over its UTF-8 bytes), to pick a color
 /// that stays the same for it and spreads across names.
 int nameHash(String name) {

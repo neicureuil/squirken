@@ -3,7 +3,9 @@
 
 use std::path::PathBuf;
 
-use squirken_core::controller::{AutoStashTarget, Command, ComposerEdit, Event, NoticeKind, Prompt, PromptKind};
+use squirken_core::controller::{
+    AutoStashTarget, Command, ComposerEdit, Event, IconChoice, NoticeKind, Prompt, PromptKind,
+};
 use squirken_core::git::diff::HunkOp;
 use squirken_core::git::merge::Pick;
 use squirken_core::git::pick::ResetMode;
@@ -29,6 +31,25 @@ pub enum FfiPick {
     Ours,
     Theirs,
     Both,
+}
+
+/// The icon `UpdateWorkspace` gives a workspace: a symbol, the stored image `id`, or a new PNG.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiIconChoice {
+    Symbol { name: String },
+    Image { id: String },
+    Upload { png: Vec<u8> },
+}
+
+impl From<FfiIconChoice> for IconChoice {
+    fn from(icon: FfiIconChoice) -> Self {
+        match icon {
+            FfiIconChoice::Symbol { name } => IconChoice::Symbol(name),
+            FfiIconChoice::Image { id } => IconChoice::Image(id),
+            FfiIconChoice::Upload { png } => IconChoice::Upload(png),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,8 +92,9 @@ pub enum FfiCommand {
     SelectWorkspace { index: u32 },
     EnterWorkspace { index: u32, repo: Option<String> },
     CreateWorkspace { name: String },
-    UpdateWorkspace { name: String, identity: Option<FfiIdentity> },
-    DeleteWorkspace,
+    MoveWorkspace { from: u32, to: u32 },
+    UpdateWorkspace { index: u32, name: String, identity: Option<FfiIdentity>, color: Option<u32>, icon: Option<FfiIconChoice> },
+    DeleteWorkspace { index: u32 },
     RemoveRepoFromWorkspace { path: String },
     /// `deep`: no depth limit (the "Deep folder scan" setting).
     ScanFolder { path: String, deep: bool },
@@ -198,10 +220,15 @@ impl FfiCommand {
                 Command::EnterWorkspace { index: index as usize, repo: repo.map(PathBuf::from) }
             }
             F::CreateWorkspace { name } => Command::CreateWorkspace(name),
-            F::UpdateWorkspace { name, identity } => {
-                Command::UpdateWorkspace { name, identity: identity.map(Into::into) }
-            }
-            F::DeleteWorkspace => Command::DeleteWorkspace,
+            F::MoveWorkspace { from, to } => Command::MoveWorkspace { from: from as usize, to: to as usize },
+            F::UpdateWorkspace { index, name, identity, color, icon } => Command::UpdateWorkspace {
+                index: index as usize,
+                name,
+                identity: identity.map(Into::into),
+                color,
+                icon: icon.map(Into::into),
+            },
+            F::DeleteWorkspace { index } => Command::DeleteWorkspace(index as usize),
             F::RemoveRepoFromWorkspace { path } => Command::RemoveRepoFromWorkspace(PathBuf::from(path)),
             F::ScanFolder { path, deep } => Command::ScanFolder { root: PathBuf::from(path), deep },
             F::RefreshSummaries => Command::RefreshSummaries,

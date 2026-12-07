@@ -1,4 +1,4 @@
-/// The workspaces as a rail of tiles on the window's leading edge: one click enters another workspace; the app's Settings at its foot.
+/// The workspaces as a rail of tiles on the window's leading edge (click to enter, drag to reorder); Settings at its foot.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,8 +8,9 @@ import '../model/app_model.dart';
 import '../model/scope.dart';
 import '../theme.dart';
 import 'keys.dart';
+import 'menus.dart';
 import 'pressable.dart';
-import 'sidebar.dart';
+import 'workspace_look.dart';
 
 class WorkspaceRail extends StatelessWidget {
   const WorkspaceRail({super.key});
@@ -21,7 +22,10 @@ class WorkspaceRail extends StatelessWidget {
     final model = AppScope.read(context);
     final (workspaces, active) = AppScope.select(
       context,
-      (m) => ([for (final w in m.snap.workspaces) (w.name, w.repos.length)], m.snap.activeWorkspace),
+      (m) => (
+        [for (final w in m.snap.workspaces) (w.name, w.repos.length, WorkspaceLook.of(w))],
+        m.snap.activeWorkspace,
+      ),
     );
     final scheme = Theme.of(context).colorScheme;
     return Container(
@@ -35,29 +39,45 @@ class WorkspaceRail extends StatelessWidget {
             decoration: BoxDecoration(border: Border(right: BorderSide(color: separator(context)))),
             child: Column(children: [
               Expanded(
-                child: ListView(padding: EdgeInsets.zero, children: [
-                  for (final (i, (name, count)) in workspaces.indexed)
-                    _WorkspaceTile(
-                      name: name,
-                      tooltip: [
-                        name,
-                        repositoryCount(count),
-                        if (i < 9) shortcutLabel('${i + 1}', alt: true),
-                      ].join(' · '),
-                      active: i == active,
-                      onTap: () => model.enterWorkspace(i),
+                child: ReorderableListView(
+                  padding: EdgeInsets.zero,
+                  buildDefaultDragHandles: false,
+                  // The dragged tile as it is (no Material elevation), in the overlay, out of the AppScope.
+                  proxyDecorator: (child, _, _) => AppScope(model: model, child: child),
+                  onReorderItem: model.moveWorkspace,
+                  footer: Column(children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Center(child: Container(width: 24, height: 1, color: separator(context))),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Center(child: Container(width: 24, height: 1, color: separator(context))),
-                  ),
-                  _RailButton(
-                    icon: Icons.add,
-                    label: tr('New workspace…'),
-                    outlined: true,
-                    onTap: () => model.openSheet(const NewWorkspaceSheet()),
-                  ),
-                ]),
+                    _RailButton(
+                      icon: Icons.add,
+                      label: tr('New workspace…'),
+                      outlined: true,
+                      onTap: () => model.openSheet(const NewWorkspaceSheet()),
+                    ),
+                  ]),
+                  children: [
+                    for (final (i, (name, count, look)) in workspaces.indexed)
+                      ReorderableDragStartListener(
+                        key: ValueKey(i),
+                        index: i,
+                        child: _WorkspaceTile(
+                          name: name,
+                          look: look,
+                          tooltip: [
+                            name,
+                            repositoryCount(count),
+                            if (i < 9) shortcutLabel('${i + 1}', alt: true),
+                          ].join(' · '),
+                          active: i == active,
+                          onTap: () => model.enterWorkspace(i),
+                          onSecondaryTapDown: (d) => showContextMenu(
+                              context, d.globalPosition, workspaceMenuEntries(model, i, name, workspaces.length)),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               _RailButton(
                 icon: Icons.settings_outlined,
@@ -73,13 +93,22 @@ class WorkspaceRail extends StatelessWidget {
   }
 }
 
-/// A workspace: its monogram (a squircle when active, round otherwise) and a bar on the leading edge.
+/// A workspace: its badge (a squircle when active, round otherwise) and a bar on the leading edge.
 class _WorkspaceTile extends StatefulWidget {
-  const _WorkspaceTile({required this.name, required this.tooltip, required this.active, required this.onTap});
+  const _WorkspaceTile({
+    required this.name,
+    required this.look,
+    required this.tooltip,
+    required this.active,
+    required this.onTap,
+    required this.onSecondaryTapDown,
+  });
   final String name;
+  final WorkspaceLook look;
   final String tooltip;
   final bool active;
   final VoidCallback onTap;
+  final GestureTapDownCallback onSecondaryTapDown;
 
   @override
   State<_WorkspaceTile> createState() => _WorkspaceTileState();
@@ -99,6 +128,7 @@ class _WorkspaceTileState extends State<_WorkspaceTile> {
         onExit: (_) => setState(() => _hovered = false),
         child: Pressable(
           onTap: widget.onTap,
+          onSecondaryTapDown: widget.onSecondaryTapDown,
           selected: active,
           label: widget.name,
           radius: 12,
@@ -117,7 +147,7 @@ class _WorkspaceTileState extends State<_WorkspaceTile> {
                   ),
                 ),
               ),
-              MonogramTile(widget.name, size: 34, radius: active || _hovered ? 10 : 17),
+              WorkspaceBadge(widget.name, look: widget.look, size: 34, radius: active || _hovered ? 10 : 17),
             ]),
           ),
         ),

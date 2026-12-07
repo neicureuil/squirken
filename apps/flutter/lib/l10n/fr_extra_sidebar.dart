@@ -22,4 +22,16 @@ const Map<String, String> frExtraSidebar = {
   // A repository / file in the platform's file manager (Finder on macOS).
   'Show in Explorer': 'Afficher dans l’Explorateur',
   'Show in File Manager': 'Afficher dans le gestionnaire de fichiers',
+  // Workspace rail: right click on a workspace, and its look in Workspace settings.
+  'Move Up': 'Monter',
+  'Move Down': 'Descendre',
+  'Icon': 'Icône',
+  'First letter': 'Première lettre',
+  'Choose an image…': 'Choisir une image…',
+  'Images': 'Images',
+  'Background color': 'Couleur de fond',
+  'Automatic': 'Automatique',
+  'Custom color…': 'Couleur personnalisée…',
+  "Couldn't read this image.": 'Impossible de lire cette image.',
+  "Couldn't save the workspace icon: %@": 'Impossible d’enregistrer l’icône de l’espace de travail : %@',
 };

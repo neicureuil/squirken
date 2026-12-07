@@ -101,7 +101,8 @@ class NewWorkspaceSheet extends Sheet {
 }
 
 class WorkspaceSettingsSheet extends Sheet {
-  const WorkspaceSettingsSheet();
+  const WorkspaceSettingsSheet(this.index);
+  final int index;
 }
 
 class CloneSheet extends Sheet {
@@ -171,7 +172,8 @@ class AbortMergeConfirm extends Confirm {
 }
 
 class DeleteWorkspaceConfirm extends Confirm {
-  const DeleteWorkspaceConfirm(this.name);
+  const DeleteWorkspaceConfirm(this.index, this.name);
+  final int index;
   final String name;
 }
 

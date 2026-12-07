@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'command.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 @freezed
 sealed class FfiAutoStashTarget with _$FfiAutoStashTarget {
@@ -38,11 +38,17 @@ sealed class FfiCommand with _$FfiCommand {
       FfiCommand_EnterWorkspace;
   const factory FfiCommand.createWorkspace({required String name}) =
       FfiCommand_CreateWorkspace;
+  const factory FfiCommand.moveWorkspace({required int from, required int to}) =
+      FfiCommand_MoveWorkspace;
   const factory FfiCommand.updateWorkspace({
+    required int index,
     required String name,
     FfiIdentity? identity,
+    int? color,
+    FfiIconChoice? icon,
   }) = FfiCommand_UpdateWorkspace;
-  const factory FfiCommand.deleteWorkspace() = FfiCommand_DeleteWorkspace;
+  const factory FfiCommand.deleteWorkspace({required int index}) =
+      FfiCommand_DeleteWorkspace;
   const factory FfiCommand.removeRepoFromWorkspace({required String path}) =
       FfiCommand_RemoveRepoFromWorkspace;
 
@@ -354,6 +360,17 @@ sealed class FfiEvent with _$FfiEvent {
 }
 
 enum FfiHunkOp { stage, unstage, discard }
+
+@freezed
+sealed class FfiIconChoice with _$FfiIconChoice {
+  const FfiIconChoice._();
+
+  const factory FfiIconChoice.symbol({required String name}) =
+      FfiIconChoice_Symbol;
+  const factory FfiIconChoice.image({required String id}) = FfiIconChoice_Image;
+  const factory FfiIconChoice.upload({required Uint8List png}) =
+      FfiIconChoice_Upload;
+}
 
 enum FfiNoticeKind { success, info, error }
 
