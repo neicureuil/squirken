@@ -577,7 +577,8 @@ impl Core {
             | Command::ReviewPull { .. }
             | Command::CommentPull { .. }
             | Command::CheckoutPull(_)
-            | Command::OpenPullPage(_) => self.pull_command(command),
+            | Command::OpenPullPage(_)
+            | Command::OpenLink(_) => self.pull_command(command),
 
             // --- commit composer ------------------------------------------
             Command::Commit(message) => {

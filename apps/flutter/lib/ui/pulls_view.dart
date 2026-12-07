@@ -12,7 +12,7 @@ import 'diff_pane.dart';
 import 'file_row.dart';
 import 'form_kit.dart';
 import 'graph/graph_layout.dart';
-import 'inspector.dart';
+import 'markdown_view.dart';
 import 'shell.dart';
 import 'workspace_changes.dart';
 
@@ -210,7 +210,10 @@ class _PullDetailPane extends StatelessWidget {
   }
 }
 
-/// The header and actions, the description, the conversation, the commits and the files.
+/// The detail's tabs.
+enum _PullTab { conversation, commits, files }
+
+/// The header and actions, then the conversation, the commits or the files.
 class _PullDetailView extends StatefulWidget {
   const _PullDetailView({super.key, required this.detail});
   final FfiPullDetail detail;
@@ -222,6 +225,7 @@ class _PullDetailView extends StatefulWidget {
 class _PullDetailViewState extends State<_PullDetailView> {
   final _comment = TextEditingController();
   final Set<String> _expanded = {};
+  var _tab = _PullTab.conversation;
 
   @override
   void dispose() {
@@ -236,25 +240,45 @@ class _PullDetailViewState extends State<_PullDetailView> {
     final d = widget.detail;
     final items = <Widget Function()>[
       () => _Header(detail: d, acting: acting),
-      if (d.body.trim().isNotEmpty) () => _Body(text: d.body),
-      if (d.reviews.isNotEmpty) ...[
-        () => _Title(tr('Reviews'), d.reviews.length),
-        for (final r in d.reviews) () => _ReviewRow(review: r),
-      ],
-      () => _Title(tr('Conversation'), d.comments.length),
-      for (final c in d.comments) () => _CommentRow(comment: c),
-      () => _CommentBox(
-            controller: _comment,
-            enabled: !acting,
-            onSend: () {
-              model.send(FfiCommand.commentPull(number: d.pull.number, body: _comment.text.trim()));
-              _comment.clear();
-            },
+      () => SelectionContainer.disabled(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Segmented<_PullTab>(
+                  value: _tab,
+                  options: [
+                    (_PullTab.conversation, '${tr('Conversation')}  ${d.comments.length}'),
+                    (_PullTab.commits, '${tr('Commits')}  ${d.commits.length}'),
+                    (_PullTab.files, '${tr('Files')}  ${d.files.length}'),
+                  ],
+                  onChanged: (tab) => setState(() => _tab = tab),
+                ),
+              ),
+            ),
           ),
-      () => _Title(tr('Commits'), d.commits.length),
-      for (final c in d.commits) () => _CommitRow(commit: c),
-      () => _Title(tr('Files'), d.files.length),
-      ..._fileItems(d),
+      () => const Divider(height: 1),
+      ...switch (_tab) {
+        _PullTab.conversation => [
+            if (d.body.trim().isNotEmpty) () => _Body(text: d.body),
+            if (d.reviews.isNotEmpty) ...[
+              () => _Title(tr('Reviews'), d.reviews.length),
+              for (final r in d.reviews) () => _ReviewRow(review: r),
+            ],
+            if (d.comments.isNotEmpty) () => const SizedBox(height: 10),
+            for (final c in d.comments) () => _CommentRow(comment: c),
+            () => _CommentBox(
+                  controller: _comment,
+                  enabled: !acting,
+                  onSend: () {
+                    model.send(FfiCommand.commentPull(number: d.pull.number, body: _comment.text.trim()));
+                    _comment.clear();
+                  },
+                ),
+          ],
+        _PullTab.commits => [() => const SizedBox(height: 8), for (final c in d.commits) () => _CommitRow(commit: c)],
+        _PullTab.files => [() => const SizedBox(height: 8), ..._fileItems(d)],
+      },
       () => const SizedBox(height: 24),
     ];
     return SelectionArea(
@@ -370,6 +394,8 @@ class _ChecksChip extends StatelessWidget {
   }
 }
 
+void _openLink(BuildContext context, String url) => AppScope.read(context).send(FfiCommand.openLink(url: url));
+
 class _Body extends StatelessWidget {
   const _Body({required this.text});
   final String text;
@@ -382,7 +408,7 @@ class _Body extends StatelessWidget {
           color: Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Text(reflow(text), style: TextStyle(fontSize: 12.5, color: secondary(context), height: 1.5)),
+        child: MarkdownView(text, color: secondary(context), onLink: (url) => _openLink(context, url)),
       );
 }
 
@@ -482,7 +508,7 @@ class _Entry extends StatelessWidget {
               ]),
               if (body.trim().isNotEmpty) ...[
                 const SizedBox(height: 3),
-                Text(body.trim(), style: const TextStyle(fontSize: 12.5, height: 1.45)),
+                MarkdownView(body, onLink: (url) => _openLink(context, url)),
               ],
             ]),
           ),
