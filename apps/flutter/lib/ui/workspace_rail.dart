@@ -26,32 +26,32 @@ class WorkspaceRail extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       width: width,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(right: BorderSide(color: separator(context))),
-      ),
+      color: scheme.surfaceContainerLow,
       child: Column(children: [
-        // macOS: room for the traffic lights over the top of the window.
+        // macOS: room for the traffic lights, which overflow the rail (no hairline under them).
         SizedBox(height: Theme.of(context).platform == TargetPlatform.macOS ? 44 : 10),
         Expanded(
-          child: ListView(padding: EdgeInsets.zero, children: [
-            for (final (i, (name, count)) in workspaces.indexed)
-              _WorkspaceTile(
-                name: name,
-                tooltip: [
-                  name,
-                  repositoryCount(count),
-                  if (i < 9) shortcutLabel('${i + 1}', alt: true),
-                ].join(' · '),
-                active: i == active,
-                onTap: () => model.enterWorkspace(i),
+          child: DecoratedBox(
+            decoration: BoxDecoration(border: Border(right: BorderSide(color: separator(context)))),
+            child: ListView(padding: EdgeInsets.zero, children: [
+              for (final (i, (name, count)) in workspaces.indexed)
+                _WorkspaceTile(
+                  name: name,
+                  tooltip: [
+                    name,
+                    repositoryCount(count),
+                    if (i < 9) shortcutLabel('${i + 1}', alt: true),
+                  ].join(' · '),
+                  active: i == active,
+                  onTap: () => model.enterWorkspace(i),
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Center(child: Container(width: 24, height: 1, color: separator(context))),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Center(child: Container(width: 24, height: 1, color: separator(context))),
-            ),
-            _AddTile(onTap: () => model.openSheet(const NewWorkspaceSheet())),
-          ]),
+              _AddTile(onTap: () => model.openSheet(const NewWorkspaceSheet())),
+            ]),
+          ),
         ),
       ]),
     );
