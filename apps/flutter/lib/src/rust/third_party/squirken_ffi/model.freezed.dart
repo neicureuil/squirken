@@ -2776,4 +2776,302 @@ as String,
 
 }
 
+/// @nodoc
+mixin _$FfiWorkspaceIcon {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiWorkspaceIcon);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiWorkspaceIcon()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiWorkspaceIconCopyWith<$Res>  {
+$FfiWorkspaceIconCopyWith(FfiWorkspaceIcon _, $Res Function(FfiWorkspaceIcon) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiWorkspaceIcon].
+extension FfiWorkspaceIconPatterns on FfiWorkspaceIcon {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiWorkspaceIcon_Symbol value)?  symbol,TResult Function( FfiWorkspaceIcon_Image value)?  image,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiWorkspaceIcon_Symbol() when symbol != null:
+return symbol(_that);case FfiWorkspaceIcon_Image() when image != null:
+return image(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiWorkspaceIcon_Symbol value)  symbol,required TResult Function( FfiWorkspaceIcon_Image value)  image,}){
+final _that = this;
+switch (_that) {
+case FfiWorkspaceIcon_Symbol():
+return symbol(_that);case FfiWorkspaceIcon_Image():
+return image(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiWorkspaceIcon_Symbol value)?  symbol,TResult? Function( FfiWorkspaceIcon_Image value)?  image,}){
+final _that = this;
+switch (_that) {
+case FfiWorkspaceIcon_Symbol() when symbol != null:
+return symbol(_that);case FfiWorkspaceIcon_Image() when image != null:
+return image(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String name)?  symbol,TResult Function( String id,  String path)?  image,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiWorkspaceIcon_Symbol() when symbol != null:
+return symbol(_that.name);case FfiWorkspaceIcon_Image() when image != null:
+return image(_that.id,_that.path);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String name)  symbol,required TResult Function( String id,  String path)  image,}) {final _that = this;
+switch (_that) {
+case FfiWorkspaceIcon_Symbol():
+return symbol(_that.name);case FfiWorkspaceIcon_Image():
+return image(_that.id,_that.path);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String name)?  symbol,TResult? Function( String id,  String path)?  image,}) {final _that = this;
+switch (_that) {
+case FfiWorkspaceIcon_Symbol() when symbol != null:
+return symbol(_that.name);case FfiWorkspaceIcon_Image() when image != null:
+return image(_that.id,_that.path);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiWorkspaceIcon_Symbol extends FfiWorkspaceIcon {
+  const FfiWorkspaceIcon_Symbol({required this.name}): super._();
+  
+
+ final  String name;
+
+/// Create a copy of FfiWorkspaceIcon
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiWorkspaceIcon_SymbolCopyWith<FfiWorkspaceIcon_Symbol> get copyWith => _$FfiWorkspaceIcon_SymbolCopyWithImpl<FfiWorkspaceIcon_Symbol>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiWorkspaceIcon_Symbol&&(identical(other.name, name) || other.name == name));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,name);
+}
+
+@override
+String toString() {
+    return 'FfiWorkspaceIcon.symbol(name: $name)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiWorkspaceIcon_SymbolCopyWith<$Res> implements $FfiWorkspaceIconCopyWith<$Res> {
+  factory $FfiWorkspaceIcon_SymbolCopyWith(FfiWorkspaceIcon_Symbol value, $Res Function(FfiWorkspaceIcon_Symbol) _then) = _$FfiWorkspaceIcon_SymbolCopyWithImpl;
+@useResult
+$Res call({
+ String name
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiWorkspaceIcon_SymbolCopyWithImpl<$Res>
+    implements $FfiWorkspaceIcon_SymbolCopyWith<$Res> {
+  _$FfiWorkspaceIcon_SymbolCopyWithImpl(this._self, this._then);
+
+  final FfiWorkspaceIcon_Symbol _self;
+  final $Res Function(FfiWorkspaceIcon_Symbol) _then;
+
+/// Create a copy of FfiWorkspaceIcon
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? name = null,}) {
+  return _then(FfiWorkspaceIcon_Symbol(
+name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiWorkspaceIcon_Image extends FfiWorkspaceIcon {
+  const FfiWorkspaceIcon_Image({required this.id, required this.path}): super._();
+  
+
+ final  String id;
+ final  String path;
+
+/// Create a copy of FfiWorkspaceIcon
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiWorkspaceIcon_ImageCopyWith<FfiWorkspaceIcon_Image> get copyWith => _$FfiWorkspaceIcon_ImageCopyWithImpl<FfiWorkspaceIcon_Image>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiWorkspaceIcon_Image&&(identical(other.id, id) || other.id == id)&&(identical(other.path, path) || other.path == path));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,path);
+}
+
+@override
+String toString() {
+    return 'FfiWorkspaceIcon.image(id: $id, path: $path)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiWorkspaceIcon_ImageCopyWith<$Res> implements $FfiWorkspaceIconCopyWith<$Res> {
+  factory $FfiWorkspaceIcon_ImageCopyWith(FfiWorkspaceIcon_Image value, $Res Function(FfiWorkspaceIcon_Image) _then) = _$FfiWorkspaceIcon_ImageCopyWithImpl;
+@useResult
+$Res call({
+ String id, String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiWorkspaceIcon_ImageCopyWithImpl<$Res>
+    implements $FfiWorkspaceIcon_ImageCopyWith<$Res> {
+  _$FfiWorkspaceIcon_ImageCopyWithImpl(this._self, this._then);
+
+  final FfiWorkspaceIcon_Image _self;
+  final $Res Function(FfiWorkspaceIcon_Image) _then;
+
+/// Create a copy of FfiWorkspaceIcon
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? id = null,Object? path = null,}) {
+  return _then(FfiWorkspaceIcon_Image(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
 // dart format on

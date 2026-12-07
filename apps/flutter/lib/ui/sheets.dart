@@ -18,6 +18,7 @@ import 'form_kit.dart';
 import 'graph/graph_layout.dart';
 import 'rebase_sheet.dart';
 import 'settings.dart';
+import 'workspace_look.dart';
 
 /// The sheet the shell shows over its barrier.
 class SheetHost extends StatelessWidget {
@@ -33,7 +34,7 @@ class SheetHost extends StatelessWidget {
       NewStashSheet() => NewStashForm(key: key),
       ResetSheet(:final oid) => ResetForm(key: key, oid: oid),
       NewWorkspaceSheet() => NewWorkspaceForm(key: key),
-      WorkspaceSettingsSheet() => WorkspaceSettingsForm(key: key),
+      WorkspaceSettingsSheet(:final index) => WorkspaceSettingsForm(key: key, index: index),
       CloneSheet() => CloneForm(key: key),
       RebaseSheet() => RebaseEditor(key: key),
       CredentialsSheet(:final target, :final ssh, :final username) =>
@@ -598,9 +599,10 @@ class _NewWorkspaceFormState extends State<NewWorkspaceForm> with _Texts {
   }
 }
 
-/// Rename the active workspace, set its identity override, or delete it.
+/// Rename workspace `index`, set its identity override and its look, or delete it.
 class WorkspaceSettingsForm extends StatefulWidget {
-  const WorkspaceSettingsForm({super.key});
+  const WorkspaceSettingsForm({super.key, required this.index});
+  final int index;
 
   @override
   State<WorkspaceSettingsForm> createState() => _WorkspaceSettingsFormState();
@@ -610,15 +612,16 @@ class _WorkspaceSettingsFormState extends State<WorkspaceSettingsForm> with _Tex
   late final TextEditingController _name;
   late final TextEditingController _author;
   late final TextEditingController _email;
+  late WorkspaceLook _look;
 
   @override
   void initState() {
     super.initState();
-    final snap = AppScope.read(context).snap;
-    final ws = snap.activeWorkspace < snap.workspaces.length ? snap.workspaces[snap.activeWorkspace] : null;
+    final ws = AppScope.read(context).snap.workspaces.elementAtOrNull(widget.index);
     _name = text(ws?.name ?? '');
     _author = text(ws?.identity?.name ?? '');
     _email = text(ws?.identity?.email ?? '');
+    _look = WorkspaceLook.of(ws);
   }
 
   @override
@@ -636,10 +639,22 @@ class _WorkspaceSettingsFormState extends State<WorkspaceSettingsForm> with _Tex
       primaryEnabled: valid,
       onPrimary: () {
         model.openSheet(null);
-        model.send(FfiCommand.updateWorkspace(name: _name.text, identity: cleared ? null : trimmed));
+        model.send(FfiCommand.updateWorkspace(
+          index: widget.index,
+          name: _name.text,
+          identity: cleared ? null : trimmed,
+          color: _look.color,
+          icon: _look.choice,
+        ));
       },
       children: [
         SheetField(controller: _name, label: tr('Name'), autofocus: true),
+        FormGroup(
+          header: tr('Appearance'),
+          children: [
+            WorkspaceLookPicker(name: _name.text.trim(), look: _look, onChanged: (look) => setState(() => _look = look)),
+          ],
+        ),
         FormGroup(
           header: tr('Commit identity override'),
           footer: tr('Used for every repository of this workspace, over git config. Leave both empty to use git config.'),
@@ -655,7 +670,7 @@ class _WorkspaceSettingsFormState extends State<WorkspaceSettingsForm> with _Tex
                 ? null
                 : () {
                     model.openSheet(null);
-                    model.openConfirm(DeleteWorkspaceConfirm(_name.text));
+                    model.openConfirm(DeleteWorkspaceConfirm(widget.index, _name.text));
                   },
             child: Text(tr('Delete workspace…')),
           ),
@@ -1243,8 +1258,8 @@ class _ConfirmHostState extends State<ConfirmHost> {
         model.send(FfiCommand.dropStash(index: index, oid: oid));
       case AbortMergeConfirm():
         model.send(const FfiCommand.abortMerge());
-      case DeleteWorkspaceConfirm():
-        model.send(const FfiCommand.deleteWorkspace());
+      case DeleteWorkspaceConfirm(:final index):
+        model.send(FfiCommand.deleteWorkspace(index: index));
       case DiscardFileConfirm(:final path):
         model.send(FfiCommand.discardFile(path: path));
       case DiscardFilesConfirm(:final paths):

@@ -20,6 +20,7 @@ use squirken_core::git::repo::Identity;
 use squirken_core::git::summary::RepoSummary;
 use squirken_core::git::tree::{FileContent, TreeSource};
 use squirken_core::git::{self, ChangeKind, RefKind};
+use squirken_core::settings::{Settings, WorkspaceIcon};
 use squirken_core::syntax::{FileSpans, Span, Token};
 
 fn path_str(p: &Path) -> String {
@@ -325,6 +326,30 @@ pub struct FfiWorkspace {
     pub repos: Vec<String>,
     /// Commit identity override for the workspace's repos.
     pub identity: Option<FfiIdentity>,
+    /// Its rail tile's icon (`None`: its first letter).
+    pub icon: Option<FfiWorkspaceIcon>,
+    /// Its rail tile's background (`0xRRGGBB`; `None`: a color picked from its name).
+    pub color: Option<u32>,
+}
+
+/// A workspace's icon: a symbol the front end draws, or a stored image (`id`, read from `path`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiWorkspaceIcon {
+    Symbol { name: String },
+    Image { id: String, path: String },
+}
+
+impl From<&WorkspaceIcon> for FfiWorkspaceIcon {
+    fn from(icon: &WorkspaceIcon) -> Self {
+        match icon {
+            WorkspaceIcon::Symbol(name) => FfiWorkspaceIcon::Symbol { name: name.clone() },
+            WorkspaceIcon::Image(id) => FfiWorkspaceIcon::Image {
+                id: id.clone(),
+                path: Settings::icon_path(id).map(|p| path_str(&p)).unwrap_or_default(),
+            },
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -1015,6 +1040,8 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
                 name: ws.name.clone(),
                 repos: ws.repos.iter().map(|p| path_str(p)).collect(),
                 identity: ws.identity.as_ref().map(Into::into),
+                icon: ws.icon.as_ref().map(Into::into),
+                color: ws.color,
             })
             .collect(),
         active_workspace: s.settings.active_workspace as u32,

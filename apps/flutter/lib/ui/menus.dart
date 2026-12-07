@@ -288,3 +288,15 @@ List<MenuEntry> stashMenuEntries(AppModel model, FfiStash stash) => [
           () => model.openConfirm(DropStashConfirm(index: stash.index, oid: stash.oid)),
           destructive: true),
     ];
+
+/// A workspace of the rail: its settings, its place in the rail, deleting it.
+List<MenuEntry> workspaceMenuEntries(AppModel model, int index, String name, int count) => [
+      MenuEntry(tr('Workspace Settings…'), () => model.openSheet(WorkspaceSettingsSheet(index))),
+      const MenuEntry.divider(),
+      if (index > 0) MenuEntry(tr('Move Up'), () => model.moveWorkspace(index, index - 1)),
+      if (index < count - 1) MenuEntry(tr('Move Down'), () => model.moveWorkspace(index, index + 1)),
+      const MenuEntry.divider(),
+      if (count > 1)
+        MenuEntry(tr('Delete Workspace…'), () => model.openConfirm(DeleteWorkspaceConfirm(index, name)),
+            destructive: true),
+    ];

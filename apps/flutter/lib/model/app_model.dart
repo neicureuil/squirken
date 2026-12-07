@@ -640,6 +640,13 @@ class AppModel extends ChangeNotifier {
     });
   }
 
+  void moveWorkspace(int from, int to) {
+    core.send(command: FfiCommand.moveWorkspace(from: from, to: to));
+    // Re-read now: a reorderable list must show the new order on the frame of the drop.
+    snap = _readSnapshot();
+    notifyListeners();
+  }
+
   Future<void> pickRepository() async {
     final path = await getDirectoryPath(confirmButtonText: tr('Choose'));
     if (path != null) open(path);

@@ -21,6 +21,7 @@ import 'file_row.dart';
 import 'menus.dart';
 import 'pressable.dart';
 import 'rows.dart';
+import 'workspace_look.dart';
 
 /// The sidebar column: workspace switcher on top, the scrolling source list,
 /// the Settings / refresh-mode footer at the bottom.
@@ -522,6 +523,7 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
         m.snap.repo != null && m.view != FfiView.overview,
         m.snap.repo?.name,
         [for (final w in m.snap.workspaces) (w.name, w.repos.length)],
+        WorkspaceLook.of(m.snap.workspaces.elementAtOrNull(m.snap.activeWorkspace)),
         m.snap.activeWorkspace,
         m.attentionCount,
       ),
@@ -557,9 +559,9 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
                 case 'add':
                   model.pickRepository();
                 case 'settings':
-                  model.openSheet(const WorkspaceSettingsSheet());
+                  model.openSheet(WorkspaceSettingsSheet(active));
                 case 'delete':
-                  model.openConfirm(DeleteWorkspaceConfirm(current?.name ?? ''));
+                  model.openConfirm(DeleteWorkspaceConfirm(active, current?.name ?? ''));
               }
             }
           },
@@ -595,7 +597,9 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
               border: Border.all(color: separator(context)),
             ),
             child: Row(children: [
-              MonogramTile(onRepo ? repo.name : workspace),
+              onRepo
+                  ? MonogramTile(repo.name)
+                  : WorkspaceBadge(workspace, look: WorkspaceLook.of(current)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -629,24 +633,25 @@ class _RepoSwitcherState extends State<RepoSwitcher> {
   }
 }
 
-/// A rounded tile with a name's first letter, in a lane color picked from the
-/// name (so a repository keeps its color).
+/// A rounded tile with a name's first letter in a lane color picked from the name, unless `color` / `child` replace them.
 class MonogramTile extends StatelessWidget {
-  const MonogramTile(this.name, {super.key, this.size = 30, this.radius = 8});
+  const MonogramTile(this.name, {super.key, this.size = 30, this.radius = 8, this.color, this.child});
   final String name;
   final double size;
   final double radius;
+  final Color? color;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppScope.read(context).laneColors;
-    final color = colors.isEmpty ? accent(context) : colors[nameHash(name) % colors.length];
-    final letter = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    final color = this.color ?? (colors.isEmpty ? accent(context) : colors[nameHash(name) % colors.length]);
     return AnimatedContainer(
       duration: Motion.of(context, Motion.fast),
       width: size,
       height: size,
       alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -655,12 +660,18 @@ class MonogramTile extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: Text(letter,
-          style: TextStyle(
-              fontSize: size * 14 / 30, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onPrimary, height: 1)),
+      child: child ??
+          Text(monogramLetter(name),
+              style: TextStyle(
+                  fontSize: size * 14 / 30,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  height: 1)),
     );
   }
 }
+
+String monogramLetter(String name) => name.isEmpty ? '?' : name.characters.first.toUpperCase();
 
 /// A repository's state as small figures: conflicts (or an operation in
 /// progress), behind, ahead, changes — nothing when it is clean.

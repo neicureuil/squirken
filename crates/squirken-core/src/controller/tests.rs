@@ -525,15 +525,67 @@ fn workspaces_create_select_and_delete() {
     assert_eq!(d.core.workspace().unwrap().name, "B");
     assert_eq!(d.core.repo_path, None, "the repo isn't part of B");
 
-    d.send(Command::UpdateWorkspace { name: "Beta".into(), identity: None });
+    d.send(update_workspace(1, "Beta", None));
     assert_eq!(d.core.workspace().unwrap().name, "Beta");
 
-    d.send(Command::DeleteWorkspace);
+    d.send(Command::DeleteWorkspace(1));
     assert_eq!(d.core.settings.workspaces.len(), 1);
     assert_eq!(d.core.workspace().unwrap().name, "A");
     // The last workspace can't be deleted.
-    d.send(Command::DeleteWorkspace);
+    d.send(Command::DeleteWorkspace(0));
     assert_eq!(d.core.settings.workspaces.len(), 1);
+}
+
+fn update_workspace(index: usize, name: &str, icon: Option<IconChoice>) -> Command {
+    Command::UpdateWorkspace { index, name: name.into(), identity: None, color: Some(0x2784d5), icon }
+}
+
+fn workspace_names(d: &Driver) -> Vec<&str> {
+    d.core.settings.workspaces.iter().map(|ws| ws.name.as_str()).collect()
+}
+
+#[test]
+fn moving_a_workspace_keeps_the_active_one() {
+    let mut d = Driver::new(settings(&[("A", &[]), ("B", &[]), ("C", &[]), ("D", &[])]));
+    d.send(Command::SelectWorkspace(1));
+
+    d.send(Command::MoveWorkspace { from: 1, to: 3 });
+    assert_eq!(workspace_names(&d), ["A", "C", "D", "B"]);
+    assert_eq!(d.core.workspace().unwrap().name, "B");
+
+    d.send(Command::MoveWorkspace { from: 0, to: 3 });
+    assert_eq!(workspace_names(&d), ["C", "D", "B", "A"]);
+    assert_eq!(d.core.workspace().unwrap().name, "B");
+
+    d.send(Command::MoveWorkspace { from: 3, to: 0 });
+    assert_eq!(workspace_names(&d), ["A", "C", "D", "B"]);
+    assert_eq!(d.core.workspace().unwrap().name, "B");
+
+    d.send(Command::MoveWorkspace { from: 1, to: 9 });
+    assert_eq!(workspace_names(&d), ["A", "C", "D", "B"], "out of range: nothing moves");
+}
+
+#[test]
+fn any_workspace_can_be_updated_or_deleted() {
+    use crate::settings::WorkspaceIcon;
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("A", &[]), ("B", &[t.workdir().as_path()]), ("C", &[])]));
+    d.send(Command::EnterWorkspace { index: 1, repo: Some(canonical(&t.workdir())) });
+
+    d.send(update_workspace(0, "Alpha", Some(IconChoice::Symbol("rocket".into()))));
+    let alpha = &d.core.settings.workspaces[0];
+    assert_eq!((alpha.name.as_str(), alpha.color), ("Alpha", Some(0x2784d5)));
+    assert_eq!(alpha.icon, Some(WorkspaceIcon::Symbol("rocket".into())));
+    assert_eq!(d.core.workspace().unwrap().name, "B", "the active workspace stays");
+
+    d.send(update_workspace(2, "C", Some(IconChoice::Upload(vec![1, 2, 3]))));
+    assert!(matches!(&d.core.settings.workspaces[2].icon, Some(WorkspaceIcon::Image(id)) if id.ends_with(".png")));
+
+    d.send(Command::DeleteWorkspace(0));
+    assert_eq!(workspace_names(&d), ["B", "C"]);
+    assert_eq!(d.core.workspace().unwrap().name, "B");
+    assert_eq!(d.core.repo_path, Some(canonical(&t.workdir())), "deleting another workspace keeps the repo open");
 }
 
 #[test]

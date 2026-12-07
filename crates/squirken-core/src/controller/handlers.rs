@@ -11,12 +11,12 @@ use crate::git::repo::Identity;
 use crate::git::stash::AutoStashOutcome;
 use crate::git::tree::TreeSource;
 use crate::git::{self, GitError};
-use crate::settings::Workspace;
+use crate::settings::{Workspace, WorkspaceIcon};
 use crate::transfer::{self, TransferDone, TransferEvent};
 use crate::update::{self, InstallEvent};
 use crate::watcher::{RepoChange, WatchEvent};
 
-use super::command::{AfterOp, AutoStashTarget, Command, ComposerEdit, Finished, Event, Prompt, PromptKind};
+use super::command::{AfterOp, AutoStashTarget, Command, ComposerEdit, Finished, Event, IconChoice, Prompt, PromptKind};
 use super::state::{
     BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, Selection, Transfer, UpdateState, View,
     repo_display_name,
@@ -113,28 +113,64 @@ impl Core {
                 let index = self.state.settings.workspaces.len() - 1;
                 self.command(Command::SelectWorkspace(index));
             }
-            Command::UpdateWorkspace { name, identity } => {
-                let name = name.trim().to_string();
-                if name.is_empty() {
+            Command::MoveWorkspace { from, to } => {
+                let workspaces = &mut self.state.settings.workspaces;
+                if from == to || from >= workspaces.len() || to >= workspaces.len() {
                     return;
                 }
-                if let Some(ws) = self.state.settings.active_mut() {
-                    ws.name = name;
-                    ws.identity = identity;
-                }
+                let moved = workspaces.remove(from);
+                workspaces.insert(to, moved);
+                let active = &mut self.state.settings.active_workspace;
+                *active = match *active {
+                    a if a == from => to,
+                    a if from < a && a <= to => a - 1,
+                    a if to <= a && a < from => a + 1,
+                    a => a,
+                };
                 self.state.settings.save();
-                self.refresh_identity();
             }
-            Command::DeleteWorkspace => {
-                if self.state.settings.workspaces.len() <= 1 {
+            Command::UpdateWorkspace { index, name, identity, color, icon } => {
+                let name = name.trim().to_string();
+                if name.is_empty() || index >= self.state.settings.workspaces.len() {
                     return;
                 }
-                let active = self.state.settings.active_workspace;
-                self.state.settings.workspaces.remove(active);
-                // Point at an existing workspace before switching "to" it, so
-                // SelectWorkspace sees a change and resets workspace state.
-                self.state.settings.active_workspace = usize::MAX;
-                self.command(Command::SelectWorkspace(0));
+                let icon = match icon {
+                    None => None,
+                    Some(IconChoice::Symbol(symbol)) => Some(WorkspaceIcon::Symbol(symbol)),
+                    Some(IconChoice::Image(id)) => Some(WorkspaceIcon::Image(id)),
+                    Some(IconChoice::Upload(png)) => match self.state.settings.save_icon(&png) {
+                        Ok(id) => Some(WorkspaceIcon::Image(id)),
+                        Err(e) => return self.notify_error(format!("Couldn't save the workspace icon: {e}")),
+                    },
+                };
+                let ws = &mut self.state.settings.workspaces[index];
+                ws.name = name;
+                ws.identity = identity;
+                ws.color = color;
+                ws.icon = icon;
+                self.state.settings.save();
+                self.state.settings.prune_icons();
+                if index == self.state.settings.active_workspace {
+                    self.refresh_identity();
+                }
+            }
+            Command::DeleteWorkspace(index) => {
+                let settings = &mut self.state.settings;
+                if settings.workspaces.len() <= 1 || index >= settings.workspaces.len() {
+                    return;
+                }
+                settings.workspaces.remove(index);
+                if index == settings.active_workspace {
+                    // An index no workspace has, so SelectWorkspace sees a change and resets workspace state.
+                    settings.active_workspace = usize::MAX;
+                    self.command(Command::SelectWorkspace(0));
+                } else {
+                    if index < settings.active_workspace {
+                        settings.active_workspace -= 1;
+                    }
+                    settings.save();
+                }
+                self.state.settings.prune_icons();
             }
             Command::RemoveRepoFromWorkspace(path) => {
                 if let Some(ws) = self.state.settings.active_mut() {

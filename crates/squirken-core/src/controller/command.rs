@@ -41,9 +41,11 @@ pub enum Command {
     /// Select a workspace and open `repo` in it, else its most recent repository (the overview when it has none).
     EnterWorkspace { index: usize, repo: Option<PathBuf> },
     CreateWorkspace(String),
-    /// Rename the active workspace and set (or clear) its identity override.
-    UpdateWorkspace { name: String, identity: Option<Identity> },
-    DeleteWorkspace,
+    /// Move the workspace at `from` to index `to` in the rail (the active one stays active).
+    MoveWorkspace { from: usize, to: usize },
+    /// Rename workspace `index`, set (or clear) its identity override, its color and its icon (`None`: its first letter).
+    UpdateWorkspace { index: usize, name: String, identity: Option<Identity>, color: Option<u32>, icon: Option<IconChoice> },
+    DeleteWorkspace(usize),
     RemoveRepoFromWorkspace(PathBuf),
     /// Add every repository found under `root`: up to `SCAN_DEPTH` levels
     /// down, or at any depth when `deep`.
@@ -186,6 +188,16 @@ pub enum Command {
     /// Install the release found, when `State::update_app` can be replaced and the release has this system's file.
     InstallUpdate,
     OpenReleasePage,
+}
+
+/// The icon `UpdateWorkspace` gives a workspace.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IconChoice {
+    Symbol(String),
+    /// Keep the image already stored under this id.
+    Image(String),
+    /// A new image, as PNG bytes (the front end scales it down first).
+    Upload(Vec<u8>),
 }
 
 /// What an auto-stash checkout targets.

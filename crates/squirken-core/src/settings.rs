@@ -23,6 +23,20 @@ pub struct Workspace {
     /// precedence over git config (e.g. a work email for client repos).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub identity: Option<Identity>,
+    /// What the rail draws for it instead of its first letter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<WorkspaceIcon>,
+    /// Background color of its rail tile (`0xRRGGBB`), instead of one picked from its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<u32>,
+}
+
+/// A workspace's icon: a symbol the front end maps to a pictogram, or an image in `Settings::icon_path`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceIcon {
+    Symbol(String),
+    Image(String),
 }
 
 impl Workspace {
@@ -31,6 +45,8 @@ impl Workspace {
             name: name.into(),
             repos: Vec::new(),
             identity: None,
+            icon: None,
+            color: None,
         }
     }
 
@@ -130,12 +146,61 @@ impl Settings {
     /// `SQUIRKEN_CONFIG_DIR` replaces the platform config dir (demos and
     /// screenshot runs that must not touch the user's file).
     pub fn path() -> Option<PathBuf> {
-        let dir = match std::env::var_os("SQUIRKEN_CONFIG_DIR") {
-            Some(dir) if !dir.is_empty() => PathBuf::from(dir),
-            _ => ProjectDirs::from("fr", "neicureuil", "squirken")?.config_dir().to_path_buf(),
-        };
+        let dir = Self::dir()?;
         let _ = std::fs::create_dir_all(&dir);
         Some(dir.join("settings.json"))
+    }
+
+    /// The config dir, not created.
+    fn dir() -> Option<PathBuf> {
+        match std::env::var_os("SQUIRKEN_CONFIG_DIR") {
+            Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir)),
+            _ => Some(ProjectDirs::from("fr", "neicureuil", "squirken")?.config_dir().to_path_buf()),
+        }
+    }
+
+    fn icons_dir() -> Option<PathBuf> {
+        Some(Self::dir()?.join("workspace-icons"))
+    }
+
+    /// Where the workspace image `id` (`WorkspaceIcon::Image`) is stored.
+    pub fn icon_path(id: &str) -> Option<PathBuf> {
+        Some(Self::icons_dir()?.join(id))
+    }
+
+    /// Store a workspace image under an id hashed from its content (a new image, a new path); in-memory settings write nothing.
+    pub(crate) fn save_icon(&self, png: &[u8]) -> std::io::Result<String> {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        png.hash(&mut hasher);
+        let id = format!("{:016x}.png", hasher.finish());
+        if self.persist {
+            let dir = Self::icons_dir().ok_or_else(|| std::io::Error::other("no config directory"))?;
+            std::fs::create_dir_all(&dir)?;
+            write_atomic(&dir.join(&id), png)?;
+        }
+        Ok(id)
+    }
+
+    /// Delete the stored images no workspace uses anymore.
+    pub(crate) fn prune_icons(&self) {
+        if !self.persist {
+            return;
+        }
+        let Some(entries) = Self::icons_dir().and_then(|dir| std::fs::read_dir(dir).ok()) else { return };
+        let used: std::collections::HashSet<_> = self
+            .workspaces
+            .iter()
+            .filter_map(|ws| match &ws.icon {
+                Some(WorkspaceIcon::Image(id)) => Some(std::ffi::OsString::from(id)),
+                _ => None,
+            })
+            .collect();
+        for entry in entries.flatten() {
+            if !used.contains(&entry.file_name()) {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
     }
 
     /// Load settings, falling back to defaults on any error (missing/corrupt).
@@ -344,6 +409,20 @@ mod tests {
         });
         let back: Workspace = serde_json::from_str(&serde_json::to_string(&ws).unwrap()).unwrap();
         assert_eq!(back, ws);
+    }
+
+    #[test]
+    fn workspace_look_is_optional_in_json() {
+        let ws: Workspace = serde_json::from_str(r#"{"name":"W"}"#).unwrap();
+        assert_eq!((ws.icon.clone(), ws.color), (None, None));
+        let json = serde_json::to_string(&ws).unwrap();
+        assert!(!json.contains("icon") && !json.contains("color"));
+
+        for icon in [WorkspaceIcon::Symbol("rocket".into()), WorkspaceIcon::Image("ab.png".into())] {
+            let ws = Workspace { icon: Some(icon), color: Some(0xff8800), ..Workspace::new("W") };
+            let back: Workspace = serde_json::from_str(&serde_json::to_string(&ws).unwrap()).unwrap();
+            assert_eq!(back, ws);
+        }
     }
 
     /// A settings file as written before the core/UI split: UI keys sit next

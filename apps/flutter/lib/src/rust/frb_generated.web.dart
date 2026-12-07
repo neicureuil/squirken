@@ -109,6 +109,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiFileView dco_decode_box_autoadd_ffi_file_view(dynamic raw);
 
   @protected
+  FfiIconChoice dco_decode_box_autoadd_ffi_icon_choice(dynamic raw);
+
+  @protected
   FfiIdentity dco_decode_box_autoadd_ffi_identity(dynamic raw);
 
   @protected
@@ -146,6 +149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTreeSource dco_decode_box_autoadd_ffi_tree_source(dynamic raw);
+
+  @protected
+  FfiWorkspaceIcon dco_decode_box_autoadd_ffi_workspace_icon(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
@@ -254,6 +260,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiHunkOp dco_decode_ffi_hunk_op(dynamic raw);
+
+  @protected
+  FfiIconChoice dco_decode_ffi_icon_choice(dynamic raw);
 
   @protected
   FfiIdentity dco_decode_ffi_identity(dynamic raw);
@@ -403,6 +412,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiWorkspace dco_decode_ffi_workspace(dynamic raw);
 
   @protected
+  FfiWorkspaceIcon dco_decode_ffi_workspace_icon(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -549,6 +561,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiFileView? dco_decode_opt_box_autoadd_ffi_file_view(dynamic raw);
 
   @protected
+  FfiIconChoice? dco_decode_opt_box_autoadd_ffi_icon_choice(dynamic raw);
+
+  @protected
   FfiIdentity? dco_decode_opt_box_autoadd_ffi_identity(dynamic raw);
 
   @protected
@@ -583,6 +598,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTreeSource? dco_decode_opt_box_autoadd_ffi_tree_source(dynamic raw);
+
+  @protected
+  FfiWorkspaceIcon? dco_decode_opt_box_autoadd_ffi_workspace_icon(dynamic raw);
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
@@ -706,6 +724,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FfiIconChoice sse_decode_box_autoadd_ffi_icon_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FfiIdentity sse_decode_box_autoadd_ffi_identity(SseDeserializer deserializer);
 
   @protected
@@ -757,6 +780,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTreeSource sse_decode_box_autoadd_ffi_tree_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FfiWorkspaceIcon sse_decode_box_autoadd_ffi_workspace_icon(
     SseDeserializer deserializer,
   );
 
@@ -871,6 +899,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiHunkOp sse_decode_ffi_hunk_op(SseDeserializer deserializer);
+
+  @protected
+  FfiIconChoice sse_decode_ffi_icon_choice(SseDeserializer deserializer);
 
   @protected
   FfiIdentity sse_decode_ffi_identity(SseDeserializer deserializer);
@@ -1018,6 +1049,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiWorkspace sse_decode_ffi_workspace(SseDeserializer deserializer);
+
+  @protected
+  FfiWorkspaceIcon sse_decode_ffi_workspace_icon(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -1212,6 +1246,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FfiIconChoice? sse_decode_opt_box_autoadd_ffi_icon_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FfiIdentity? sse_decode_opt_box_autoadd_ffi_identity(
     SseDeserializer deserializer,
   );
@@ -1264,6 +1303,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiTreeSource? sse_decode_opt_box_autoadd_ffi_tree_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FfiWorkspaceIcon? sse_decode_opt_box_autoadd_ffi_workspace_icon(
     SseDeserializer deserializer,
   );
 
@@ -1412,6 +1456,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_ffi_icon_choice(
+    FfiIconChoice self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_ffi_identity(
     FfiIdentity self,
     SseSerializer serializer,
@@ -1486,6 +1536,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_ffi_tree_source(
     FfiTreeSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ffi_workspace_icon(
+    FfiWorkspaceIcon self,
     SseSerializer serializer,
   );
 
@@ -1626,6 +1682,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ffi_hunk_op(FfiHunkOp self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_icon_choice(FfiIconChoice self, SseSerializer serializer);
 
   @protected
   void sse_encode_ffi_identity(FfiIdentity self, SseSerializer serializer);
@@ -1806,6 +1865,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ffi_workspace(FfiWorkspace self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_workspace_icon(
+    FfiWorkspaceIcon self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -2063,6 +2128,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_ffi_icon_choice(
+    FfiIconChoice? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_ffi_identity(
     FfiIdentity? self,
     SseSerializer serializer,
@@ -2131,6 +2202,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_ffi_tree_source(
     FfiTreeSource? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ffi_workspace_icon(
+    FfiWorkspaceIcon? self,
     SseSerializer serializer,
   );
 

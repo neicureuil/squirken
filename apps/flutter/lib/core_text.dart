@@ -72,6 +72,8 @@ abstract final class CoreText {
     _rule(r'Couldn\x27t open repository: (.*)', (g) => tr('Couldn\'t open repository: %@', [translate(g[1])])),
     _rule(r'Couldn\x27t list the files: (.*)', (g) => tr('Couldn\'t list the files: %@', [translate(g[1])])),
     _rule(r'Couldn\x27t open the file: (.*)', (g) => tr('Couldn\'t open the file: %@', [translate(g[1])])),
+    _rule(r'Couldn\x27t save the workspace icon: (.*)',
+        (g) => tr('Couldn\'t save the workspace icon: %@', [translate(g[1])])),
     _rule(r'Checked out (\S+)', (g) => tr('Checked out %@', [g[1]])),
     _rule(r'Switched to (.+)', (g) => tr('Switched to %@', [g[1]])),
     _rule(r'Switched, but restoring your changes hit a conflict — +they\x27re saved in a stash\.', (g) => tr('Switched, but restoring your changes hit a conflict — they\'re saved in a stash.')),
