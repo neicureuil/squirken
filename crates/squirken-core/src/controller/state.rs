@@ -117,8 +117,7 @@ pub struct FileBrowser {
     pub open: Option<Arc<OpenFile>>,
 }
 
-/// The open repository's pull requests, read from the connected account
-/// its remote lives on.
+/// The open repository's pull requests, read from the connected account its remote lives on.
 #[derive(Debug, Clone)]
 pub struct Pulls {
     pub account: ForgeAccount,

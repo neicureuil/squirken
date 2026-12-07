@@ -1,10 +1,9 @@
-//! Gitea's pull requests (`/api/v1`). Its answers mirror GitHub's, so they
-//! go through GitHub's decoders; file patches come from the pull's `.diff`.
+//! Gitea's pull requests (`/api/v1`) through GitHub's decoders; file patches come from the pull's `.diff`.
 
 use serde_json::json;
 
 use super::github::{
-    self, CombinedStatus, Comment, Commit, Pull, Review, convert, convert_comment, convert_commit, convert_review,
+    self, CombinedStatus, Comment, Commit, File, Pull, Review, convert, convert_comment, convert_commit, convert_review,
 };
 use super::{
     MergeMethod, NewPull, PullComment, PullDetail, PullFile, PullFilter, PullRequest, ReviewVerdict, Target,
@@ -16,23 +15,10 @@ fn repo_url(target: &Target) -> Result<String, String> {
     Ok(github::repo_url(&api_base(&target.server()?), target))
 }
 
-#[derive(serde::Deserialize)]
-struct File {
-    filename: String,
-    #[serde(default)]
-    additions: u32,
-    #[serde(default)]
-    deletions: u32,
-}
-
 pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<PullRequest>, String> {
-    let state = match filter {
-        PullFilter::Open => "open",
-        PullFilter::Closed => "closed",
-    };
     let request = client(&target.token)?
         .get(format!("{}/pulls", repo_url(target)?))
-        .query(&[("state", state), ("sort", "recentupdate"), ("limit", "50")]);
+        .query(&[("state", filter.as_str()), ("sort", "recentupdate"), ("limit", "50")]);
     let pulls: Vec<Pull> = super::json(request).await?;
     Ok(pulls.iter().map(convert).collect())
 }
@@ -42,7 +28,7 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
     let base = repo_url(target)?;
     let get = |path: String| client.get(format!("{base}/{path}")).query(&[("limit", "100")]);
     let pull: Pull = super::json(get(format!("pulls/{number}"))).await?;
-    let head = pull.head_sha().to_string();
+    let head = pull.head.sha.clone();
     let diff = async {
         let resp = super::send(client.get(format!("{base}/pulls/{number}.diff"))).await?;
         resp.text().await.map_err(|e| e.to_string())
@@ -62,9 +48,9 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
     comments.sort_by_key(|c| c.time);
     Ok(PullDetail {
         pull: convert(&pull),
-        body: pull.body().to_string(),
+        body: pull.body.clone().unwrap_or_default(),
         head,
-        mergeable: pull.mergeable(),
+        mergeable: pull.mergeable,
         checks: status.ok().and_then(|s| s.check()),
         commits: commits?.into_iter().map(convert_commit).collect(),
         files: files?
@@ -87,16 +73,11 @@ pub(super) async fn create(target: &Target, new: &NewPull) -> Result<u64, String
     let body = json!({ "title": title, "head": new.source, "base": new.target, "body": new.body });
     let request = client(&target.token)?.post(format!("{}/pulls", repo_url(target)?)).json(&body);
     let created: Pull = super::json(request).await?;
-    Ok(convert(&created).number)
+    Ok(created.number)
 }
 
 pub(super) async fn merge(target: &Target, number: u64, method: MergeMethod, delete_branch: bool) -> Result<(), String> {
-    let method = match method {
-        MergeMethod::Merge => "merge",
-        MergeMethod::Squash => "squash",
-        MergeMethod::Rebase => "rebase",
-    };
-    let body = json!({ "Do": method, "delete_branch_after_merge": delete_branch });
+    let body = json!({ "Do": method.as_str(), "delete_branch_after_merge": delete_branch });
     let request = client(&target.token)?.post(format!("{}/pulls/{number}/merge", repo_url(target)?)).json(&body);
     super::send(request).await.map(drop)
 }

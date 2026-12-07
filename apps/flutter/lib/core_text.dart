@@ -156,7 +156,6 @@ abstract final class CoreText {
     _rule(r'the token was not accepted', (g) => tr('the token was not accepted')),
     _rule(r'the server returned (.*)', (g) => tr('the server returned %@', [g[1]])),
     _rule(r'unexpected answer from the server: (.*)', (g) => tr('unexpected answer from the server: %@', [g[1]])),
-    _rule(r'This account has no server URL\.', (g) => tr('This account has no server URL.')),
     _rule(r'Enter both a Gitea server URL and a token\.', (g) => tr('Enter both a Gitea server URL and a token.')),
     _rule(r'This Azure DevOps account has no organization URL\.',
         (g) => tr('This Azure DevOps account has no organization URL.')),

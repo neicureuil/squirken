@@ -274,13 +274,11 @@ class AppModel extends ChangeNotifier {
   /// Reload the repository, and the pull requests while they are shown.
   void refresh() {
     send(const FfiCommand.refresh());
-    if (view == FfiView.pullRequests && snap.pulls != null) send(FfiCommand.refreshPulls(closed: pullsClosed));
+    if (view == FfiView.pullRequests) _refreshPulls();
   }
 
-  /// The pull requests view, on `number`.
-  void openPull(int number) {
-    setView(FfiView.pullRequests);
-    selectPull(number);
+  void _refreshPulls() {
+    if (snap.pulls != null) send(FfiCommand.refreshPulls(closed: pullsClosed));
   }
 
   /// The summary of a loaded commit, if the graph has it.
@@ -527,7 +525,7 @@ class AppModel extends ChangeNotifier {
     if (v == FfiView.pullRequests) {
       if (snap.repo == null) return;
       _showView(v);
-      if (snap.pulls != null) send(FfiCommand.refreshPulls(closed: pullsClosed));
+      _refreshPulls();
       return;
     }
     // The file browser opens on what was browsed last, else the selected commit, else the working tree.

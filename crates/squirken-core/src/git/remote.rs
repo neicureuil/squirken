@@ -134,7 +134,7 @@ pub fn no_prompt() -> CredentialPrompt {
 }
 
 /// Host part of a remote URL (`https://user@host/path`, `user@host:path`).
-pub(crate) fn host_of(url: &str) -> &str {
+fn host_of(url: &str) -> &str {
     let authority = match url.split_once("://") {
         Some((_, rest)) => rest.split('/').next().unwrap_or(rest),
         None => url.split(':').next().unwrap_or(url),

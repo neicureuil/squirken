@@ -7,6 +7,11 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+/// A rejected token: 401, or — Azure's way — a 203 with the sign-in page.
+pub(crate) fn token_rejected(status: reqwest::StatusCode) -> bool {
+    status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::NON_AUTHORITATIVE_INFORMATION
+}
+
 /// An HTTP client with Squirken's user agent, the usual timeouts and these extra headers.
 pub(crate) fn http_client(mut headers: reqwest::header::HeaderMap) -> Result<reqwest::Client, String> {
     use reqwest::header::{HeaderValue, USER_AGENT};
@@ -109,16 +114,14 @@ impl ForgeAccount {
     }
 }
 
-/// Where a repository lives on its forge: `owner/name` (Azure DevOps:
-/// `project/name`, the organization being the account's).
+/// Where a repository lives on its forge: `owner/name` (Azure DevOps: `project/name` in the account's organization).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RepoSlug {
     pub owner: String,
     pub name: String,
 }
 
-/// A remote URL split into its host (lowercase, no user or port) and path
-/// segments (no `.git`): `git@github.com:a/b.git` → (`github.com`, [`a`, `b`]).
+/// A remote URL as (lowercase host, path segments): `git@github.com:a/b.git` → (`github.com`, [`a`, `b`]).
 fn remote_location(url: &str) -> Option<(String, Vec<String>)> {
     let (authority, path) = match url.split_once("://") {
         Some((_, rest)) => rest.split_once('/').unwrap_or((rest, "")),
@@ -172,9 +175,7 @@ fn slug_on(account: &ForgeAccount, host: &str, segments: &[String]) -> Option<Re
     }
 }
 
-/// An Azure DevOps remote as (organization `host/path`, project, repository):
-/// `ssh.dev.azure.com:v3/org/p/r`, `https://dev.azure.com/org/p/_git/r`,
-/// `https://org.visualstudio.com/p/_git/r`, `https://host/tfs/Coll/p/_git/r`.
+/// An Azure DevOps remote (ssh `v3`, `_git`, `visualstudio.com`, TFS) as (organization `host/path`, project, repository).
 fn azure_parts(host: &str, segments: &[String]) -> Option<(String, String, String)> {
     if host == "ssh.dev.azure.com" {
         return match segments {
@@ -196,8 +197,7 @@ fn azure_parts(host: &str, segments: &[String]) -> Option<(String, String, Strin
     Some((server, project.clone(), name.clone()))
 }
 
-/// The first of `accounts` whose server hosts the remote at `url`, with the
-/// repository's slug there.
+/// The first of `accounts` whose server hosts the remote at `url`, with the repository's slug there.
 pub fn match_remote<'a>(accounts: &'a [ForgeAccount], url: &str) -> Option<(&'a ForgeAccount, RepoSlug)> {
     let (host, segments) = remote_location(url)?;
     accounts.iter().find_map(|a| slug_on(a, &host, &segments).map(|slug| (a, slug)))

@@ -1,6 +1,4 @@
-//! Azure DevOps pull requests (`_apis/git/repositories/{repo}/pullrequests`).
-//! Reviews are the reviewers' votes; comments come from the threads. The
-//! forge gives the changed files but not their patches.
+//! Azure DevOps pull requests: reviews are the reviewers' votes, comments the threads; files come without patches.
 
 use serde::Deserialize;
 use serde_json::json;
@@ -221,7 +219,7 @@ fn checks_of(statuses: Vec<Status>) -> Option<CheckState> {
         latest.retain(|(k, _)| *k != key);
         latest.push((key, check));
     }
-    super::github::combine(latest.into_iter().map(|(_, c)| c))
+    super::combine(latest.into_iter().map(|(_, c)| c))
 }
 
 #[derive(Deserialize)]

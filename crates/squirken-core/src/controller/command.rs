@@ -327,8 +327,7 @@ pub(crate) enum Finished {
     PullLoaded { generation: u64, number: u64, result: Result<Box<PullDetail>, String> },
     /// The source branch's upstream, read before opening `new`.
     PullUpstream { generation: u64, new: NewPull, result: Result<Option<String>, GitError> },
-    /// A pull request action finished: its success notice, the failure's prefix,
-    /// and the pull request to show then (one just opened).
+    /// A pull request action finished: its notices, and the pull request to show then (one just opened).
     PullActed { generation: u64, done: String, failed: String, result: Result<Option<u64>, String> },
     UpdateChecked { interactive: bool, result: Result<crate::update::Release, String> },
     UpdateInstall(crate::update::InstallEvent),

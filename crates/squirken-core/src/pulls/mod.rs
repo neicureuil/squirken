@@ -1,7 +1,4 @@
-//! Pull requests on a repository's forge (GitHub, Gitea, Azure DevOps),
-//! decoded into provider-agnostic types. Async (run as controller effects);
-//! errors collapse to `String`. Each provider lives in its own submodule;
-//! the functions here pick it from the account.
+//! Pull requests on a repository's forge, one submodule per provider, decoded into provider-agnostic types.
 
 mod azure;
 mod gitea;
@@ -37,6 +34,16 @@ pub enum PullFilter {
     Closed,
 }
 
+impl PullFilter {
+    /// The `state` GitHub and Gitea list by.
+    fn as_str(self) -> &'static str {
+        match self {
+            PullFilter::Open => "open",
+            PullFilter::Closed => "closed",
+        }
+    }
+}
+
 /// The combined state of a pull request's CI checks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckState {
@@ -59,6 +66,17 @@ pub enum MergeMethod {
     Merge,
     Squash,
     Rebase,
+}
+
+impl MergeMethod {
+    /// The name GitHub and Gitea merge by.
+    fn as_str(self) -> &'static str {
+        match self {
+            MergeMethod::Merge => "merge",
+            MergeMethod::Squash => "squash",
+            MergeMethod::Rebase => "rebase",
+        }
+    }
 }
 
 /// A pull request as a listing shows it.
@@ -86,8 +104,7 @@ pub struct PullCommit {
     pub time: i64,
 }
 
-/// A file the pull request changes, with its hunks when the forge gives them
-/// (none past `MAX_PREVIEW_LINES` lines).
+/// A file the pull request changes, with its hunks when the forge gives them (none past `MAX_PREVIEW_LINES` lines).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PullFile {
     pub path: String,
@@ -154,7 +171,10 @@ pub struct Target {
 impl Target {
     /// The server URL a Gitea or Azure DevOps account needs.
     fn server(&self) -> Result<String, String> {
-        self.account.url.clone().ok_or_else(|| "This account has no server URL.".to_string())
+        self.account.url.clone().ok_or_else(|| match self.account.kind {
+            ForgeKind::AzureDevOps => "This Azure DevOps account has no organization URL.".to_string(),
+            _ => "This Gitea account has no server URL.".to_string(),
+        })
     }
 }
 
@@ -241,12 +261,11 @@ struct ErrorDetail {
     message: String,
 }
 
-/// Send `request`; an error status becomes the server's message. A rejected
-/// token comes back as 401, or — Azure's way — as a 203 with the sign-in page.
+/// Send `request`; an error status becomes the server's message.
 async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Response, String> {
     let resp = request.send().await.map_err(|e| e.to_string())?;
     let status = resp.status();
-    if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::NON_AUTHORITATIVE_INFORMATION {
+    if crate::forge::token_rejected(status) {
         return Err("the token was not accepted".into());
     }
     if status.is_success() {
@@ -263,13 +282,21 @@ async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Response, Str
     })
 }
 
+/// One state out of several: any failure fails, else anything running is pending.
+fn combine(checks: impl IntoIterator<Item = CheckState>) -> Option<CheckState> {
+    checks.into_iter().fold(None, |acc, c| match (acc, c) {
+        (Some(CheckState::Failure), _) | (_, CheckState::Failure) => Some(CheckState::Failure),
+        (Some(CheckState::Pending), _) | (_, CheckState::Pending) => Some(CheckState::Pending),
+        _ => Some(CheckState::Success),
+    })
+}
+
 /// Send `request` and decode its JSON answer.
 async fn json<T: serde::de::DeserializeOwned>(request: reqwest::RequestBuilder) -> Result<T, String> {
     send(request).await?.json().await.map_err(|e| format!("unexpected answer from the server: {e}"))
 }
 
-/// Seconds since the epoch of an RFC 3339 time (`2024-05-01T10:00:00Z`,
-/// `…T12:00:00.123+02:00`); 0 when unreadable.
+/// Seconds since the epoch of an RFC 3339 time (`…T12:00:00.123+02:00`); 0 when unreadable.
 fn parse_time(s: &str) -> i64 {
     fn num(s: &str, range: std::ops::Range<usize>) -> Option<i64> {
         s.get(range)?.parse().ok()
@@ -296,8 +323,7 @@ fn parse_time(s: &str) -> i64 {
     parsed.unwrap_or(0)
 }
 
-/// A unified diff (`git diff` output) split per file into (path, hunks from
-/// the first `@@`), the shape GitHub gives each file's `patch` in.
+/// A unified diff split per file into (path, hunks from the first `@@`), the shape of GitHub's `patch`.
 fn split_diff(text: &str) -> Vec<(String, String)> {
     let mut files: Vec<(String, String)> = Vec::new();
     let mut in_hunks = false;

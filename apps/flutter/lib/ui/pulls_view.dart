@@ -143,7 +143,7 @@ class _PullRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              PullStateIcon(pull.state),
+              _PullStateIcon(pull.state),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(pull.title,
@@ -178,8 +178,8 @@ class _PullRow extends StatelessWidget {
 }
 
 /// A pull request's state as a colored icon.
-class PullStateIcon extends StatelessWidget {
-  const PullStateIcon(this.state, {super.key, this.size = 15});
+class _PullStateIcon extends StatelessWidget {
+  const _PullStateIcon(this.state, {this.size = 15});
   final FfiPullState state;
   final double size;
 
@@ -222,12 +222,6 @@ class _PullDetailView extends StatefulWidget {
 class _PullDetailViewState extends State<_PullDetailView> {
   final _comment = TextEditingController();
   final Set<String> _expanded = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _comment.addListener(() => setState(() {}));
-  }
 
   @override
   void dispose() {
@@ -287,23 +281,9 @@ class _PullDetailViewState extends State<_PullDetailView> {
       if (!expanded) continue;
       if (f.hunks.isEmpty) {
         out.add(() => _Note(tr('No preview: open the pull request in the browser to see this file.')));
-        continue;
+      } else {
+        out.addAll(hunkItems(f.hunks));
       }
-      for (var i = 0; i < f.hunks.length; i++) {
-        final hunk = f.hunks[i];
-        out.add(() => HunkHeader(index: i, text: hunk.header, action: null));
-        for (final line in hunk.lines) {
-          out.add(() => CodeLine(
-                number: line.newLineno,
-                text: line.content,
-                spans: line.spans,
-                kind: line.kind,
-                oldNumber: line.oldLineno,
-                unified: true,
-              ));
-        }
-      }
-      out.add(() => const SizedBox(height: 6));
     }
     return out;
   }
@@ -325,7 +305,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(top: 3), child: PullStateIcon(pull.state, size: 18)),
+          Padding(padding: const EdgeInsets.only(top: 3), child: _PullStateIcon(pull.state, size: 18)),
           const SizedBox(width: 8),
           Expanded(
             child: SelectableText('${pull.title}  #${pull.number}',
@@ -529,7 +509,11 @@ class _CommentBox extends StatelessWidget {
               decoration: fieldDecoration(context, hint: tr('Leave a comment')),
             ),
             const SizedBox(height: 8),
-            ModalButton(tr('Comment'), onPressed: enabled && controller.text.trim().isNotEmpty ? onSend : null),
+            ListenableBuilder(
+              listenable: controller,
+              builder: (_, _) =>
+                  ModalButton(tr('Comment'), onPressed: enabled && controller.text.trim().isNotEmpty ? onSend : null),
+            ),
           ]),
         ),
       );

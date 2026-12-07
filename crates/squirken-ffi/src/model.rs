@@ -1187,6 +1187,27 @@ pub enum FfiMergeMethod {
     Rebase,
 }
 
+impl From<PullState> for FfiPullState {
+    fn from(s: PullState) -> Self {
+        match s {
+            PullState::Open => FfiPullState::Open,
+            PullState::Draft => FfiPullState::Draft,
+            PullState::Merged => FfiPullState::Merged,
+            PullState::Closed => FfiPullState::Closed,
+        }
+    }
+}
+
+impl From<CheckState> for FfiCheckState {
+    fn from(c: CheckState) -> Self {
+        match c {
+            CheckState::Pending => FfiCheckState::Pending,
+            CheckState::Success => FfiCheckState::Success,
+            CheckState::Failure => FfiCheckState::Failure,
+        }
+    }
+}
+
 impl From<FfiReviewVerdict> for ReviewVerdict {
     fn from(v: FfiReviewVerdict) -> Self {
         match v {
@@ -1220,13 +1241,9 @@ impl From<FfiMergeMethod> for MergeMethod {
 /// Where the open repository's pull requests are read from, and what is running.
 #[derive(Debug, Clone)]
 pub struct FfiPulls {
-    pub forge: FfiForgeKind,
-    /// The account's label (`GitHub · login`).
-    pub account: String,
     /// `owner/name` (Azure DevOps: `project/name`).
     pub repo: String,
     pub remote: String,
-    pub open_count: u32,
     /// The merged and closed ones were listed (`RefreshPulls { closed: true }`).
     pub closed_loaded: bool,
     pub loading: bool,
@@ -1236,11 +1253,8 @@ pub struct FfiPulls {
 
 fn pulls(p: &Pulls) -> FfiPulls {
     FfiPulls {
-        forge: p.account.kind.into(),
-        account: p.account.label(),
         repo: format!("{}/{}", p.slug.owner, p.slug.name),
         remote: p.remote.clone(),
-        open_count: p.open.len() as u32,
         closed_loaded: p.closed.is_some(),
         loading: p.loading,
         acting: p.acting,
@@ -1256,7 +1270,6 @@ pub struct FfiPullRequest {
     pub state: FfiPullState,
     pub source: String,
     pub target: String,
-    pub url: String,
     /// Unix seconds.
     pub updated: i64,
 }
@@ -1266,15 +1279,9 @@ pub(crate) fn pull_request(p: &PullRequest) -> FfiPullRequest {
         number: p.number as u32,
         title: p.title.clone(),
         author: p.author.clone(),
-        state: match p.state {
-            PullState::Open => FfiPullState::Open,
-            PullState::Draft => FfiPullState::Draft,
-            PullState::Merged => FfiPullState::Merged,
-            PullState::Closed => FfiPullState::Closed,
-        },
+        state: p.state.into(),
         source: p.source.clone(),
         target: p.target.clone(),
-        url: p.url.clone(),
         updated: p.updated,
     }
 }
@@ -1359,11 +1366,7 @@ pub(crate) fn pull_detail(d: &PullDetail) -> FfiPullDetail {
         pull: pull_request(&d.pull),
         body: d.body.clone(),
         mergeable: d.mergeable,
-        checks: d.checks.map(|c| match c {
-            CheckState::Pending => FfiCheckState::Pending,
-            CheckState::Success => FfiCheckState::Success,
-            CheckState::Failure => FfiCheckState::Failure,
-        }),
+        checks: d.checks.map(Into::into),
         commits: d.commits.iter().map(commit).collect(),
         files: d.files.iter().map(file).collect(),
         reviews: d.reviews.iter().map(review).collect(),

@@ -36,8 +36,7 @@ pub(crate) fn client() -> Result<reqwest::Client, String> {
     crate::forge::http_client(headers)
 }
 
-/// GET `url` with the token and decode its JSON. A rejected token comes back
-/// as 401, or — Azure's way — as a 203 with the sign-in page: both are errors.
+/// GET `url` with the token and decode its JSON.
 async fn get_json<T: serde::de::DeserializeOwned>(url: &str, token: &str) -> Result<T, String> {
     let resp = client()?
         .get(url)
@@ -46,7 +45,7 @@ async fn get_json<T: serde::de::DeserializeOwned>(url: &str, token: &str) -> Res
         .await
         .map_err(|e| e.to_string())?;
     let status = resp.status();
-    if status == reqwest::StatusCode::NON_AUTHORITATIVE_INFORMATION || status == reqwest::StatusCode::UNAUTHORIZED {
+    if crate::forge::token_rejected(status) {
         return Err("the token was not accepted".into());
     }
     if !status.is_success() {
@@ -84,8 +83,7 @@ struct PropertyValue {
     value: String,
 }
 
-/// The signed-in user's account name (an email or `DOMAIN\user`), or their
-/// display name when the server gives no account.
+/// The signed-in user's account name (an email or `DOMAIN\user`), else their display name.
 fn login_of(data: ConnectionData) -> Result<String, String> {
     let user = data.authenticated_user;
     let login = user
@@ -103,14 +101,16 @@ fn login_of(data: ConnectionData) -> Result<String, String> {
 
 /// Verify a token against the organization and return the signed-in login.
 pub async fn verify_token(org: String, token: String) -> Result<String, String> {
-    let data: ConnectionData = get_json(&format!("{}/_apis/connectionData", normalize_org(&org)), &token).await?;
-    login_of(data)
+    login_of(connection_data(&org, &token).await?)
+}
+
+async fn connection_data(org: &str, token: &str) -> Result<ConnectionData, String> {
+    get_json(&format!("{}/_apis/connectionData", normalize_org(org)), token).await
 }
 
 /// The id of the token's user (what a pull request's reviewer is addressed by).
 pub(crate) async fn current_user_id(org: &str, token: &str) -> Result<String, String> {
-    let data: ConnectionData = get_json(&format!("{}/_apis/connectionData", normalize_org(org)), token).await?;
-    let id = data.authenticated_user.id;
+    let id = connection_data(org, token).await?.authenticated_user.id;
     if id.is_empty() { Err("the token was not accepted".into()) } else { Ok(id) }
 }
 

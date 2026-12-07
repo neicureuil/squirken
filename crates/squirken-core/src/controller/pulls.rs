@@ -1,5 +1,4 @@
-//! The pull requests of the open repository: which account and repository
-//! they are read from, their listings and detail, and the actions on them.
+//! The open repository's pull requests: the account they are read from, their listings, detail and actions.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -23,7 +22,10 @@ impl Core {
             }
             Command::SelectPull(number) => self.select_pull(number),
             Command::CreatePull { source, target, title, body, draft } => {
-                let (Some(path), true) = (self.open_path(), self.pulls_target().is_some()) else { return };
+                let Some(path) = self.open_path() else { return };
+                if self.pulls_target().is_none() {
+                    return;
+                }
                 if title.trim().is_empty() {
                     self.notify_error("Give the pull request a title.".into());
                     return;
@@ -37,7 +39,8 @@ impl Core {
             }
             Command::MergePull { number, method, delete_branch } => {
                 let Some(pulls) = &self.state.pulls else { return };
-                let (Some(pull), Some(detail)) = (pulls.find(number).cloned(), pulls.detail.as_ref()) else { return };
+                let detail = pulls.detail.as_ref().filter(|d| d.pull.number == number);
+                let (Some(pull), Some(detail)) = (pulls.find(number).cloned(), detail) else { return };
                 let head = detail.head.clone();
                 self.pull_action(format!("Merged pull request #{number}"), format!("Couldn't merge #{number}"), |t| async move {
                     pulls::merge(t, pull, head, method, delete_branch).await.map(|()| None)
@@ -145,8 +148,7 @@ impl Core {
         }
     }
 
-    /// Match the open repository's remote against the connected accounts;
-    /// when the match changes, drop what was read for the previous one.
+    /// Match the open repository's remote against the accounts; a new match drops what the previous one read.
     pub(super) fn sync_pulls_link(&mut self) {
         let accounts: Vec<ForgeAccount> = self.state.forges.iter().map(|f| f.account.clone()).collect();
         let remote = self.state.repo_info.as_ref().and_then(|i| i.remote.clone());
@@ -189,6 +191,7 @@ impl Core {
 
     /// List the open pull requests, or the merged and closed ones.
     fn list_pulls(&mut self, closed: bool) {
+        // Unlinked: nothing to list, and nothing to say (pulls_target would).
         if self.state.pulls.is_none() {
             return;
         }
@@ -222,8 +225,7 @@ impl Core {
         }));
     }
 
-    /// Run an action on the forge; on success notify `done`, re-list and
-    /// re-read the detail, on failure notify `failed` and the reason.
+    /// Run an action on the forge; `done` / `failed` are its notices (re-listed and re-read on success).
     fn pull_action<F, Fut>(&mut self, done: String, failed: String, act: F)
     where
         F: FnOnce(Target) -> Fut,

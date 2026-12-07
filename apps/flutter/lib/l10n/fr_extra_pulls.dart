@@ -82,5 +82,4 @@ const Map<String, String> frExtraPulls = {
   'the token was not accepted': "le jeton n'a pas été accepté",
   'the server returned %@': 'le serveur a répondu %@',
   'unexpected answer from the server: %@': 'réponse inattendue du serveur : %@',
-  'This account has no server URL.': "Ce compte n'a pas d'URL de serveur.",
 };

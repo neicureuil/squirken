@@ -284,11 +284,8 @@ void main() {
     addTearDown(tester.view.reset);
     const repo = FfiRepoInfo(name: 'demo', path: '/r/demo', headBranch: 'main', detached: false);
     FfiPulls pulls({int? selected}) => FfiPulls(
-          forge: FfiForgeKind.github,
-          account: 'GitHub · ada',
           repo: 'acme/demo',
           remote: 'origin',
-          openCount: 1,
           closedLoaded: false,
           loading: false,
           acting: false,
@@ -301,7 +298,6 @@ void main() {
       state: FfiPullState.open,
       source: 'feat/login',
       target: 'main',
-      url: 'https://github.com/acme/demo/pull/7',
       updated: 0,
     );
     final core = FakeCore(snapshot(repo: repo, pulls: pulls()))..pulls = const [pull];
@@ -328,7 +324,7 @@ void main() {
     expect(core.sent.last, const FfiCommand.refreshPulls(closed: false));
     expect(find.text('Add the login page'), findsOneWidget);
 
-    model.openPull(7);
+    model.selectPull(7);
     await settle(tester);
     expect(find.text('Adds a login page.'), findsOneWidget);
     expect(find.text('Checks passed'), findsOneWidget);

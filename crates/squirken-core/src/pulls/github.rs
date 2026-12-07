@@ -1,12 +1,11 @@
-//! GitHub's pull requests over its REST API. Gitea's API mirrors it, so the
-//! decoders here serve both.
+//! GitHub's pull requests over its REST API; Gitea's mirrors it, so the decoders here serve both.
 
 use serde::Deserialize;
 use serde_json::json;
 
 use super::{
     CheckState, MergeMethod, NewPull, PullComment, PullCommit, PullDetail, PullFile, PullFilter, PullRequest,
-    PullReview, PullState, ReviewVerdict, Target, parse_patch, parse_time, summary_of,
+    PullReview, PullState, ReviewVerdict, Target, combine, parse_patch, parse_time, summary_of,
 };
 
 const API: &str = "https://api.github.com";
@@ -40,12 +39,12 @@ pub(super) struct Branch {
     #[serde(rename = "ref", default)]
     name: String,
     #[serde(default)]
-    sha: String,
+    pub(super) sha: String,
 }
 
 #[derive(Deserialize)]
 pub(super) struct Pull {
-    number: u64,
+    pub(super) number: u64,
     #[serde(default)]
     title: String,
     user: Option<User>,
@@ -57,28 +56,14 @@ pub(super) struct Pull {
     #[serde(default)]
     merged: bool,
     merged_at: Option<String>,
-    head: Branch,
+    pub(super) head: Branch,
     base: Branch,
     #[serde(default)]
     html_url: String,
     #[serde(default)]
     updated_at: String,
-    body: Option<String>,
-    mergeable: Option<bool>,
-}
-
-impl Pull {
-    pub(super) fn head_sha(&self) -> &str {
-        &self.head.sha
-    }
-
-    pub(super) fn body(&self) -> &str {
-        self.body.as_deref().unwrap_or_default()
-    }
-
-    pub(super) fn mergeable(&self) -> Option<bool> {
-        self.mergeable
-    }
+    pub(super) body: Option<String>,
+    pub(super) mergeable: Option<bool>,
 }
 
 /// Gitea marks drafts with a `WIP:` / `[WIP]` title prefix.
@@ -143,8 +128,7 @@ pub(super) struct Review {
     submitted_at: Option<String>,
 }
 
-/// A submitted review (pending, dismissed and review requests left out;
-/// GitHub's and Gitea's state names both read).
+/// A submitted review (pending, dismissed and requests left out), from GitHub's or Gitea's state names.
 pub(super) fn convert_review(r: Review) -> Option<PullReview> {
     let verdict = match r.state.as_str() {
         "APPROVED" => ReviewVerdict::Approve,
@@ -228,22 +212,14 @@ impl CheckRun {
     }
 }
 
-/// One state out of several: any failure fails, else anything running is pending.
-pub(super) fn combine(checks: impl IntoIterator<Item = CheckState>) -> Option<CheckState> {
-    checks.into_iter().fold(None, |acc, c| match (acc, c) {
-        (Some(CheckState::Failure), _) | (_, CheckState::Failure) => Some(CheckState::Failure),
-        (Some(CheckState::Pending), _) | (_, CheckState::Pending) => Some(CheckState::Pending),
-        _ => Some(CheckState::Success),
-    })
-}
-
+/// A changed file; Gitea gives no `patch`.
 #[derive(Deserialize)]
-struct File {
-    filename: String,
+pub(super) struct File {
+    pub(super) filename: String,
     #[serde(default)]
-    additions: u32,
+    pub(super) additions: u32,
     #[serde(default)]
-    deletions: u32,
+    pub(super) deletions: u32,
     patch: Option<String>,
 }
 
@@ -255,12 +231,8 @@ struct Created {
 // --- calls ------------------------------------------------------------------
 
 pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<PullRequest>, String> {
-    let state = match filter {
-        PullFilter::Open => "open",
-        PullFilter::Closed => "closed",
-    };
     let request = client(&target.token)?.get(format!("{}/pulls", repo_url(API, target))).query(&[
-        ("state", state),
+        ("state", filter.as_str()),
         ("sort", "updated"),
         ("direction", "desc"),
         ("per_page", "50"),
@@ -292,9 +264,9 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
     comments.sort_by_key(|c| c.time);
     Ok(PullDetail {
         pull: convert(&pull),
-        body: pull.body().to_string(),
+        body: pull.body.unwrap_or_default(),
         head,
-        mergeable: pull.mergeable(),
+        mergeable: pull.mergeable,
         checks,
         commits: commits?.into_iter().map(convert_commit).collect(),
         files: files?
@@ -326,12 +298,7 @@ pub(super) async fn merge(
 ) -> Result<(), String> {
     let client = client(&target.token)?;
     let base = repo_url(API, target);
-    let method = match method {
-        MergeMethod::Merge => "merge",
-        MergeMethod::Squash => "squash",
-        MergeMethod::Rebase => "rebase",
-    };
-    let body = json!({ "merge_method": method, "sha": head });
+    let body = json!({ "merge_method": method.as_str(), "sha": head });
     super::send(client.put(format!("{base}/pulls/{}/merge", pull.number)).json(&body)).await?;
     if delete_branch {
         super::send(client.delete(format!("{base}/git/refs/heads/{}", pull.source))).await?;

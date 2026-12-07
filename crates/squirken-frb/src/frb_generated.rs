@@ -1611,7 +1611,6 @@ const _: fn() = || {
         let _: squirken_ffi::model::FfiPullState = FfiPullRequest.state;
         let _: String = FfiPullRequest.source;
         let _: String = FfiPullRequest.target;
-        let _: String = FfiPullRequest.url;
         let _: i64 = FfiPullRequest.updated;
     }
     {
@@ -1623,11 +1622,8 @@ const _: fn() = || {
     }
     {
         let FfiPulls = None::<squirken_ffi::model::FfiPulls>.unwrap();
-        let _: squirken_ffi::model::FfiForgeKind = FfiPulls.forge;
-        let _: String = FfiPulls.account;
         let _: String = FfiPulls.repo;
         let _: String = FfiPulls.remote;
-        let _: u32 = FfiPulls.open_count;
         let _: bool = FfiPulls.closed_loaded;
         let _: bool = FfiPulls.loading;
         let _: bool = FfiPulls.acting;
@@ -3309,7 +3305,6 @@ impl SseDecode for squirken_ffi::model::FfiPullRequest {
         let mut var_state = <squirken_ffi::model::FfiPullState>::sse_decode(deserializer);
         let mut var_source = <String>::sse_decode(deserializer);
         let mut var_target = <String>::sse_decode(deserializer);
-        let mut var_url = <String>::sse_decode(deserializer);
         let mut var_updated = <i64>::sse_decode(deserializer);
         return squirken_ffi::model::FfiPullRequest {
             number: var_number,
@@ -3318,7 +3313,6 @@ impl SseDecode for squirken_ffi::model::FfiPullRequest {
             state: var_state,
             source: var_source,
             target: var_target,
-            url: var_url,
             updated: var_updated,
         };
     }
@@ -3357,21 +3351,15 @@ impl SseDecode for squirken_ffi::model::FfiPullState {
 impl SseDecode for squirken_ffi::model::FfiPulls {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_forge = <squirken_ffi::model::FfiForgeKind>::sse_decode(deserializer);
-        let mut var_account = <String>::sse_decode(deserializer);
         let mut var_repo = <String>::sse_decode(deserializer);
         let mut var_remote = <String>::sse_decode(deserializer);
-        let mut var_openCount = <u32>::sse_decode(deserializer);
         let mut var_closedLoaded = <bool>::sse_decode(deserializer);
         let mut var_loading = <bool>::sse_decode(deserializer);
         let mut var_acting = <bool>::sse_decode(deserializer);
         let mut var_selected = <Option<u32>>::sse_decode(deserializer);
         return squirken_ffi::model::FfiPulls {
-            forge: var_forge,
-            account: var_account,
             repo: var_repo,
             remote: var_remote,
-            open_count: var_openCount,
             closed_loaded: var_closedLoaded,
             loading: var_loading,
             acting: var_acting,
@@ -6368,7 +6356,6 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiPullRe
             self.0.state.into_into_dart().into_dart(),
             self.0.source.into_into_dart().into_dart(),
             self.0.target.into_into_dart().into_dart(),
-            self.0.url.into_into_dart().into_dart(),
             self.0.updated.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -6435,11 +6422,8 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiPullSt
 impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiPulls> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.0.forge.into_into_dart().into_dart(),
-            self.0.account.into_into_dart().into_dart(),
             self.0.repo.into_into_dart().into_dart(),
             self.0.remote.into_into_dart().into_dart(),
-            self.0.open_count.into_into_dart().into_dart(),
             self.0.closed_loaded.into_into_dart().into_dart(),
             self.0.loading.into_into_dart().into_dart(),
             self.0.acting.into_into_dart().into_dart(),
@@ -8359,7 +8343,6 @@ impl SseEncode for squirken_ffi::model::FfiPullRequest {
         <squirken_ffi::model::FfiPullState>::sse_encode(self.state, serializer);
         <String>::sse_encode(self.source, serializer);
         <String>::sse_encode(self.target, serializer);
-        <String>::sse_encode(self.url, serializer);
         <i64>::sse_encode(self.updated, serializer);
     }
 }
@@ -8395,11 +8378,8 @@ impl SseEncode for squirken_ffi::model::FfiPullState {
 impl SseEncode for squirken_ffi::model::FfiPulls {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <squirken_ffi::model::FfiForgeKind>::sse_encode(self.forge, serializer);
-        <String>::sse_encode(self.account, serializer);
         <String>::sse_encode(self.repo, serializer);
         <String>::sse_encode(self.remote, serializer);
-        <u32>::sse_encode(self.open_count, serializer);
         <bool>::sse_encode(self.closed_loaded, serializer);
         <bool>::sse_encode(self.loading, serializer);
         <bool>::sse_encode(self.acting, serializer);

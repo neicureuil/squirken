@@ -227,21 +227,7 @@ class _FileList extends StatelessWidget {
         } else if (f.hunks.isEmpty) {
           items.add(() => _Note(tr('No content changes')));
         } else {
-          for (var i = 0; i < f.hunks.length; i++) {
-            final hunk = f.hunks[i];
-            items.add(() => HunkHeader(index: i, text: hunk.header, action: null));
-            for (final line in hunk.lines) {
-              items.add(() => CodeLine(
-                    number: line.newLineno,
-                    text: line.content,
-                    spans: line.spans,
-                    kind: line.kind,
-                    oldNumber: line.oldLineno,
-                    unified: true,
-                  ));
-            }
-          }
-          items.add(() => const SizedBox(height: 6));
+          items.addAll(hunkItems(f.hunks));
         }
       }
     }
@@ -282,6 +268,23 @@ class _Note extends StatelessWidget {
         child: Text(text, style: TextStyle(fontSize: 12, color: secondary(context))),
       );
 }
+
+/// A read-only preview's rows: each hunk's header then its lines, unified.
+List<Widget Function()> hunkItems(List<FfiHunk> hunks) => [
+      for (final (i, hunk) in hunks.indexed) ...[
+        () => HunkHeader(index: i, text: hunk.header, action: null),
+        for (final line in hunk.lines)
+          () => CodeLine(
+                number: line.newLineno,
+                text: line.content,
+                spans: line.spans,
+                kind: line.kind,
+                oldNumber: line.oldLineno,
+                unified: true,
+              ),
+      ],
+      () => const SizedBox(height: 6),
+    ];
 
 /// "+12 −3" in the add / remove colors (zeros left out).
 class LineCounts extends StatelessWidget {

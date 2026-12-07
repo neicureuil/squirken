@@ -1005,15 +1005,8 @@ class _CredentialsFormState extends State<CredentialsForm> with _Texts {
   }
 }
 
-// MARK: - Confirmations
+// MARK: - Pull requests
 
-/// Dismiss the confirmation as "No" (a discard-edits question keeps editing).
-void dismissConfirm(AppModel model) {
-  if (model.confirm is DiscardEditsConfirm) model.keepEditing();
-  model.openConfirm(null);
-}
-
-/// Destructive actions and the core's questions, as an alert.
 /// Open a pull request: which branch into which, its title and description.
 class CreatePullForm extends StatefulWidget {
   const CreatePullForm({super.key, this.source});
@@ -1205,6 +1198,15 @@ class _ReviewPullFormState extends State<ReviewPullForm> with _Texts {
   }
 }
 
+// MARK: - Confirmations
+
+/// Dismiss the confirmation as "No" (a discard-edits question keeps editing).
+void dismissConfirm(AppModel model) {
+  if (model.confirm is DiscardEditsConfirm) model.keepEditing();
+  model.openConfirm(null);
+}
+
+/// Destructive actions and the core's questions, as an alert.
 class ConfirmHost extends StatefulWidget {
   const ConfirmHost({super.key, required this.confirm});
   final Confirm confirm;

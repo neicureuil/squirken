@@ -294,8 +294,7 @@ pub fn local_name_in(repo: &Repository, remote_name: &str) -> String {
     strip_remote(&remote_names(repo), remote_name).to_string()
 }
 
-/// The name local branch `name`'s upstream has on its remote
-/// (`origin/feature/x` → `feature/x`), if it has one.
+/// The name local branch `name`'s upstream has on its remote (`origin/feature/x` → `feature/x`).
 pub fn upstream_of(repo: &Repository, name: &str) -> Result<Option<String>> {
     let branch = repo.find_branch(name, BranchType::Local)?;
     let Ok(upstream) = branch.upstream() else { return Ok(None) };
