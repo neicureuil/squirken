@@ -599,7 +599,16 @@ fn pull_requests_follow_the_account_of_the_repository_s_remote() {
     );
     let pulls = d.core.pulls.as_ref().expect("linked");
     assert_eq!(pulls.slug, RepoSlug { owner: "acme".into(), name: "app".into() });
-    assert_eq!((pulls.remote.as_str(), pulls.loading), ("origin", false));
+    assert_eq!((pulls.remote.as_str(), pulls.is_loading()), ("origin", false));
+
+    // Open and closed ones listed together: still loading until both are back.
+    d.core.state.pulls.as_mut().unwrap().listings = 2;
+    let listed = |closed| Finished::PullsListed { generation: d.core.internal.pulls_gen, closed, result: Ok(vec![]) };
+    let (open, closed) = (listed(false), listed(true));
+    d.core.update(CoreMsg::from(open));
+    assert!(d.core.pulls.as_ref().unwrap().is_loading());
+    d.core.update(CoreMsg::from(closed));
+    assert!(!d.core.pulls.as_ref().unwrap().is_loading());
 
     // Without the account, the repository has no pull requests to act on.
     let rev = d.core.pulls_rev;

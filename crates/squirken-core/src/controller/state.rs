@@ -128,8 +128,8 @@ pub struct Pulls {
     pub open: Arc<Vec<PullRequest>>,
     /// Merged and closed ones, once asked for (`RefreshPulls { closed: true }`).
     pub closed: Option<Arc<Vec<PullRequest>>>,
-    /// A listing is running.
-    pub loading: bool,
+    /// Listings running (open and closed ones can run together).
+    pub listings: u32,
     /// The pull request shown in detail, and its detail once loaded.
     pub selected: Option<u64>,
     pub detail: Option<Arc<PullDetail>>,
@@ -138,6 +138,10 @@ pub struct Pulls {
 }
 
 impl Pulls {
+    pub fn is_loading(&self) -> bool {
+        self.listings > 0
+    }
+
     /// The listed pull request with this number.
     pub fn find(&self, number: u64) -> Option<&PullRequest> {
         self.open.iter().chain(self.closed.iter().flat_map(|c| c.iter())).find(|p| p.number == number)

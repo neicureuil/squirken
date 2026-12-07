@@ -1256,7 +1256,7 @@ fn pulls(p: &Pulls) -> FfiPulls {
         repo: format!("{}/{}", p.slug.owner, p.slug.name),
         remote: p.remote.clone(),
         closed_loaded: p.closed.is_some(),
-        loading: p.loading,
+        loading: p.is_loading(),
         acting: p.acting,
         selected: p.selected.map(|n| n as u32),
     }

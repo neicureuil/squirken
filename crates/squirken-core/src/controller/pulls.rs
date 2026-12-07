@@ -100,7 +100,7 @@ impl Core {
                 if generation != self.internal.pulls_gen => {}
             Finished::PullsListed { closed, result, .. } => {
                 let Some(pulls) = self.state.pulls.as_mut() else { return };
-                pulls.loading = false;
+                pulls.listings = pulls.listings.saturating_sub(1);
                 match result {
                     Ok(list) if closed => pulls.closed = Some(Arc::new(list)),
                     Ok(list) => pulls.open = Arc::new(list),
@@ -168,7 +168,7 @@ impl Core {
             remote,
             open: Default::default(),
             closed: None,
-            loading: false,
+            listings: 0,
             selected: None,
             detail: None,
             acting: false,
@@ -197,7 +197,7 @@ impl Core {
         }
         let Some(target) = self.pulls_target() else { return };
         if let Some(pulls) = self.state.pulls.as_mut() {
-            pulls.loading = true;
+            pulls.listings += 1;
         }
         self.state.pulls_rev += 1;
         let generation = self.internal.pulls_gen;
