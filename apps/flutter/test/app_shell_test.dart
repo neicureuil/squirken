@@ -306,7 +306,8 @@ void main() {
         core.detail = const FfiPullDetail(
           pull: pull,
           body: 'Adds a login page.',
-          checks: FfiCheckState.success,
+          checkState: FfiCheckState.success,
+          checks: [],
           commits: [FfiPullCommit(oid: 'abcdef1234', summary: 'Login page', author: 'grace', time: 0)],
           files: [],
           reviews: [FfiPullReview(author: 'ada', verdict: FfiReviewVerdict.approve, body: '', time: 0)],

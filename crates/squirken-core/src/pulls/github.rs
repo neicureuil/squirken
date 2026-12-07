@@ -4,8 +4,8 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::{
-    CheckState, MergeMethod, NewPull, PullComment, PullCommit, PullDetail, PullFile, PullFilter, PullRequest,
-    PullReview, PullState, ReviewVerdict, Target, combine, parse_patch, parse_time, summary_of,
+    CheckState, MergeMethod, NewPull, PullCheck, PullComment, PullCommit, PullDetail, PullFile, PullFilter,
+    PullRequest, PullReview, PullState, ReviewVerdict, Target, parse_patch, parse_time, summary_of,
 };
 
 const API: &str = "https://api.github.com";
@@ -166,26 +166,40 @@ pub(super) fn convert_comment(c: Comment) -> PullComment {
     }
 }
 
-/// `…/commits/{sha}/status`: the commit statuses' combined state.
+/// `…/commits/{sha}/status`: the latest status of each context.
 #[derive(Deserialize)]
 pub(super) struct CombinedStatus {
     #[serde(default)]
+    statuses: Vec<CommitStatus>,
+}
+
+/// A commit status (Gitea names its state `status`).
+#[derive(Deserialize)]
+struct CommitStatus {
+    #[serde(alias = "status", default)]
     state: String,
     #[serde(default)]
-    total_count: u32,
+    context: String,
+    description: Option<String>,
+    target_url: Option<String>,
 }
 
 impl CombinedStatus {
-    pub(super) fn check(&self) -> Option<CheckState> {
-        if self.total_count == 0 {
-            return None;
-        }
-        match self.state.as_str() {
-            "success" => Some(CheckState::Success),
-            "failure" | "error" => Some(CheckState::Failure),
-            "pending" => Some(CheckState::Pending),
-            _ => None,
-        }
+    pub(super) fn checks(self) -> Vec<PullCheck> {
+        self.statuses
+            .into_iter()
+            .map(|s| PullCheck {
+                state: match s.state.as_str() {
+                    "success" => CheckState::Success,
+                    "failure" | "error" | "warning" => CheckState::Failure,
+                    "pending" => CheckState::Pending,
+                    _ => CheckState::Skipped,
+                },
+                name: s.context,
+                description: s.description.unwrap_or_default(),
+                url: s.target_url.filter(|u| !u.is_empty()),
+            })
+            .collect()
     }
 }
 
@@ -198,16 +212,32 @@ struct CheckRuns {
 #[derive(Deserialize)]
 struct CheckRun {
     #[serde(default)]
+    name: String,
+    #[serde(default)]
     status: String,
     conclusion: Option<String>,
+    html_url: Option<String>,
+    output: Option<CheckOutput>,
+}
+
+#[derive(Deserialize)]
+struct CheckOutput {
+    title: Option<String>,
 }
 
 impl CheckRun {
-    fn check(&self) -> CheckState {
-        match (self.status.as_str(), self.conclusion.as_deref()) {
+    fn check(self) -> PullCheck {
+        let state = match (self.status.as_str(), self.conclusion.as_deref()) {
             ("completed", Some("failure" | "timed_out" | "action_required" | "startup_failure")) => CheckState::Failure,
-            ("completed", _) => CheckState::Success,
+            ("completed", Some("success")) => CheckState::Success,
+            ("completed", _) => CheckState::Skipped,
             _ => CheckState::Pending,
+        };
+        PullCheck {
+            name: self.name,
+            state,
+            description: self.output.and_then(|o| o.title).unwrap_or_default(),
+            url: self.html_url,
         }
     }
 }
@@ -257,9 +287,9 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
         super::json::<CheckRuns>(get(format!("commits/{head}/check-runs"))),
     );
     // Checks are best-effort: a token without that scope still shows the rest.
-    let statuses = status.ok().and_then(|s| s.check());
+    let statuses = status.map(CombinedStatus::checks).unwrap_or_default();
     let runs = runs.map(|r| r.check_runs).unwrap_or_default();
-    let checks = combine(statuses.into_iter().chain(runs.iter().map(CheckRun::check)));
+    let checks: Vec<PullCheck> = runs.into_iter().map(CheckRun::check).chain(statuses).collect();
     let mut comments: Vec<PullComment> = comments?.into_iter().chain(line_comments?).map(convert_comment).collect();
     comments.sort_by_key(|c| c.time);
     Ok(PullDetail {
@@ -388,18 +418,28 @@ mod tests {
     }
 
     #[test]
-    fn checks_combine_failure_first_then_pending() {
+    fn checks_read_runs_and_statuses_and_combine() {
         use CheckState::*;
-        assert_eq!(combine([]), None);
-        assert_eq!(combine([Success, Success]), Some(Success));
-        assert_eq!(combine([Success, Pending]), Some(Pending));
-        assert_eq!(combine([Pending, Failure, Success]), Some(Failure));
+        let combine = super::super::combine;
+        assert_eq!(combine(vec![]), None);
+        assert_eq!(combine(vec![Success, Skipped]), Some(Success));
+        assert_eq!(combine(vec![Success, Pending]), Some(Pending));
+        assert_eq!(combine(vec![Pending, Failure, Success]), Some(Failure));
+        assert_eq!(combine(vec![Skipped]), None);
         let runs: CheckRuns = serde_json::from_str(
-            r#"{"check_runs":[{"status":"completed","conclusion":"skipped"},{"status":"in_progress","conclusion":null}]}"#,
+            r#"{"check_runs":[{"name":"lint","status":"completed","conclusion":"skipped"},
+                {"name":"test","status":"in_progress","conclusion":null,"html_url":"https://x/1","output":{"title":"Running"}}]}"#,
         )
         .unwrap();
-        assert_eq!(combine(runs.check_runs.iter().map(CheckRun::check)), Some(Pending));
-        let none: CombinedStatus = serde_json::from_str(r#"{"state":"pending","total_count":0}"#).unwrap();
-        assert_eq!(none.check(), None);
+        let runs: Vec<PullCheck> = runs.check_runs.into_iter().map(CheckRun::check).collect();
+        assert_eq!(runs.iter().map(|c| c.state).collect::<Vec<_>>(), [Skipped, Pending]);
+        assert_eq!((runs[1].name.as_str(), runs[1].description.as_str(), runs[1].url.as_deref()), ("test", "Running", Some("https://x/1")));
+        // Gitea names a status' state `status`.
+        let status: CombinedStatus = serde_json::from_str(
+            r#"{"statuses":[{"status":"failure","context":"ci/build","description":"Failed","target_url":""}]}"#,
+        )
+        .unwrap();
+        let checks = status.checks();
+        assert_eq!((checks[0].name.as_str(), checks[0].state, checks[0].url.clone()), ("ci/build", Failure, None));
     }
 }

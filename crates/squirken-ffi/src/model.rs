@@ -9,7 +9,7 @@ use squirken_core::controller::{
 };
 use squirken_core::forge::{ForgeKind, RepoEntry};
 use squirken_core::pulls::{
-    CheckState, MergeMethod, PullComment, PullCommit, PullDetail, PullFile, PullRequest, PullReview, PullState,
+    CheckState, MergeMethod, PullCheck, PullComment, PullCommit, PullDetail, PullFile, PullRequest, PullReview, PullState,
     ReviewVerdict,
 };
 use squirken_core::git::diff::{DiffHunk, DiffLineKind, DiffRow, FileDiff, ImageKind};
@@ -1169,6 +1169,7 @@ pub enum FfiCheckState {
     Pending,
     Success,
     Failure,
+    Skipped,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1204,6 +1205,7 @@ impl From<CheckState> for FfiCheckState {
             CheckState::Pending => FfiCheckState::Pending,
             CheckState::Success => FfiCheckState::Success,
             CheckState::Failure => FfiCheckState::Failure,
+            CheckState::Skipped => FfiCheckState::Skipped,
         }
     }
 }
@@ -1323,13 +1325,22 @@ pub struct FfiPullComment {
 }
 
 #[derive(Debug, Clone)]
+pub struct FfiPullCheck {
+    pub name: String,
+    pub state: FfiCheckState,
+    pub description: String,
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone)]
 pub struct FfiPullDetail {
     pub pull: FfiPullRequest,
     pub body: String,
     /// Whether it merges cleanly (`None`: not computed yet).
     pub mergeable: Option<bool>,
-    /// The CI checks (`None`: there are none).
-    pub checks: Option<FfiCheckState>,
+    /// The CI checks' combined state (`None`: none that count).
+    pub check_state: Option<FfiCheckState>,
+    pub checks: Vec<FfiPullCheck>,
     pub commits: Vec<FfiPullCommit>,
     pub files: Vec<FfiPullFile>,
     pub reviews: Vec<FfiPullReview>,
@@ -1342,6 +1353,12 @@ pub(crate) fn pull_detail(d: &PullDetail) -> FfiPullDetail {
         summary: c.summary.clone(),
         author: c.author.clone(),
         time: c.time,
+    };
+    let check = |c: &PullCheck| FfiPullCheck {
+        name: c.name.clone(),
+        state: c.state.into(),
+        description: c.description.clone(),
+        url: c.url.clone(),
     };
     let file = |f: &PullFile| FfiPullFile {
         path: f.path.clone(),
@@ -1366,7 +1383,8 @@ pub(crate) fn pull_detail(d: &PullDetail) -> FfiPullDetail {
         pull: pull_request(&d.pull),
         body: d.body.clone(),
         mergeable: d.mergeable,
-        checks: d.checks.map(Into::into),
+        check_state: d.check_state().map(Into::into),
+        checks: d.checks.iter().map(check).collect(),
         commits: d.commits.iter().map(commit).collect(),
         files: d.files.iter().map(file).collect(),
         reviews: d.reviews.iter().map(review).collect(),

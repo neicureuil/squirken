@@ -4,8 +4,8 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::{
-    CheckState, MergeMethod, NewPull, PullComment, PullCommit, PullDetail, PullFile, PullFilter, PullRequest,
-    PullReview, PullState, ReviewVerdict, Target, parse_time, summary_of,
+    CheckState, MergeMethod, NewPull, PullCheck, PullComment, PullCommit, PullDetail, PullFile, PullFilter,
+    PullRequest, PullReview, PullState, ReviewVerdict, Target, parse_time, summary_of,
 };
 use crate::azure::{API_VERSION, client, current_user_id, normalize_org};
 
@@ -191,10 +191,13 @@ fn comments_of(threads: Vec<Thread>) -> Vec<PullComment> {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Status {
     #[serde(default)]
     state: String,
     context: Option<StatusContext>,
+    description: Option<String>,
+    target_url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -205,21 +208,30 @@ struct StatusContext {
     genre: String,
 }
 
-/// The latest status of each context, combined.
-fn checks_of(statuses: Vec<Status>) -> Option<CheckState> {
-    let mut latest: Vec<(String, CheckState)> = Vec::new();
+/// The latest status of each context (`genre/name`).
+fn checks_of(statuses: Vec<Status>) -> Vec<PullCheck> {
+    let mut latest: Vec<PullCheck> = Vec::new();
     for s in statuses {
-        let check = match s.state.as_str() {
+        let state = match s.state.as_str() {
             "succeeded" => CheckState::Success,
             "failed" | "error" => CheckState::Failure,
             "pending" => CheckState::Pending,
+            "notApplicable" => CheckState::Skipped,
             _ => continue,
         };
-        let key = s.context.map(|c| format!("{}/{}", c.genre, c.name)).unwrap_or_default();
-        latest.retain(|(k, _)| *k != key);
-        latest.push((key, check));
+        let name = s
+            .context
+            .map(|c| if c.genre.is_empty() { c.name } else { format!("{}/{}", c.genre, c.name) })
+            .unwrap_or_default();
+        latest.retain(|c| c.name != name);
+        latest.push(PullCheck {
+            name,
+            state,
+            description: s.description.unwrap_or_default(),
+            url: s.target_url.filter(|u| !u.is_empty()),
+        });
     }
-    super::combine(latest.into_iter().map(|(_, c)| c))
+    latest
 }
 
 #[derive(Deserialize)]
@@ -291,7 +303,7 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
             Some("conflicts" | "failure" | "rejectedByPolicy") => Some(false),
             _ => None,
         },
-        checks: statuses.ok().and_then(|s| checks_of(s.value)),
+        checks: statuses.map(|s| checks_of(s.value)).unwrap_or_default(),
         commits: commits?
             .value
             .into_iter()
@@ -436,6 +448,8 @@ mod tests {
                          {"state":"pending","context":{"name":"lint","genre":"ci"}}]}"#,
         )
         .unwrap();
-        assert_eq!(checks_of(statuses.value), Some(CheckState::Pending));
+        let checks = checks_of(statuses.value);
+        let states: Vec<(&str, CheckState)> = checks.iter().map(|c| (c.name.as_str(), c.state)).collect();
+        assert_eq!(states, [("ci/build", CheckState::Success), ("ci/lint", CheckState::Pending)]);
     }
 }

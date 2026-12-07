@@ -27,6 +27,8 @@ const Map<String, String> frExtraPulls = {
   'Checks running': 'Checks en cours',
   'Checks passed': 'Checks au vert',
   'Checks failed': 'Checks en échec',
+  'Checks': 'Checks',
+  'No checks on this pull request': 'Aucun check sur cette pull request',
   'Reviews': 'Reviews',
   'Approved': 'Approuvée',
   'Requested changes': 'Changements demandés',

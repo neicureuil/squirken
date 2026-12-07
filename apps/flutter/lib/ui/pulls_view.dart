@@ -13,6 +13,7 @@ import 'file_row.dart';
 import 'form_kit.dart';
 import 'graph/graph_layout.dart';
 import 'markdown_view.dart';
+import 'pressable.dart';
 import 'shell.dart';
 import 'workspace_changes.dart';
 
@@ -211,7 +212,7 @@ class _PullDetailPane extends StatelessWidget {
 }
 
 /// The detail's tabs.
-enum _PullTab { conversation, commits, files }
+enum _PullTab { conversation, commits, files, checks }
 
 /// The header and actions, then the conversation, the commits or the files.
 class _PullDetailView extends StatefulWidget {
@@ -251,6 +252,7 @@ class _PullDetailViewState extends State<_PullDetailView> {
                     (_PullTab.conversation, '${tr('Conversation')}  ${d.comments.length}'),
                     (_PullTab.commits, '${tr('Commits')}  ${d.commits.length}'),
                     (_PullTab.files, '${tr('Files')}  ${d.files.length}'),
+                    (_PullTab.checks, '${tr('Checks')}  ${d.checks.length}'),
                   ],
                   onChanged: (tab) => setState(() => _tab = tab),
                 ),
@@ -278,6 +280,11 @@ class _PullDetailViewState extends State<_PullDetailView> {
           ],
         _PullTab.commits => [() => const SizedBox(height: 8), for (final c in d.commits) () => _CommitRow(commit: c)],
         _PullTab.files => [() => const SizedBox(height: 8), ..._fileItems(d)],
+        _PullTab.checks => [
+            () => const SizedBox(height: 8),
+            if (d.checks.isEmpty) () => _Note(tr('No checks on this pull request')),
+            for (final c in d.checks) () => _CheckRow(check: c),
+          ],
       },
       () => const SizedBox(height: 24),
     ];
@@ -352,7 +359,7 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           MetaChip(icon: Icons.call_split, text: '${pull.source} → ${pull.target}'),
-          if (detail.checks case final checks?) _ChecksChip(checks),
+          if (detail.checkState case final checks?) _ChecksChip(checks),
           if (open && detail.mergeable == false)
             MetaChip(icon: Icons.warning_amber_rounded, text: tr('Conflicts with %@', [pull.target]), mono: false),
         ]),
@@ -389,12 +396,62 @@ class _ChecksChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, text) = switch (checks) {
-      FfiCheckState.pending => (Icons.schedule, tr('Checks running')),
-      FfiCheckState.success => (Icons.check_circle_outline, tr('Checks passed')),
-      FfiCheckState.failure => (Icons.error_outline, tr('Checks failed')),
+    final text = switch (checks) {
+      FfiCheckState.pending => tr('Checks running'),
+      FfiCheckState.success || FfiCheckState.skipped => tr('Checks passed'),
+      FfiCheckState.failure => tr('Checks failed'),
     };
-    return MetaChip(icon: icon, text: text, mono: false);
+    return MetaChip(icon: _checkIcon(checks), text: text, mono: false);
+  }
+}
+
+IconData _checkIcon(FfiCheckState state) => switch (state) {
+      FfiCheckState.pending => Icons.schedule,
+      FfiCheckState.success => Icons.check_circle_outline,
+      FfiCheckState.failure => Icons.error_outline,
+      FfiCheckState.skipped => Icons.remove_circle_outline,
+    };
+
+/// A CI check: its state, name and description; a click opens its page.
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({required this.check});
+  final FfiPullCheck check;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (check.state) {
+      FfiCheckState.pending => Palette.warn,
+      FfiCheckState.success => Palette.add,
+      FfiCheckState.failure => Palette.remove,
+      FfiCheckState.skipped => faintText(context),
+    };
+    final url = check.url;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Pressable(
+        onTap: url == null ? null : () => _openLink(context, url),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(children: [
+            Icon(_checkIcon(check.state), size: 16, color: color),
+            const SizedBox(width: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(check.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(check.description,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: faintText(context))),
+            ),
+            if (url != null) Icon(Icons.open_in_new, size: 14, color: faintText(context)),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

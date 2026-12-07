@@ -1574,6 +1574,13 @@ const _: fn() = || {
         let _: u32 = FfiParentLink.color;
     }
     {
+        let FfiPullCheck = None::<squirken_ffi::model::FfiPullCheck>.unwrap();
+        let _: String = FfiPullCheck.name;
+        let _: squirken_ffi::model::FfiCheckState = FfiPullCheck.state;
+        let _: String = FfiPullCheck.description;
+        let _: Option<String> = FfiPullCheck.url;
+    }
+    {
         let FfiPullComment = None::<squirken_ffi::model::FfiPullComment>.unwrap();
         let _: String = FfiPullComment.author;
         let _: String = FfiPullComment.body;
@@ -1593,7 +1600,8 @@ const _: fn() = || {
         let _: squirken_ffi::model::FfiPullRequest = FfiPullDetail.pull;
         let _: String = FfiPullDetail.body;
         let _: Option<bool> = FfiPullDetail.mergeable;
-        let _: Option<squirken_ffi::model::FfiCheckState> = FfiPullDetail.checks;
+        let _: Option<squirken_ffi::model::FfiCheckState> = FfiPullDetail.check_state;
+        let _: Vec<squirken_ffi::model::FfiPullCheck> = FfiPullDetail.checks;
         let _: Vec<squirken_ffi::model::FfiPullCommit> = FfiPullDetail.commits;
         let _: Vec<squirken_ffi::model::FfiPullFile> = FfiPullDetail.files;
         let _: Vec<squirken_ffi::model::FfiPullReview> = FfiPullDetail.reviews;
@@ -2111,6 +2119,7 @@ impl SseDecode for squirken_ffi::model::FfiCheckState {
             0 => squirken_ffi::model::FfiCheckState::Pending,
             1 => squirken_ffi::model::FfiCheckState::Success,
             2 => squirken_ffi::model::FfiCheckState::Failure,
+            3 => squirken_ffi::model::FfiCheckState::Skipped,
             _ => unreachable!("Invalid variant for FfiCheckState: {}", inner),
         };
     }
@@ -3229,6 +3238,22 @@ impl SseDecode for squirken_ffi::command::FfiPick {
     }
 }
 
+impl SseDecode for squirken_ffi::model::FfiPullCheck {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_state = <squirken_ffi::model::FfiCheckState>::sse_decode(deserializer);
+        let mut var_description = <String>::sse_decode(deserializer);
+        let mut var_url = <Option<String>>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiPullCheck {
+            name: var_name,
+            state: var_state,
+            description: var_description,
+            url: var_url,
+        };
+    }
+}
+
 impl SseDecode for squirken_ffi::model::FfiPullComment {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3269,7 +3294,9 @@ impl SseDecode for squirken_ffi::model::FfiPullDetail {
         let mut var_pull = <squirken_ffi::model::FfiPullRequest>::sse_decode(deserializer);
         let mut var_body = <String>::sse_decode(deserializer);
         let mut var_mergeable = <Option<bool>>::sse_decode(deserializer);
-        let mut var_checks = <Option<squirken_ffi::model::FfiCheckState>>::sse_decode(deserializer);
+        let mut var_checkState =
+            <Option<squirken_ffi::model::FfiCheckState>>::sse_decode(deserializer);
+        let mut var_checks = <Vec<squirken_ffi::model::FfiPullCheck>>::sse_decode(deserializer);
         let mut var_commits = <Vec<squirken_ffi::model::FfiPullCommit>>::sse_decode(deserializer);
         let mut var_files = <Vec<squirken_ffi::model::FfiPullFile>>::sse_decode(deserializer);
         let mut var_reviews = <Vec<squirken_ffi::model::FfiPullReview>>::sse_decode(deserializer);
@@ -3278,6 +3305,7 @@ impl SseDecode for squirken_ffi::model::FfiPullDetail {
             pull: var_pull,
             body: var_body,
             mergeable: var_mergeable,
+            check_state: var_checkState,
             checks: var_checks,
             commits: var_commits,
             files: var_files,
@@ -4155,6 +4183,20 @@ impl SseDecode for Vec<squirken_ffi::model::FfiParentLink> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<squirken_ffi::model::FfiParentLink>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<squirken_ffi::model::FfiPullCheck> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<squirken_ffi::model::FfiPullCheck>::sse_decode(
                 deserializer,
             ));
         }
@@ -5081,6 +5123,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiCheckS
             squirken_ffi::model::FfiCheckState::Pending => 0.into_dart(),
             squirken_ffi::model::FfiCheckState::Success => 1.into_dart(),
             squirken_ffi::model::FfiCheckState::Failure => 2.into_dart(),
+            squirken_ffi::model::FfiCheckState::Skipped => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -6260,6 +6303,29 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::command::FfiPick
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiPullCheck> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.name.into_into_dart().into_dart(),
+            self.0.state.into_into_dart().into_dart(),
+            self.0.description.into_into_dart().into_dart(),
+            self.0.url.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiPullCheck>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiPullCheck>>
+    for squirken_ffi::model::FfiPullCheck
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiPullCheck> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiPullComment> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -6313,6 +6379,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiPullDe
             self.0.pull.into_into_dart().into_dart(),
             self.0.body.into_into_dart().into_dart(),
             self.0.mergeable.into_into_dart().into_dart(),
+            self.0.check_state.into_into_dart().into_dart(),
             self.0.checks.into_into_dart().into_dart(),
             self.0.commits.into_into_dart().into_dart(),
             self.0.files.into_into_dart().into_dart(),
@@ -7395,6 +7462,7 @@ impl SseEncode for squirken_ffi::model::FfiCheckState {
                 squirken_ffi::model::FfiCheckState::Pending => 0,
                 squirken_ffi::model::FfiCheckState::Success => 1,
                 squirken_ffi::model::FfiCheckState::Failure => 2,
+                squirken_ffi::model::FfiCheckState::Skipped => 3,
                 _ => {
                     unimplemented!("");
                 }
@@ -8303,6 +8371,16 @@ impl SseEncode for squirken_ffi::command::FfiPick {
     }
 }
 
+impl SseEncode for squirken_ffi::model::FfiPullCheck {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <squirken_ffi::model::FfiCheckState>::sse_encode(self.state, serializer);
+        <String>::sse_encode(self.description, serializer);
+        <Option<String>>::sse_encode(self.url, serializer);
+    }
+}
+
 impl SseEncode for squirken_ffi::model::FfiPullComment {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8330,7 +8408,8 @@ impl SseEncode for squirken_ffi::model::FfiPullDetail {
         <squirken_ffi::model::FfiPullRequest>::sse_encode(self.pull, serializer);
         <String>::sse_encode(self.body, serializer);
         <Option<bool>>::sse_encode(self.mergeable, serializer);
-        <Option<squirken_ffi::model::FfiCheckState>>::sse_encode(self.checks, serializer);
+        <Option<squirken_ffi::model::FfiCheckState>>::sse_encode(self.check_state, serializer);
+        <Vec<squirken_ffi::model::FfiPullCheck>>::sse_encode(self.checks, serializer);
         <Vec<squirken_ffi::model::FfiPullCommit>>::sse_encode(self.commits, serializer);
         <Vec<squirken_ffi::model::FfiPullFile>>::sse_encode(self.files, serializer);
         <Vec<squirken_ffi::model::FfiPullReview>>::sse_encode(self.reviews, serializer);
@@ -9000,6 +9079,16 @@ impl SseEncode for Vec<squirken_ffi::model::FfiParentLink> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <squirken_ffi::model::FfiParentLink>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<squirken_ffi::model::FfiPullCheck> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <squirken_ffi::model::FfiPullCheck>::sse_encode(item, serializer);
         }
     }
 }
