@@ -44,12 +44,24 @@ impl PullFilter {
     }
 }
 
-/// The combined state of a pull request's CI checks.
+/// Where a CI check, or all of a pull request's together, stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckState {
     Pending,
     Success,
     Failure,
+    /// Skipped, cancelled or neutral: it counts for nothing.
+    Skipped,
+}
+
+/// One CI check on a pull request's head (a GitHub Actions job, a commit status…).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PullCheck {
+    pub name: String,
+    pub state: CheckState,
+    pub description: String,
+    /// Its page (the run's log, the CI's build).
+    pub url: Option<String>,
 }
 
 /// What a review says.
@@ -140,13 +152,20 @@ pub struct PullDetail {
     pub head: String,
     /// Whether it merges cleanly (`None`: the forge hasn't computed it yet).
     pub mergeable: Option<bool>,
-    /// The CI checks on `head` (`None`: there are none).
-    pub checks: Option<CheckState>,
+    /// The CI checks on `head`.
+    pub checks: Vec<PullCheck>,
     pub commits: Vec<PullCommit>,
     pub files: Vec<PullFile>,
     pub reviews: Vec<PullReview>,
     /// Oldest first.
     pub comments: Vec<PullComment>,
+}
+
+impl PullDetail {
+    /// The checks' combined state (`None`: there are none that count).
+    pub fn check_state(&self) -> Option<CheckState> {
+        combine(self.checks.iter().map(|c| c.state))
+    }
 }
 
 /// What a new pull request is made of.
@@ -282,9 +301,9 @@ async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Response, Str
     })
 }
 
-/// One state out of several: any failure fails, else anything running is pending.
+/// One state out of several: any failure fails, else anything running is pending; skipped ones don't count.
 fn combine(checks: impl IntoIterator<Item = CheckState>) -> Option<CheckState> {
-    checks.into_iter().fold(None, |acc, c| match (acc, c) {
+    checks.into_iter().filter(|c| *c != CheckState::Skipped).fold(None, |acc, c| match (acc, c) {
         (Some(CheckState::Failure), _) | (_, CheckState::Failure) => Some(CheckState::Failure),
         (Some(CheckState::Pending), _) | (_, CheckState::Pending) => Some(CheckState::Pending),
         _ => Some(CheckState::Success),
@@ -392,6 +411,16 @@ fn summary_of(message: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checks_combine_into_the_worst_state() {
+        use CheckState::*;
+        assert_eq!(combine(vec![]), None);
+        assert_eq!(combine(vec![Success, Skipped]), Some(Success));
+        assert_eq!(combine(vec![Success, Pending]), Some(Pending));
+        assert_eq!(combine(vec![Pending, Failure, Success]), Some(Failure));
+        assert_eq!(combine(vec![Skipped]), None);
+    }
 
     #[test]
     fn times_parse_with_fractions_and_offsets() {

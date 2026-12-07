@@ -161,6 +161,8 @@ pub enum Command {
     CheckoutPull(u64),
     /// Open a pull request's page on its forge in the browser.
     OpenPullPage(u64),
+    /// Open a link of a pull request's text in the browser (http and https only).
+    OpenLink(String),
 
     // Commit composer
     Commit(String),

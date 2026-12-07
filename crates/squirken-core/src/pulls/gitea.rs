@@ -51,7 +51,7 @@ pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, S
         body: pull.body.clone().unwrap_or_default(),
         head,
         mergeable: pull.mergeable,
-        checks: status.ok().and_then(|s| s.check()),
+        checks: status.map(CombinedStatus::checks).unwrap_or_default(),
         commits: commits?.into_iter().map(convert_commit).collect(),
         files: files?
             .into_iter()

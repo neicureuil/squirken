@@ -218,6 +218,10 @@ sealed class FfiCommand with _$FfiCommand {
   /// Open a pull request's page in the browser.
   const factory FfiCommand.openPullPage({required int number}) =
       FfiCommand_OpenPullPage;
+
+  /// Open a link of a pull request's text in the browser.
+  const factory FfiCommand.openLink({required String url}) =
+      FfiCommand_OpenLink;
   const factory FfiCommand.commit({required String message}) =
       FfiCommand_Commit;
   const factory FfiCommand.setAmend({required bool on_}) = FfiCommand_SetAmend;

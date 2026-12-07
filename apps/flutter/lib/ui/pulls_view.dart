@@ -12,7 +12,8 @@ import 'diff_pane.dart';
 import 'file_row.dart';
 import 'form_kit.dart';
 import 'graph/graph_layout.dart';
-import 'inspector.dart';
+import 'markdown_view.dart';
+import 'pressable.dart';
 import 'shell.dart';
 import 'workspace_changes.dart';
 
@@ -210,7 +211,9 @@ class _PullDetailPane extends StatelessWidget {
   }
 }
 
-/// The header and actions, the description, the conversation, the commits and the files.
+enum _PullTab { conversation, commits, files, checks }
+
+/// The header and actions, then the conversation, the commits, the files or the checks.
 class _PullDetailView extends StatefulWidget {
   const _PullDetailView({super.key, required this.detail});
   final FfiPullDetail detail;
@@ -222,6 +225,7 @@ class _PullDetailView extends StatefulWidget {
 class _PullDetailViewState extends State<_PullDetailView> {
   final _comment = TextEditingController();
   final Set<String> _expanded = {};
+  var _tab = _PullTab.conversation;
 
   @override
   void dispose() {
@@ -236,25 +240,51 @@ class _PullDetailViewState extends State<_PullDetailView> {
     final d = widget.detail;
     final items = <Widget Function()>[
       () => _Header(detail: d, acting: acting),
-      if (d.body.trim().isNotEmpty) () => _Body(text: d.body),
-      if (d.reviews.isNotEmpty) ...[
-        () => _Title(tr('Reviews'), d.reviews.length),
-        for (final r in d.reviews) () => _ReviewRow(review: r),
-      ],
-      () => _Title(tr('Conversation'), d.comments.length),
-      for (final c in d.comments) () => _CommentRow(comment: c),
-      () => _CommentBox(
-            controller: _comment,
-            enabled: !acting,
-            onSend: () {
-              model.send(FfiCommand.commentPull(number: d.pull.number, body: _comment.text.trim()));
-              _comment.clear();
-            },
+      () => SelectionContainer.disabled(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Segmented<_PullTab>(
+                  value: _tab,
+                  options: [
+                    (_PullTab.conversation, '${tr('Conversation')}  ${d.comments.length}'),
+                    (_PullTab.commits, '${tr('Commits')}  ${d.commits.length}'),
+                    (_PullTab.files, '${tr('Files')}  ${d.files.length}'),
+                    (_PullTab.checks, '${tr('Checks')}  ${d.checks.length}'),
+                  ],
+                  onChanged: (tab) => setState(() => _tab = tab),
+                ),
+              ),
+            ),
           ),
-      () => _Title(tr('Commits'), d.commits.length),
-      for (final c in d.commits) () => _CommitRow(commit: c),
-      () => _Title(tr('Files'), d.files.length),
-      ..._fileItems(d),
+      () => const Divider(height: 1),
+      ...switch (_tab) {
+        _PullTab.conversation => [
+            if (d.body.trim().isNotEmpty) () => _Body(text: d.body),
+            if (d.reviews.isNotEmpty) ...[
+              () => _Title(tr('Reviews'), d.reviews.length),
+              for (final r in d.reviews) () => _ReviewRow(review: r),
+            ],
+            if (d.comments.isNotEmpty) () => const SizedBox(height: 10),
+            for (final c in d.comments) () => _CommentRow(comment: c),
+            () => _CommentBox(
+                  controller: _comment,
+                  enabled: !acting,
+                  onSend: () {
+                    model.send(FfiCommand.commentPull(number: d.pull.number, body: _comment.text.trim()));
+                    _comment.clear();
+                  },
+                ),
+          ],
+        _PullTab.commits => [() => const SizedBox(height: 8), for (final c in d.commits) () => _CommitRow(commit: c)],
+        _PullTab.files => [() => const SizedBox(height: 8), ..._fileItems(d)],
+        _PullTab.checks => [
+            () => const SizedBox(height: 8),
+            if (d.checks.isEmpty) () => _Note(tr('No checks on this pull request')),
+            for (final c in d.checks) () => _CheckRow(check: c),
+          ],
+      },
       () => const SizedBox(height: 24),
     ];
     return SelectionArea(
@@ -328,7 +358,7 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           MetaChip(icon: Icons.call_split, text: '${pull.source} → ${pull.target}'),
-          if (detail.checks case final checks?) _ChecksChip(checks),
+          if (detail.checkState case final checks?) _ChecksChip(checks),
           if (open && detail.mergeable == false)
             MetaChip(icon: Icons.warning_amber_rounded, text: tr('Conflicts with %@', [pull.target]), mono: false),
         ]),
@@ -345,10 +375,14 @@ class _Header extends StatelessWidget {
               icon: Icons.download_outlined,
               onPressed: () => model.send(FfiCommand.checkoutPull(number: pull.number))),
           ModalButton(tr('Open in browser'),
-              icon: Icons.open_in_new, onPressed: () => model.send(FfiCommand.openPullPage(number: pull.number))),
+              icon: Icons.open_in_new,
+              iconOnly: true,
+              onPressed: () => model.send(FfiCommand.openPullPage(number: pull.number))),
           if (open)
             ModalButton(tr('Close…'),
-                icon: Icons.block, onPressed: acting ? null : () => model.openConfirm(ClosePullConfirm(pull.number))),
+                icon: Icons.block,
+                iconOnly: true,
+                onPressed: acting ? null : () => model.openConfirm(ClosePullConfirm(pull.number))),
         ]),
       ]),
     );
@@ -361,14 +395,66 @@ class _ChecksChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, text) = switch (checks) {
-      FfiCheckState.pending => (Icons.schedule, tr('Checks running')),
-      FfiCheckState.success => (Icons.check_circle_outline, tr('Checks passed')),
-      FfiCheckState.failure => (Icons.error_outline, tr('Checks failed')),
+    final text = switch (checks) {
+      FfiCheckState.pending => tr('Checks running'),
+      FfiCheckState.success || FfiCheckState.skipped => tr('Checks passed'),
+      FfiCheckState.failure => tr('Checks failed'),
     };
-    return MetaChip(icon: icon, text: text, mono: false);
+    return MetaChip(icon: _checkIcon(checks), text: text, mono: false);
   }
 }
+
+IconData _checkIcon(FfiCheckState state) => switch (state) {
+      FfiCheckState.pending => Icons.schedule,
+      FfiCheckState.success => Icons.check_circle_outline,
+      FfiCheckState.failure => Icons.error_outline,
+      FfiCheckState.skipped => Icons.remove_circle_outline,
+    };
+
+/// A CI check: its state, name and description; a click opens its page.
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({required this.check});
+  final FfiPullCheck check;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (check.state) {
+      FfiCheckState.pending => Palette.warn,
+      FfiCheckState.success => Palette.add,
+      FfiCheckState.failure => Palette.remove,
+      FfiCheckState.skipped => faintText(context),
+    };
+    final url = check.url;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Pressable(
+        onTap: url == null ? null : () => _openLink(context, url),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(children: [
+            Icon(_checkIcon(check.state), size: 16, color: color),
+            const SizedBox(width: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(check.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(check.description,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: faintText(context))),
+            ),
+            if (url != null) Icon(Icons.open_in_new, size: 14, color: faintText(context)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+void _openLink(BuildContext context, String url) => AppScope.read(context).send(FfiCommand.openLink(url: url));
 
 class _Body extends StatelessWidget {
   const _Body({required this.text});
@@ -382,7 +468,7 @@ class _Body extends StatelessWidget {
           color: Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Text(reflow(text), style: TextStyle(fontSize: 12.5, color: secondary(context), height: 1.5)),
+        child: MarkdownView(text, color: secondary(context), onLink: (url) => _openLink(context, url)),
       );
 }
 
@@ -482,7 +568,7 @@ class _Entry extends StatelessWidget {
               ]),
               if (body.trim().isNotEmpty) ...[
                 const SizedBox(height: 3),
-                Text(body.trim(), style: const TextStyle(fontSize: 12.5, height: 1.45)),
+                MarkdownView(body, onLink: (url) => _openLink(context, url)),
               ],
             ]),
           ),

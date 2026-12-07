@@ -87,6 +87,11 @@ impl Core {
                     crate::update::open_page(&pull.url);
                 }
             }
+            // A text's link can be anything: only web pages leave the app.
+            Command::OpenLink(url) if url.starts_with("https://") || url.starts_with("http://") => {
+                crate::update::open_page(&url)
+            }
+            Command::OpenLink(_) => {}
             _ => unreachable!("not a pull request command"),
         }
     }

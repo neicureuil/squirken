@@ -292,6 +292,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiPick dco_decode_ffi_pick(dynamic raw);
 
   @protected
+  FfiPullCheck dco_decode_ffi_pull_check(dynamic raw);
+
+  @protected
   FfiPullComment dco_decode_ffi_pull_comment(dynamic raw);
 
   @protected
@@ -443,6 +446,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FfiParentLink> dco_decode_list_ffi_parent_link(dynamic raw);
+
+  @protected
+  List<FfiPullCheck> dco_decode_list_ffi_pull_check(dynamic raw);
 
   @protected
   List<FfiPullComment> dco_decode_list_ffi_pull_comment(dynamic raw);
@@ -903,6 +909,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiPick sse_decode_ffi_pick(SseDeserializer deserializer);
 
   @protected
+  FfiPullCheck sse_decode_ffi_pull_check(SseDeserializer deserializer);
+
+  @protected
   FfiPullComment sse_decode_ffi_pull_comment(SseDeserializer deserializer);
 
   @protected
@@ -1064,6 +1073,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FfiParentLink> sse_decode_list_ffi_parent_link(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<FfiPullCheck> sse_decode_list_ffi_pull_check(
     SseDeserializer deserializer,
   );
 
@@ -1659,6 +1673,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ffi_pick(FfiPick self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ffi_pull_check(FfiPullCheck self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ffi_pull_comment(
     FfiPullComment self,
     SseSerializer serializer,
@@ -1859,6 +1876,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_ffi_parent_link(
     List<FfiParentLink> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ffi_pull_check(
+    List<FfiPullCheck> self,
     SseSerializer serializer,
   );
 

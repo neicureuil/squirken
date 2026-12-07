@@ -44,6 +44,8 @@ dependencies:
   # Material, split out of the framework since Flutter 3.47 (widgets, theme,
   # and the Material localizations, which bring flutter_localizations along).
   material_ui: ^1.11.0
+  # Parses pull requests' descriptions and comments (ui/markdown_view.dart).
+  markdown: ^7.3.1
 
 dev_dependencies:
   flutter_test:
