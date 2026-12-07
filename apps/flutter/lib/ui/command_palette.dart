@@ -33,7 +33,7 @@ List<PaletteEntry> paletteEntries(AppModel model) {
     PaletteEntry(tr('Go to changes'), _shortcut('3'), () => model.setView(FfiView.changes)),
     PaletteEntry(tr('Browse files'), _shortcut('4'), () => model.setView(FfiView.files)),
     PaletteEntry(tr('Go to pull requests'), _shortcut('5'), () => model.setView(FfiView.pullRequests)),
-    PaletteEntry(tr('Refresh'), _shortcut('R'), () => model.send(const FfiCommand.refresh())),
+    PaletteEntry(tr('Refresh'), _shortcut('R'), model.refresh),
   ];
   final repo = snap.repo;
   // The transports wait for a running one to finish, as their shortcuts do

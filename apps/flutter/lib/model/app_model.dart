@@ -271,6 +271,12 @@ class AppModel extends ChangeNotifier {
 
   void selectPull(int? number) => send(FfiCommand.selectPull(number: number));
 
+  /// Reload the repository, and the pull requests while they are shown.
+  void refresh() {
+    send(const FfiCommand.refresh());
+    if (view == FfiView.pullRequests && snap.pulls != null) send(FfiCommand.refreshPulls(closed: pullsClosed));
+  }
+
   /// The pull requests view, on `number`.
   void openPull(int number) {
     setView(FfiView.pullRequests);

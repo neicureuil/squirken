@@ -77,7 +77,7 @@ class _PullList extends StatelessWidget {
       HeaderBar(children: [
         Segmented<bool>(
           value: closed,
-          options: [(false, tr('Open')), (true, tr('Closed'))],
+          options: [(false, tr('Active')), (true, tr('Closed'))],
           onChanged: model.showClosedPulls,
         ),
         const Spacer(),
@@ -92,6 +92,7 @@ class _PullList extends StatelessWidget {
         ChromeButton(
           label: tr('New'),
           icon: Icons.add,
+          showLabel: false,
           quiet: true,
           tooltip: tr('Create pull request…'),
           onPressed: () => model.openSheet(const CreatePullSheet()),
@@ -185,10 +186,10 @@ class PullStateIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, label) = switch (state) {
-      FfiPullState.open => (Icons.merge_type, Palette.add, tr('Open')),
-      FfiPullState.draft => (Icons.edit_note, faintText(context), tr('Draft')),
-      FfiPullState.merged => (Icons.call_merge, Palette.rename, tr('Merged')),
-      FfiPullState.closed => (Icons.block, Palette.remove, tr('Closed')),
+      FfiPullState.open => (Icons.merge_type, Palette.add, tr('Open pull request')),
+      FfiPullState.draft => (Icons.edit_note, faintText(context), tr('Draft pull request')),
+      FfiPullState.merged => (Icons.call_merge, Palette.rename, tr('Merged pull request')),
+      FfiPullState.closed => (Icons.block, Palette.remove, tr('Closed pull request')),
     };
     return Tooltip(message: label, child: Icon(icon, size: size, color: color));
   }

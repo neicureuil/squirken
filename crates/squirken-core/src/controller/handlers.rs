@@ -34,8 +34,6 @@ impl Core {
             Command::Refresh => {
                 self.reload();
                 self.refresh_summaries();
-                let closed = self.state.pulls.as_ref().is_some_and(|p| p.closed.is_some());
-                self.pull_command(Command::RefreshPulls { closed });
             }
             Command::WindowFocused(focused) => {
                 let regained = focused && !self.state.window_focused;

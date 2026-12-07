@@ -146,7 +146,7 @@ impl Core {
     }
 
     /// Match the open repository's remote against the connected accounts;
-    /// when the match changes, start over with the new one's pull requests.
+    /// when the match changes, drop what was read for the previous one.
     pub(super) fn sync_pulls_link(&mut self) {
         let accounts: Vec<ForgeAccount> = self.state.forges.iter().map(|f| f.account.clone()).collect();
         let remote = self.state.repo_info.as_ref().and_then(|i| i.remote.clone());
@@ -171,9 +171,6 @@ impl Core {
             detail: None,
             acting: false,
         });
-        if self.state.pulls.is_some() {
-            self.list_pulls(false);
-        }
     }
 
     /// Where the pull requests are read, with the account's token; says why when it can't.

@@ -326,8 +326,7 @@ void main() {
     model.setView(FfiView.pullRequests);
     await settle(tester);
     expect(core.sent.last, const FfiCommand.refreshPulls(closed: false));
-    // Listed in the view and in the sidebar.
-    expect(find.text('Add the login page'), findsNWidgets(2));
+    expect(find.text('Add the login page'), findsOneWidget);
 
     model.openPull(7);
     await settle(tester);

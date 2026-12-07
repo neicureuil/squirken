@@ -590,8 +590,9 @@ fn pull_requests_follow_the_account_of_the_repository_s_remote() {
     let mut s = settings(&[("W", &[])]);
     s.add_forge(account.clone());
     let mut d = Driver::new(s);
-    // No token in the keychain for this account: said once the link is made, nothing listed.
-    let events = d.open(&t);
+    // Linked on open but listed only once asked; with no token in the keychain, said then.
+    no_errors(&d.open(&t));
+    let events = d.send(Command::RefreshPulls { closed: false });
     assert_eq!(
         notices(&events, NoticeKind::Error),
         ["No token for git.squirken.invalid · squirken-test — reconnect it in Settings."]

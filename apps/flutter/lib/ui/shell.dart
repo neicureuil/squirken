@@ -179,7 +179,7 @@ class _Shortcuts extends StatelessWidget {
             // Off macOS Ctrl+Alt is AltGr, which types characters in a field.
             if (!textFieldFocused() && i < model.snap.workspaces.length) model.enterWorkspace(i);
           },
-        key(LogicalKeyboardKey.keyR): () => model.send(const FfiCommand.refresh()),
+        key(LogicalKeyboardKey.keyR): model.refresh,
         key(LogicalKeyboardKey.keyO): model.pickRepository,
         key(LogicalKeyboardKey.keyO, shift: true): () => model.openSheet(const CloneSheet()),
         key(LogicalKeyboardKey.keyS): model.saveEdit,
