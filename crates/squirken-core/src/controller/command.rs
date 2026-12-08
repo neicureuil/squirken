@@ -105,7 +105,10 @@ pub enum Command {
 
     // Merging & conflicts
     MergeInto(String),
-    AbortMerge,
+    /// Confirmed after `Prompt::Conflicts`: run it again, stopping on its conflicts to resolve them.
+    ResolveConflicts(ConflictOp),
+    /// Abandon the operation in progress (merge, cherry-pick, revert, rebase).
+    Abort,
     ShowConflict(String),
     ResolveBlock { path: String, n: usize, pick: git::merge::Pick },
     ResolveFile { path: String, pick: git::merge::Pick },
@@ -214,6 +217,17 @@ pub enum IconChoice {
     Upload(Vec<u8>),
 }
 
+/// An operation that would conflict, as `Prompt::Conflicts` asks about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConflictOp {
+    Merge(String),
+    CherryPick(String),
+    Revert(String),
+    /// The plan in `State::rebase`.
+    Rebase { autostash: bool },
+    ApplyStash { index: usize, oid: String, pop: bool },
+}
+
 /// What an auto-stash checkout targets.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AutoStashTarget {
@@ -240,6 +254,8 @@ pub enum Prompt {
     Credentials(CredentialRequest),
     /// `State::rebase` holds a plan to edit → `RunRebase` / `CancelRebase`.
     RebaseEditor,
+    /// `op` would conflict in `files` files, nothing changed yet → `Command::ResolveConflicts(op)`.
+    Conflicts { op: ConflictOp, files: usize },
 }
 
 /// Which prompt an `Event::PromptClosed` dismisses.
@@ -330,8 +346,14 @@ pub(crate) enum Finished {
     /// then what to re-read.
     GitOpDone(Option<String>, AfterOp, Result<(), GitError>),
     RebasePlanned(Result<git::rebase::RebasePlan, GitError>),
-    RebaseDone(Result<git::rebase::RebaseOutcome, GitError>),
-    MergeDone(Result<git::merge::MergeOutcome, GitError>),
+    /// A rebase run, with auto-stash or not.
+    RebaseDone(bool, Result<git::rebase::RebaseRun, GitError>),
+    /// A stopped rebase went on after its conflicts.
+    RebaseResumed(Result<git::rebase::RebaseRun, GitError>),
+    /// The merge of this rev.
+    MergeDone(String, Result<git::merge::MergeOutcome, GitError>),
+    /// A cherry-pick, revert or stash apply; its success notice.
+    Applied(ConflictOp, String, Result<git::merge::Applied, GitError>),
     /// A conflicted file parsed for the resolver (diff generation, file).
     ConflictLoaded(u64, Result<git::merge::ConflictFile, GitError>),
     Transfer(TransferEvent),

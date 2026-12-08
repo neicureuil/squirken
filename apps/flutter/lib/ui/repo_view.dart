@@ -26,7 +26,7 @@ class RepoView extends StatelessWidget {
   Widget build(BuildContext context) {
     final diffFocus = AppScope.select(context, (m) => m.diffFocus);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const MergeBanner(),
+      const OngoingBanner(),
       // The diff is pushed over the graph from the trailing side, and pops
       // back the other way.
       Expanded(

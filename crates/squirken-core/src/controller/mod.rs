@@ -29,7 +29,8 @@ use std::pin::Pin;
 use futures::{Stream, stream};
 
 pub use command::{
-    AutoStashTarget, Command, Completion, ComposerEdit, CoreMsg, Event, IconChoice, NoticeKind, Prompt, PromptKind,
+    AutoStashTarget, Command, Completion, ComposerEdit, ConflictOp, CoreMsg, Event, IconChoice, NoticeKind, Prompt,
+    PromptKind,
 };
 pub use load::{LoadedDiff, RepoData};
 pub use state::{
@@ -121,7 +122,7 @@ struct Internal {
     git_identity: Identity,
     /// A Sync's pull turned into a merge: push once it completes cleanly.
     push_after_merge: bool,
-    /// A merge just stopped on conflicts: open the first one after the reload.
+    /// An operation just stopped on conflicts: open the first one after the reload.
     open_first_conflict: bool,
     /// The running pull was started by Sync (its completion may chain a push).
     syncing: bool,
@@ -186,7 +187,7 @@ impl Core {
             graph_limit: PAGE,
             tags: Vec::new(),
             stashes: Vec::new(),
-            merge: None,
+            ongoing: None,
             conflict: None,
             selection: Selection::None,
             commit_details: None,

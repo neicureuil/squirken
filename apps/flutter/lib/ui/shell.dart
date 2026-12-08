@@ -865,17 +865,33 @@ class Activity extends StatelessWidget {
   }
 }
 
-/// Shown while a merge is in progress: a warn-tinted strip with Resolve
-/// (opens the first conflicted file) and Abort merge.
-class MergeBanner extends StatelessWidget {
-  const MergeBanner({super.key});
+/// A warn-tinted strip while an operation waits on its conflicts or commit, with Resolve and Abort.
+class OngoingBanner extends StatelessWidget {
+  const OngoingBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
-    final merge = AppScope.select(context, (m) => m.snap.repo == null ? null : m.snap.merge);
-    if (merge == null) return const SizedBox.shrink();
-    final n = merge.conflicts.length;
+    final ongoing = AppScope.select(context, (m) => m.snap.repo == null ? null : m.snap.ongoing);
+    if (ongoing == null) return const SizedBox.shrink();
+    final n = ongoing.conflicts.length;
+    final left = switch (n) {
+      0 => switch (ongoing.op) {
+          FfiOperation_Rebase(ours: true) => tr('continue it from the commit box'),
+          FfiOperation_Rebase() => tr('continue it with git'),
+          _ => tr('commit to conclude it'),
+        },
+      1 => tr('1 conflicted file'),
+      _ => tr('%lld conflicted files', [n]),
+    };
+    final what = switch (ongoing.op) {
+      FfiOperation_Merge() => tr('Merge in progress'),
+      FfiOperation_CherryPick() => tr('Cherry-pick in progress'),
+      FfiOperation_Revert() => tr('Revert in progress'),
+      FfiOperation_Rebase(:final branch, :final step, :final total) =>
+        tr('Rebasing “%@”, stopped at commit %lld of %lld', [branch, step, total]),
+      FfiOperation_Conflicts() => null,
+    };
     return Container(
       decoration: BoxDecoration(
         color: Palette.warn.withValues(alpha: 0.10),
@@ -887,17 +903,13 @@ class MergeBanner extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            n == 0
-                ? tr('Merge in progress — commit to conclude it')
-                : n == 1
-                    ? tr('Merge in progress — 1 conflicted file')
-                    : tr('Merge in progress — %lld conflicted files', [n]),
+            what == null ? left : '$what — $left',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
           ),
         ),
-        if (merge.conflicts.isNotEmpty) ...[
+        if (n > 0) ...[
           const SizedBox(width: 10),
           ChromeButton(
             label: tr('Resolve'),
@@ -905,17 +917,20 @@ class MergeBanner extends StatelessWidget {
             color: Palette.warn,
             height: 26,
             fontSize: 12,
-            onPressed: () => model.send(FfiCommand.showConflict(path: merge.conflicts.first)),
+            onPressed: () => model.send(FfiCommand.showConflict(path: ongoing.conflicts.first)),
           ),
         ],
-        const SizedBox(width: 6),
-        ChromeButton(
-          label: tr('Abort merge'),
-          color: Palette.remove,
-          height: 26,
-          fontSize: 12,
-          onPressed: () => model.openConfirm(const AbortMergeConfirm()),
-        ),
+        // A stash applied with conflicts has nothing to abort.
+        if (ongoing.op is! FfiOperation_Conflicts) ...[
+          const SizedBox(width: 6),
+          ChromeButton(
+            label: abortLabel(ongoing.op),
+            color: Palette.remove,
+            height: 26,
+            fontSize: 12,
+            onPressed: () => model.openConfirm(AbortConfirm(ongoing.op)),
+          ),
+        ],
       ]),
     );
   }

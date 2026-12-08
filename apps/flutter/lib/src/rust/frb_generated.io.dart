@@ -89,6 +89,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiConflictFile dco_decode_box_autoadd_ffi_conflict_file(dynamic raw);
 
   @protected
+  FfiConflictOp dco_decode_box_autoadd_ffi_conflict_op(dynamic raw);
+
+  @protected
   FfiCredentialAnswer dco_decode_box_autoadd_ffi_credential_answer(dynamic raw);
 
   @protected
@@ -122,7 +125,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiImageVersion dco_decode_box_autoadd_ffi_image_version(dynamic raw);
 
   @protected
-  FfiMerge dco_decode_box_autoadd_ffi_merge(dynamic raw);
+  FfiOngoing dco_decode_box_autoadd_ffi_ongoing(dynamic raw);
 
   @protected
   FfiPullDetail dco_decode_box_autoadd_ffi_pull_detail(dynamic raw);
@@ -212,6 +215,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiConflictFile dco_decode_ffi_conflict_file(dynamic raw);
 
   @protected
+  FfiConflictOp dco_decode_ffi_conflict_op(dynamic raw);
+
+  @protected
   FfiCredentialAnswer dco_decode_ffi_credential_answer(dynamic raw);
 
   @protected
@@ -296,13 +302,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiLineKind dco_decode_ffi_line_kind(dynamic raw);
 
   @protected
-  FfiMerge dco_decode_ffi_merge(dynamic raw);
-
-  @protected
   FfiMergeMethod dco_decode_ffi_merge_method(dynamic raw);
 
   @protected
   FfiNoticeKind dco_decode_ffi_notice_kind(dynamic raw);
+
+  @protected
+  FfiOngoing dco_decode_ffi_ongoing(dynamic raw);
+
+  @protected
+  FfiOperation dco_decode_ffi_operation(dynamic raw);
 
   @protected
   FfiOverviewRow dco_decode_ffi_overview_row(dynamic raw);
@@ -625,7 +634,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiImageVersion? dco_decode_opt_box_autoadd_ffi_image_version(dynamic raw);
 
   @protected
-  FfiMerge? dco_decode_opt_box_autoadd_ffi_merge(dynamic raw);
+  FfiOngoing? dco_decode_opt_box_autoadd_ffi_ongoing(dynamic raw);
 
   @protected
   FfiPullDetail? dco_decode_opt_box_autoadd_ffi_pull_detail(dynamic raw);
@@ -751,6 +760,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FfiConflictOp sse_decode_box_autoadd_ffi_conflict_op(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FfiCredentialAnswer sse_decode_box_autoadd_ffi_credential_answer(
     SseDeserializer deserializer,
   );
@@ -800,7 +814,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  FfiMerge sse_decode_box_autoadd_ffi_merge(SseDeserializer deserializer);
+  FfiOngoing sse_decode_box_autoadd_ffi_ongoing(SseDeserializer deserializer);
 
   @protected
   FfiPullDetail sse_decode_box_autoadd_ffi_pull_detail(
@@ -908,6 +922,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiConflictFile sse_decode_ffi_conflict_file(SseDeserializer deserializer);
 
   @protected
+  FfiConflictOp sse_decode_ffi_conflict_op(SseDeserializer deserializer);
+
+  @protected
   FfiCredentialAnswer sse_decode_ffi_credential_answer(
     SseDeserializer deserializer,
   );
@@ -994,13 +1011,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiLineKind sse_decode_ffi_line_kind(SseDeserializer deserializer);
 
   @protected
-  FfiMerge sse_decode_ffi_merge(SseDeserializer deserializer);
-
-  @protected
   FfiMergeMethod sse_decode_ffi_merge_method(SseDeserializer deserializer);
 
   @protected
   FfiNoticeKind sse_decode_ffi_notice_kind(SseDeserializer deserializer);
+
+  @protected
+  FfiOngoing sse_decode_ffi_ongoing(SseDeserializer deserializer);
+
+  @protected
+  FfiOperation sse_decode_ffi_operation(SseDeserializer deserializer);
 
   @protected
   FfiOverviewRow sse_decode_ffi_overview_row(SseDeserializer deserializer);
@@ -1385,7 +1405,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  FfiMerge? sse_decode_opt_box_autoadd_ffi_merge(SseDeserializer deserializer);
+  FfiOngoing? sse_decode_opt_box_autoadd_ffi_ongoing(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FfiPullDetail? sse_decode_opt_box_autoadd_ffi_pull_detail(
@@ -1547,6 +1569,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_ffi_conflict_op(
+    FfiConflictOp self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_ffi_credential_answer(
     FfiCredentialAnswer self,
     SseSerializer serializer,
@@ -1610,8 +1638,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_ffi_merge(
-    FfiMerge self,
+  void sse_encode_box_autoadd_ffi_ongoing(
+    FfiOngoing self,
     SseSerializer serializer,
   );
 
@@ -1751,6 +1779,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_ffi_conflict_op(FfiConflictOp self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ffi_credential_answer(
     FfiCredentialAnswer self,
     SseSerializer serializer,
@@ -1853,9 +1884,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ffi_line_kind(FfiLineKind self, SseSerializer serializer);
 
   @protected
-  void sse_encode_ffi_merge(FfiMerge self, SseSerializer serializer);
-
-  @protected
   void sse_encode_ffi_merge_method(
     FfiMergeMethod self,
     SseSerializer serializer,
@@ -1863,6 +1891,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ffi_notice_kind(FfiNoticeKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_ongoing(FfiOngoing self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_operation(FfiOperation self, SseSerializer serializer);
 
   @protected
   void sse_encode_ffi_overview_row(
@@ -2363,8 +2397,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_ffi_merge(
-    FfiMerge? self,
+  void sse_encode_opt_box_autoadd_ffi_ongoing(
+    FfiOngoing? self,
     SseSerializer serializer,
   );
 

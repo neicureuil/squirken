@@ -15,7 +15,7 @@ use squirken_core::pulls::{
 };
 use squirken_core::git::diff::{DiffHunk, DiffLineKind, DiffRow, FileDiff, ImageKind};
 use squirken_core::git::graph::{CommitGraph, GraphNode};
-use squirken_core::git::merge::{ConflictFile, Region};
+use squirken_core::git::merge::{ConflictFile, Operation, Region};
 use squirken_core::git::rebase::{RebaseAction, RebasePlan};
 use squirken_core::git::repo::Identity;
 use squirken_core::git::summary::RepoSummary;
@@ -402,10 +402,42 @@ pub struct FfiStatus {
 
 #[derive(Debug, Clone)]
 
-pub struct FfiMerge {
-    /// The prepared merge commit message.
+pub struct FfiOngoing {
+    pub op: FfiOperation,
+    /// The prepared commit message.
     pub message: String,
     pub conflicts: Vec<String>,
+}
+
+/// What left conflicts or a commit to conclude (`git::merge::Operation`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiOperation {
+    Merge,
+    CherryPick,
+    Revert,
+    /// `ours`: started in Squirken, so the composer can go on with it.
+    Rebase { branch: String, step: u32, total: u32, ours: bool },
+    /// Conflicted files with no operation to conclude (a stash applied with conflicts).
+    Conflicts,
+}
+
+impl From<&Operation> for FfiOperation {
+    fn from(op: &Operation) -> Self {
+        match op {
+            Operation::Merge => FfiOperation::Merge,
+            Operation::CherryPick => FfiOperation::CherryPick,
+            Operation::Revert => FfiOperation::Revert,
+            Operation::Rebase { branch, step, total, ours } => FfiOperation::Rebase {
+                branch: branch.clone(),
+                step: *step as u32,
+                total: *total as u32,
+                ours: *ours,
+            },
+            Operation::Conflicts => FfiOperation::Conflicts,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -984,7 +1016,7 @@ pub struct FfiSnapshot {
     pub tags: Vec<FfiTag>,
     pub stashes: Vec<FfiStash>,
     pub status: FfiStatus,
-    pub merge: Option<FfiMerge>,
+    pub ongoing: Option<FfiOngoing>,
     pub ref_filter: FfiRefFilter,
 
     pub selection: FfiSelection,
@@ -1132,7 +1164,11 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             };
             FfiStatus { staged: entries(&s.status.staged), unstaged: entries(&s.status.unstaged) }
         },
-        merge: s.merge.as_ref().map(|m| FfiMerge { message: m.message.clone(), conflicts: m.conflicts.clone() }),
+        ongoing: s.ongoing.as_ref().map(|o| FfiOngoing {
+            op: (&o.op).into(),
+            message: o.message.clone(),
+            conflicts: o.conflicts.clone(),
+        }),
         ref_filter: FfiRefFilter {
             hidden: filter.hidden.iter().cloned().collect(),
             solo: filter.solo.iter().cloned().collect(),

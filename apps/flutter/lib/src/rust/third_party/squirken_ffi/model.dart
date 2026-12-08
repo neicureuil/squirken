@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Parts`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
 
 /// What the open repository's CI can do, and what is running.
 class FfiActions {
@@ -943,26 +943,53 @@ class FfiLine {
 
 enum FfiLineKind { context, added, removed }
 
-class FfiMerge {
-  /// The prepared merge commit message.
+enum FfiMergeMethod { merge, squash, rebase }
+
+class FfiOngoing {
+  final FfiOperation op;
+
+  /// The prepared commit message.
   final String message;
   final List<String> conflicts;
 
-  const FfiMerge({required this.message, required this.conflicts});
+  const FfiOngoing({
+    required this.op,
+    required this.message,
+    required this.conflicts,
+  });
 
   @override
-  int get hashCode => message.hashCode ^ conflicts.hashCode;
+  int get hashCode => op.hashCode ^ message.hashCode ^ conflicts.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FfiMerge &&
+      other is FfiOngoing &&
           runtimeType == other.runtimeType &&
+          op == other.op &&
           message == other.message &&
           conflicts == other.conflicts;
 }
 
-enum FfiMergeMethod { merge, squash, rebase }
+@freezed
+sealed class FfiOperation with _$FfiOperation {
+  const FfiOperation._();
+
+  const factory FfiOperation.merge() = FfiOperation_Merge;
+  const factory FfiOperation.cherryPick() = FfiOperation_CherryPick;
+  const factory FfiOperation.revert() = FfiOperation_Revert;
+
+  /// `ours`: started in Squirken, so the composer can go on with it.
+  const factory FfiOperation.rebase({
+    required String branch,
+    required int step,
+    required int total,
+    required bool ours,
+  }) = FfiOperation_Rebase;
+
+  /// Conflicted files with no operation to conclude (a stash applied with conflicts).
+  const factory FfiOperation.conflicts() = FfiOperation_Conflicts;
+}
 
 /// One row of the workspace overview: `summary` while known, `error` if it
 /// couldn't be read, neither while it loads.
@@ -1807,7 +1834,7 @@ class FfiSnapshot {
   final List<FfiTag> tags;
   final List<FfiStash> stashes;
   final FfiStatus status;
-  final FfiMerge? merge;
+  final FfiOngoing? ongoing;
   final FfiRefFilter refFilter;
   final FfiSelection selection;
   final FfiCommitDetails? commitDetails;
@@ -1863,7 +1890,7 @@ class FfiSnapshot {
     required this.tags,
     required this.stashes,
     required this.status,
-    this.merge,
+    this.ongoing,
     required this.refFilter,
     required this.selection,
     this.commitDetails,
@@ -1913,7 +1940,7 @@ class FfiSnapshot {
       tags.hashCode ^
       stashes.hashCode ^
       status.hashCode ^
-      merge.hashCode ^
+      ongoing.hashCode ^
       refFilter.hashCode ^
       selection.hashCode ^
       commitDetails.hashCode ^
@@ -1965,7 +1992,7 @@ class FfiSnapshot {
           tags == other.tags &&
           stashes == other.stashes &&
           status == other.status &&
-          merge == other.merge &&
+          ongoing == other.ongoing &&
           refFilter == other.refFilter &&
           selection == other.selection &&
           commitDetails == other.commitDetails &&

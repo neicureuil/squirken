@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'command.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`
 
 @freezed
 sealed class FfiAutoStashTarget with _$FfiAutoStashTarget {
@@ -132,7 +132,13 @@ sealed class FfiCommand with _$FfiCommand {
   }) = FfiCommand_DropStash;
   const factory FfiCommand.mergeInto({required String rev}) =
       FfiCommand_MergeInto;
-  const factory FfiCommand.abortMerge() = FfiCommand_AbortMerge;
+
+  /// Answers `ConflictsFound`: run `op` again, stopping on its conflicts to resolve them.
+  const factory FfiCommand.resolveConflicts({required FfiConflictOp op}) =
+      FfiCommand_ResolveConflicts;
+
+  /// Abandon the operation in progress (`snapshot().ongoing`).
+  const factory FfiCommand.abort() = FfiCommand_Abort;
   const factory FfiCommand.showConflict({required String path}) =
       FfiCommand_ShowConflict;
   const factory FfiCommand.resolveBlock({
@@ -287,6 +293,25 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.openReleasePage() = FfiCommand_OpenReleasePage;
 }
 
+@freezed
+sealed class FfiConflictOp with _$FfiConflictOp {
+  const FfiConflictOp._();
+
+  const factory FfiConflictOp.merge({required String rev}) =
+      FfiConflictOp_Merge;
+  const factory FfiConflictOp.cherryPick({required String oid}) =
+      FfiConflictOp_CherryPick;
+  const factory FfiConflictOp.revert({required String oid}) =
+      FfiConflictOp_Revert;
+  const factory FfiConflictOp.rebase({required bool autostash}) =
+      FfiConflictOp_Rebase;
+  const factory FfiConflictOp.applyStash({
+    required int index,
+    required String oid,
+    required bool pop,
+  }) = FfiConflictOp_ApplyStash;
+}
+
 class FfiCredentialAnswer {
   /// Ignored for an SSH key passphrase.
   final String username;
@@ -371,6 +396,12 @@ sealed class FfiEvent with _$FfiEvent {
   /// `snapshot().rebase` holds a plan to edit → `RunRebase` / `CancelRebase`.
   const factory FfiEvent.rebaseEditorOpened() = FfiEvent_RebaseEditorOpened;
   const factory FfiEvent.rebaseEditorClosed() = FfiEvent_RebaseEditorClosed;
+
+  /// `op` would conflict in `files` files, nothing changed yet → `ResolveConflicts { op }`.
+  const factory FfiEvent.conflictsFound({
+    required FfiConflictOp op,
+    required int files,
+  }) = FfiEvent_ConflictsFound;
 
   /// A hosting account was added; carries its id.
   const factory FfiEvent.forgeConnected({required String account}) =

@@ -173,8 +173,17 @@ class DropStashConfirm extends Confirm {
   final String oid;
 }
 
-class AbortMergeConfirm extends Confirm {
-  const AbortMergeConfirm();
+/// Abandon the operation in progress.
+class AbortConfirm extends Confirm {
+  const AbortConfirm(this.op);
+  final FfiOperation op;
+}
+
+/// `op` would conflict in `files` files: stop on them to resolve, or leave everything as it is.
+class ResolveConflictsConfirm extends Confirm {
+  const ResolveConflictsConfirm(this.op, this.files);
+  final FfiConflictOp op;
+  final int files;
 }
 
 class DeleteWorkspaceConfirm extends Confirm {

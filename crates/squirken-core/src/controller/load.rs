@@ -26,7 +26,7 @@ pub struct RepoData {
     /// loaded graph page, so tags on older commits still list in the sidebar.
     pub tags: Vec<(String, String)>,
     pub stashes: Vec<git::stash::StashEntry>,
-    pub merge: Option<git::merge::MergeState>,
+    pub ongoing: Option<git::merge::Ongoing>,
     /// Ref labels by commit, kept so a "load more" can rebuild the graph
     /// alone (`graph_page`).
     pub decorations: std::sync::Arc<Decorations>,
@@ -56,7 +56,7 @@ pub fn repo_data(path: &Path, limit: usize, filter: &RefFilter) -> Result<RepoDa
     }
     let tags = tag_map.into_iter().collect();
     let stashes = git::stash::list(&mut repo)?;
-    let merge = git::merge::state(&repo)?;
+    let ongoing = git::merge::ongoing(&repo)?;
 
     Ok(RepoData {
         info,
@@ -66,7 +66,7 @@ pub fn repo_data(path: &Path, limit: usize, filter: &RefFilter) -> Result<RepoDa
         graph,
         tags,
         stashes,
-        merge,
+        ongoing,
         decorations: std::sync::Arc::new(decorations),
     })
 }

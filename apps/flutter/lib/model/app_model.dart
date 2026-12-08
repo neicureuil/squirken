@@ -579,7 +579,8 @@ class AppModel extends ChangeNotifier {
         FfiCommand_ApplyStash() ||
         FfiCommand_MergeInto() ||
         FfiCommand_ShowConflict() ||
-        FfiCommand_AbortMerge() ||
+        FfiCommand_ResolveConflicts() ||
+        FfiCommand_Abort() ||
         FfiCommand_ResolveBlock() ||
         FfiCommand_ResolveFile() ||
         FfiCommand_Pull() ||
@@ -1464,7 +1465,7 @@ class AppModel extends ChangeNotifier {
       tags: refs ? s.tags : old.tags,
       stashes: refs ? s.stashes : old.stashes,
       status: status ? s.status : old.status,
-      merge: s.merge,
+      ongoing: s.ongoing,
       refFilter: s.refFilter,
       selection: s.selection,
       commitDetails: details ? s.commitDetails : old.commitDetails,
@@ -1664,6 +1665,8 @@ class AppModel extends ChangeNotifier {
         sheet = const RebaseSheet();
       case FfiEvent_RebaseEditorClosed():
         if (sheet is RebaseSheet) sheet = null;
+      case FfiEvent_ConflictsFound(:final op, :final files):
+        confirm = ResolveConflictsConfirm(op, files);
       case FfiEvent_ForgeConnected(:final account):
         forgeToken.clear();
         forgeUrl.clear();

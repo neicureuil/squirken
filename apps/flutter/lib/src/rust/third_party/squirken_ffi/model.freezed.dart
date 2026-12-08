@@ -1135,6 +1135,386 @@ String toString() {
 
 
 /// @nodoc
+mixin _$FfiOperation {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiOperation()';
+}
+
+
+}
+
+/// @nodoc
+class $FfiOperationCopyWith<$Res>  {
+$FfiOperationCopyWith(FfiOperation _, $Res Function(FfiOperation) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FfiOperation].
+extension FfiOperationPatterns on FfiOperation {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FfiOperation_Merge value)?  merge,TResult Function( FfiOperation_CherryPick value)?  cherryPick,TResult Function( FfiOperation_Revert value)?  revert,TResult Function( FfiOperation_Rebase value)?  rebase,TResult Function( FfiOperation_Conflicts value)?  conflicts,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FfiOperation_Merge() when merge != null:
+return merge(_that);case FfiOperation_CherryPick() when cherryPick != null:
+return cherryPick(_that);case FfiOperation_Revert() when revert != null:
+return revert(_that);case FfiOperation_Rebase() when rebase != null:
+return rebase(_that);case FfiOperation_Conflicts() when conflicts != null:
+return conflicts(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FfiOperation_Merge value)  merge,required TResult Function( FfiOperation_CherryPick value)  cherryPick,required TResult Function( FfiOperation_Revert value)  revert,required TResult Function( FfiOperation_Rebase value)  rebase,required TResult Function( FfiOperation_Conflicts value)  conflicts,}){
+final _that = this;
+switch (_that) {
+case FfiOperation_Merge():
+return merge(_that);case FfiOperation_CherryPick():
+return cherryPick(_that);case FfiOperation_Revert():
+return revert(_that);case FfiOperation_Rebase():
+return rebase(_that);case FfiOperation_Conflicts():
+return conflicts(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FfiOperation_Merge value)?  merge,TResult? Function( FfiOperation_CherryPick value)?  cherryPick,TResult? Function( FfiOperation_Revert value)?  revert,TResult? Function( FfiOperation_Rebase value)?  rebase,TResult? Function( FfiOperation_Conflicts value)?  conflicts,}){
+final _that = this;
+switch (_that) {
+case FfiOperation_Merge() when merge != null:
+return merge(_that);case FfiOperation_CherryPick() when cherryPick != null:
+return cherryPick(_that);case FfiOperation_Revert() when revert != null:
+return revert(_that);case FfiOperation_Rebase() when rebase != null:
+return rebase(_that);case FfiOperation_Conflicts() when conflicts != null:
+return conflicts(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  merge,TResult Function()?  cherryPick,TResult Function()?  revert,TResult Function( String branch,  int step,  int total,  bool ours)?  rebase,TResult Function()?  conflicts,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FfiOperation_Merge() when merge != null:
+return merge();case FfiOperation_CherryPick() when cherryPick != null:
+return cherryPick();case FfiOperation_Revert() when revert != null:
+return revert();case FfiOperation_Rebase() when rebase != null:
+return rebase(_that.branch,_that.step,_that.total,_that.ours);case FfiOperation_Conflicts() when conflicts != null:
+return conflicts();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  merge,required TResult Function()  cherryPick,required TResult Function()  revert,required TResult Function( String branch,  int step,  int total,  bool ours)  rebase,required TResult Function()  conflicts,}) {final _that = this;
+switch (_that) {
+case FfiOperation_Merge():
+return merge();case FfiOperation_CherryPick():
+return cherryPick();case FfiOperation_Revert():
+return revert();case FfiOperation_Rebase():
+return rebase(_that.branch,_that.step,_that.total,_that.ours);case FfiOperation_Conflicts():
+return conflicts();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  merge,TResult? Function()?  cherryPick,TResult? Function()?  revert,TResult? Function( String branch,  int step,  int total,  bool ours)?  rebase,TResult? Function()?  conflicts,}) {final _that = this;
+switch (_that) {
+case FfiOperation_Merge() when merge != null:
+return merge();case FfiOperation_CherryPick() when cherryPick != null:
+return cherryPick();case FfiOperation_Revert() when revert != null:
+return revert();case FfiOperation_Rebase() when rebase != null:
+return rebase(_that.branch,_that.step,_that.total,_that.ours);case FfiOperation_Conflicts() when conflicts != null:
+return conflicts();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FfiOperation_Merge extends FfiOperation {
+  const FfiOperation_Merge(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation_Merge);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiOperation.merge()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiOperation_CherryPick extends FfiOperation {
+  const FfiOperation_CherryPick(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation_CherryPick);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiOperation.cherryPick()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiOperation_Revert extends FfiOperation {
+  const FfiOperation_Revert(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation_Revert);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiOperation.revert()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class FfiOperation_Rebase extends FfiOperation {
+  const FfiOperation_Rebase({required this.branch, required this.step, required this.total, required this.ours}): super._();
+  
+
+ final  String branch;
+ final  int step;
+ final  int total;
+ final  bool ours;
+
+/// Create a copy of FfiOperation
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FfiOperation_RebaseCopyWith<FfiOperation_Rebase> get copyWith => _$FfiOperation_RebaseCopyWithImpl<FfiOperation_Rebase>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation_Rebase&&(identical(other.branch, branch) || other.branch == branch)&&(identical(other.step, step) || other.step == step)&&(identical(other.total, total) || other.total == total)&&(identical(other.ours, ours) || other.ours == ours));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,branch,step,total,ours);
+}
+
+@override
+String toString() {
+    return 'FfiOperation.rebase(branch: $branch, step: $step, total: $total, ours: $ours)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FfiOperation_RebaseCopyWith<$Res> implements $FfiOperationCopyWith<$Res> {
+  factory $FfiOperation_RebaseCopyWith(FfiOperation_Rebase value, $Res Function(FfiOperation_Rebase) _then) = _$FfiOperation_RebaseCopyWithImpl;
+@useResult
+$Res call({
+ String branch, int step, int total, bool ours
+});
+
+
+
+
+}
+/// @nodoc
+class _$FfiOperation_RebaseCopyWithImpl<$Res>
+    implements $FfiOperation_RebaseCopyWith<$Res> {
+  _$FfiOperation_RebaseCopyWithImpl(this._self, this._then);
+
+  final FfiOperation_Rebase _self;
+  final $Res Function(FfiOperation_Rebase) _then;
+
+/// Create a copy of FfiOperation
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? branch = null,Object? step = null,Object? total = null,Object? ours = null,}) {
+  return _then(FfiOperation_Rebase(
+branch: null == branch ? _self.branch : branch // ignore: cast_nullable_to_non_nullable
+as String,step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
+as int,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int,ours: null == ours ? _self.ours : ours // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FfiOperation_Conflicts extends FfiOperation {
+  const FfiOperation_Conflicts(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation_Conflicts);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'FfiOperation.conflicts()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
 mixin _$FfiRebaseAction {
 
 

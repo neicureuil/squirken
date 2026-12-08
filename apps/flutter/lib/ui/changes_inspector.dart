@@ -434,8 +434,8 @@ class Composer extends StatelessWidget {
     AppScope.select(
       context,
       (m) => (
-        m.snap.merge == null,
-        m.snap.merge?.conflicts,
+        m.snap.ongoing?.op,
+        m.snap.ongoing?.conflicts,
         m.snap.amend,
         m.snap.amendBase,
         m.snap.identity,
@@ -444,7 +444,7 @@ class Composer extends StatelessWidget {
       ),
     );
     final snap = model.snap;
-    final merging = snap.merge;
+    final ongoing = snap.ongoing;
     final scheme = Theme.of(context).colorScheme;
     final tertiary = faintText(context);
     final warn = warnText(context);
@@ -487,11 +487,11 @@ class Composer extends StatelessWidget {
             ]),
             const SizedBox(height: 8),
           ],
-          if (merging != null && merging.conflicts.isNotEmpty) ...[
+          if (ongoing != null && ongoing.conflicts.isNotEmpty) ...[
             Text(
-              merging.conflicts.length == 1
-                  ? tr('Resolve 1 conflicted file to commit the merge.')
-                  : tr('Resolve %lld conflicted files to commit the merge.', [merging.conflicts.length]),
+              ongoing.conflicts.length == 1
+                  ? tr('Resolve 1 conflicted file first.')
+                  : tr('Resolve %lld conflicted files first.', [ongoing.conflicts.length]),
               style: const TextStyle(fontSize: 11, color: Palette.remove),
             ),
             const SizedBox(height: 8),
@@ -559,7 +559,7 @@ class Composer extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           Row(children: [
-            if (merging == null)
+            if (ongoing == null)
               Pressable(
                 onTap: () => AppScope.read(context).send(FfiCommand.setAmend(on_: !snap.amend)),
                 checked: snap.amend,
@@ -617,11 +617,20 @@ class Composer extends StatelessWidget {
     );
   }
 
-  /// What the button does: amend, commit the merge, or commit the staged
-  /// files (to the current branch when there is one).
+  /// What the button does: amend, conclude (or go on with) the operation in progress, or commit the staged files.
   static String _commitTitle(FfiSnapshot snap) {
     if (snap.amend) return tr('Amend');
-    if (snap.merge != null) return tr('Commit merge');
+    switch (snap.ongoing?.op) {
+      case FfiOperation_Merge():
+        return tr('Commit merge');
+      case FfiOperation_CherryPick():
+        return tr('Commit cherry-pick');
+      case FfiOperation_Revert():
+        return tr('Commit revert');
+      case FfiOperation_Rebase(ours: true):
+        return tr('Continue rebase');
+      case FfiOperation_Rebase() || FfiOperation_Conflicts() || null:
+    }
     final branch = snap.repo?.headBranch;
     final files = snap.status.staged.length;
     if (branch != null) {
@@ -641,15 +650,15 @@ class Composer extends StatelessWidget {
   static bool _identityComplete(FfiSnapshot snap) =>
       snap.identity.name.trim().isNotEmpty && snap.identity.email.trim().isNotEmpty;
 
-  /// Amend and merge commits may have nothing staged (a reword; a merge with
-  /// no conflicts left). An empty message is reported by the core.
+  /// Amends and operations in progress may have nothing staged; an empty message is reported by the core.
   static bool _canCommit(FfiSnapshot snap) {
-    final merge = snap.merge;
-    final hasContent = merge != null
-        ? merge.conflicts.isEmpty
-        : snap.amend
-            ? snap.amendBase != null
-            : snap.status.staged.isNotEmpty;
+    final ongoing = snap.ongoing;
+    final hasContent = switch (ongoing?.op) {
+      null => snap.amend ? snap.amendBase != null : snap.status.staged.isNotEmpty,
+      // A rebase started with git goes on with git.
+      FfiOperation_Rebase(ours: false) => false,
+      _ => ongoing!.conflicts.isEmpty,
+    };
     return hasContent && _identityComplete(snap);
   }
 }

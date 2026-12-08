@@ -6,8 +6,10 @@
 //! todo list itself: each step is cherry-picked *in memory* onto the commit
 //! built so far (`Repository::cherrypick_commit` → index → tree → commit), so
 //! nothing on disk or in refs changes until every step has applied. A conflict
-//! anywhere aborts cleanly with the branch untouched — mirroring the
-//! fast-forward-only pull, there is no conflict resolution UI (yet). Once all
+//! either changes nothing (reported for the user to choose) or, when asked to
+//! stop, is left to resolve the way `git rebase` does: HEAD detached at the
+//! commits built so far, the step's markers in the working tree, and a
+//! `rebase-merge/` state git reads too (plus our plan, for `resume`). Once all
 //! steps succeed, the working tree is checked out to the new tip, the branch
 //! is moved there, and `ORIG_HEAD` keeps the old tip for recovery.
 //!
@@ -21,14 +23,16 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use git2::{Oid, Repository, Sort, StatusOptions};
+use git2::{CherrypickOptions, Oid, Repository, ResetType, Signature, Sort, build::CheckoutBuilder};
+use serde::{Deserialize, Serialize};
 
-use super::repo::Identity;
+use super::merge::{self, Operation};
+use super::repo::{Identity, remove_if_present};
 use super::stash::{self, AutoStashOutcome};
 use super::{GitError, Result};
 
 /// What to do with one commit of the todo list.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RebaseAction {
     Pick,
     /// Keep the changes, replace the subject line (the body is kept).
@@ -45,10 +49,21 @@ impl RebaseAction {
     pub fn melds(&self) -> bool {
         matches!(self, RebaseAction::Squash | RebaseAction::Fixup)
     }
+
+    /// Its word in a git todo list.
+    fn verb(&self) -> &'static str {
+        match self {
+            RebaseAction::Pick => "pick",
+            RebaseAction::Reword(_) => "reword",
+            RebaseAction::Squash => "squash",
+            RebaseAction::Fixup => "fixup",
+            RebaseAction::Drop => "drop",
+        }
+    }
 }
 
 /// One commit of the todo list, as planned (oldest first, like `git rebase -i`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RebaseStep {
     pub oid: String,
     pub short_oid: String,
@@ -58,7 +73,7 @@ pub struct RebaseStep {
 }
 
 /// A rebase of `branch` (currently at `tip`) onto `base`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RebasePlan {
     pub branch: String,
     pub base: String,
@@ -114,6 +129,56 @@ pub struct RebaseOutcome {
     /// What happened to the local changes, when they were auto-stashed.
     pub stash: Option<AutoStashOutcome>,
 }
+
+/// How `run` or `resume` ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RebaseRun {
+    Finished(RebaseOutcome),
+    /// A step would conflict in this many files: nothing changed (`stop` was off).
+    WouldConflict(usize),
+    /// Stopped on a step's conflicts in this many files, left to resolve before `resume`.
+    Stopped(usize),
+}
+
+/// Where the replay stands: the next step to apply and what's built so far.
+#[derive(Debug, Clone, Copy)]
+struct Progress {
+    step: usize,
+    tip: Oid,
+    /// Commits created on top of the base.
+    built: usize,
+    skipped_empty: usize,
+}
+
+/// What `rebase-merge/squirken.json` keeps for `resume` and `abort`.
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    plan: RebasePlan,
+    /// The step stopped on, and what's built before it.
+    step: usize,
+    tip: String,
+    built: usize,
+    skipped_empty: usize,
+    /// The auto-stash to restore once the rebase ends.
+    autostash: Option<String>,
+}
+
+impl Saved {
+    fn new(plan: &RebasePlan, p: &Progress, autostash: Option<String>) -> Self {
+        let tip = p.tip.to_string();
+        Saved { plan: plan.clone(), step: p.step, tip, built: p.built, skipped_empty: p.skipped_empty, autostash }
+    }
+
+    fn progress(&self) -> Result<Progress> {
+        Ok(Progress { step: self.step, tip: Oid::from_str(&self.tip)?, built: self.built, skipped_empty: self.skipped_empty })
+    }
+
+    fn at(&mut self, p: &Progress) {
+        (self.step, self.tip, self.built, self.skipped_empty) = (p.step, p.tip.to_string(), p.built, p.skipped_empty);
+    }
+}
+
+const SAVED: &str = "squirken.json";
 
 /// Plan rebasing the checked-out branch onto `base` (a commit hex oid): every
 /// commit of the branch not in `base` (from their merge base up to HEAD),
@@ -217,91 +282,311 @@ fn patch_id(repo: &Repository, commit: &git2::Commit) -> Result<Oid> {
     Ok(diff.patchid(None)?)
 }
 
-/// Run `plan` against the repository at `repo_path`. Fails without changing
-/// anything if the tree is dirty (unless `autostash` sets the changes aside
-/// meanwhile), the branch moved since planning, or a step conflicts.
-pub fn run(repo_path: &Path, plan: &RebasePlan, identity: &Identity, autostash: bool) -> Result<RebaseOutcome> {
+/// Run `plan` (`autostash` setting local changes aside meanwhile); on a conflicting step `stop` leaves it to resolve, else nothing changes.
+pub fn run(repo_path: &Path, plan: &RebasePlan, identity: &Identity, autostash: bool, stop: bool) -> Result<RebaseRun> {
     if let Some(problem) = plan.problem() {
         return Err(GitError::Message(problem));
     }
     let mut repo = super::repo::open(repo_path)?;
     preflight(&repo, plan, !autostash)?;
-
     let committer = super::repo::signature(&repo, identity)?;
+    let start = Progress { step: 0, tip: Oid::from_str(&plan.base)?, built: 0, skipped_empty: 0 };
 
-    let mut tip = repo.find_commit(Oid::from_str(&plan.base)?)?;
-    let mut built = 0usize; // commits created on top of the base so far
-    let mut skipped_empty = 0usize;
-
-    for step in &plan.steps {
-        if step.action == RebaseAction::Drop {
-            continue;
-        }
-        let commit = repo.find_commit(Oid::from_str(&step.oid)?)?;
-        let mut index = repo.cherrypick_commit(&commit, &tip, 0, None)?;
-        if index.has_conflicts() {
-            return Err(GitError::Message(format!(
-                "{} “{}” conflicts with the commits before it — rebase cancelled, nothing changed",
-                step.short_oid, step.summary
-            )));
-        }
-        let tree = repo.find_tree(index.write_tree_to(&repo)?)?;
-        let message = String::from_utf8_lossy(commit.message_bytes()).into_owned();
-
-        // With nothing built yet (earlier picks all empty) `tip` is the base: meld would rewrite it.
-        if step.action.melds() && built > 0 {
-            // Replace the tip with a commit holding both changes.
-            let base_message = String::from_utf8_lossy(tip.message_bytes()).into_owned();
-            let merged = match step.action {
-                RebaseAction::Squash => {
-                    format!("{}\n\n{}", base_message.trim_end(), message.trim_end())
-                }
-                _ => base_message,
+    match replay(&repo, plan, &committer, start)? {
+        Replayed::Done(p) => {
+            // Everything applied: move the working tree, then the branch.
+            let stash = if autostash {
+                Some(stash::around(&mut repo, |repo| finish(repo, plan, p.tip))?)
+            } else {
+                finish(&repo, plan, p.tip)?;
+                None
             };
-            let parents: Vec<git2::Commit> = tip.parents().collect();
-            let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
-            let oid = repo.commit(None, &tip.author(), &committer, &merged, &tree, &parent_refs)?;
-            tip = repo.find_commit(oid)?;
-            continue;
+            Ok(RebaseRun::Finished(outcome(plan, &p, stash)))
         }
-
-        // A pick that changes nothing on top of what's built is left out.
-        if tree.id() == tip.tree_id() {
-            skipped_empty += 1;
-            continue;
+        Replayed::Conflict(_, files) if !stop => Ok(RebaseRun::WouldConflict(files)),
+        Replayed::Conflict(p, _) => {
+            let autostash = if autostash { stash::save_auto(&mut repo)? } else { None };
+            let saved = Saved::new(plan, &p, autostash);
+            let stopped = stop_at(&repo, &saved);
+            if stopped.is_err()
+                && let Some(oid) = &saved.autostash
+            {
+                stash::pop_auto(&mut repo, oid);
+            }
+            stopped
         }
-        let message = match &step.action {
-            RebaseAction::Reword(subject) => reword(&message, subject),
-            _ => message,
-        };
-        let oid = repo.commit(None, &commit.author(), &committer, &message, &tree, &[&tip])?;
-        tip = repo.find_commit(oid)?;
-        built += 1;
     }
+}
 
-    // Everything applied: move the working tree, then the branch.
-    let new_tip = tip.id();
-    drop(tip); // releases its borrow of `repo`, which the auto-stash needs mutably
-    let stash = if autostash {
-        Some(stash::around(&mut repo, |repo| finish(repo, plan, new_tip))?)
-    } else {
-        finish(&repo, plan, new_tip)?;
-        None
+/// Commit the resolved step with `message`, then replay the rest — to the end, or the next conflict where it stops again.
+pub fn resume(repo_path: &Path, message: &str, identity: &Identity) -> Result<RebaseRun> {
+    let mut repo = super::repo::open(repo_path)?;
+    let Some(mut saved) = read_saved(&repo) else {
+        return Err(GitError::Message("this rebase was started outside Squirken — continue it with git".into()));
     };
+    if message.trim().is_empty() {
+        return Err(GitError::Message("commit message is empty".into()));
+    }
+    let committer = super::repo::signature(&repo, identity)?;
+    let mut p = saved.progress()?;
+    commit_resolved(&repo, &saved.plan.steps[p.step], message.trim(), &committer, &mut p)?;
+    // The working tree holds the resolved step: HEAD follows it before the rest is checked out.
+    repo.set_head_detached(p.tip)?;
+    p.step += 1;
 
-    Ok(RebaseOutcome {
-        branch: plan.branch.clone(),
-        commits: built,
-        skipped_empty,
-        new_tip: super::short_oid(&new_tip),
-        stash,
+    match replay(&repo, &saved.plan, &committer, p)? {
+        Replayed::Done(p) => {
+            finish(&repo, &saved.plan, p.tip)?;
+            clear_state(&repo)?;
+            let stash = saved.autostash.as_deref().map(|oid| stash::pop_auto(&mut repo, oid));
+            Ok(RebaseRun::Finished(outcome(&saved.plan, &p, stash)))
+        }
+        Replayed::Conflict(p, _) => {
+            saved.at(&p);
+            stop_at(&repo, &saved)
+        }
+    }
+}
+
+/// Commit the stopped `step` as the index resolved it.
+fn commit_resolved(repo: &Repository, step: &RebaseStep, message: &str, committer: &Signature, p: &mut Progress) -> Result<()> {
+    let mut index = merge::fresh_index(repo)?;
+    if index.has_conflicts() {
+        return Err(GitError::Message("resolve every conflict before continuing the rebase".into()));
+    }
+    let tree = repo.find_tree(index.write_tree()?)?;
+    let commit = repo.find_commit(Oid::from_str(&step.oid)?)?;
+    commit_step(repo, step, &commit, &tree, message, committer, p)
+}
+
+/// Abandon the stopped rebase (ours or git's): back to the branch as it was, local changes restored.
+pub(crate) fn abort(repo: &mut Repository) -> Result<()> {
+    let missing = || GitError::Message("no rebase in progress".into());
+    let head_name = read_state(repo, "head-name").ok_or_else(missing)?;
+    let orig = Oid::from_str(&read_state(repo, "orig-head").ok_or_else(missing)?)?;
+    let saved = read_saved(repo);
+    // git's `--autostash` keeps its stash only in `rebase-merge/autostash`: list it before the state goes.
+    let git_autostash = read_state(repo, "autostash");
+    if let Some(oid) = &git_autostash {
+        stash::store(repo, Oid::from_str(oid)?, "autostash")?;
+    }
+    repo.reset(repo.find_commit(orig)?.as_object(), ResetType::Hard, None)?;
+    // A rebase of a detached HEAD has no branch to go back to.
+    if head_name.starts_with("refs/") {
+        repo.set_head(&head_name)?;
+    }
+    clear_state(repo)?;
+    if let Some(oid) = saved.and_then(|s| s.autostash).or(git_autostash)
+        && stash::pop_auto(repo, &oid) == AutoStashOutcome::SwitchedStashKept
+    {
+        return Err(GitError::Message(
+            "rebase aborted, but restoring your local changes hit a conflict — they're saved in a stash".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// The rebase in progress (ours or git's) and its prepared message, for `merge::ongoing`.
+pub(crate) fn ongoing(repo: &Repository) -> Option<(Operation, String)> {
+    let head_name = read_state(repo, "head-name")?;
+    let branch = head_name.strip_prefix("refs/heads/").unwrap_or(&head_name).to_string();
+    let step = read_state(repo, "msgnum")?.parse().ok()?;
+    let total = read_state(repo, "end")?.parse().ok()?;
+    let message = merge::strip_comments(&read_state(repo, "message").unwrap_or_default());
+    let ours = state_dir(repo).join(SAVED).exists();
+    Some((Operation::Rebase { branch, step, total, ours }, message))
+}
+
+fn state_dir(repo: &Repository) -> std::path::PathBuf {
+    repo.path().join("rebase-merge")
+}
+
+fn read_state(repo: &Repository, name: &str) -> Option<String> {
+    std::fs::read_to_string(state_dir(repo).join(name)).ok().map(|s| s.trim().to_string())
+}
+
+fn read_saved(repo: &Repository) -> Option<Saved> {
+    serde_json::from_str(&read_state(repo, SAVED)?).ok()
+}
+
+enum Replayed {
+    Done(Progress),
+    /// Stopped before the step that conflicts in this many files.
+    Conflict(Progress, usize),
+}
+
+/// Apply the steps from `p.step` in memory on top of `p.tip`, to the end or the first conflict.
+fn replay(repo: &Repository, plan: &RebasePlan, committer: &Signature, mut p: Progress) -> Result<Replayed> {
+    while p.step < plan.steps.len() {
+        let step = &plan.steps[p.step];
+        if step.action != RebaseAction::Drop {
+            let commit = repo.find_commit(Oid::from_str(&step.oid)?)?;
+            let mut index = repo.cherrypick_commit(&commit, &repo.find_commit(p.tip)?, 0, None)?;
+            if index.has_conflicts() {
+                return Ok(Replayed::Conflict(p, merge::conflict_count(&index)?));
+            }
+            let tree = repo.find_tree(index.write_tree_to(repo)?)?;
+            let message = step_message(repo, step, &commit, &p)?;
+            commit_step(repo, step, &commit, &tree, &message, committer, &mut p)?;
+        }
+        p.step += 1;
+    }
+    Ok(Replayed::Done(p))
+}
+
+/// Squash and fixup replace the commit built before them — unless that's the base (earlier picks all empty).
+fn melds_into_tip(step: &RebaseStep, p: &Progress) -> bool {
+    step.action.melds() && p.built > 0
+}
+
+/// The message `step` commits with on top of what's built so far.
+fn step_message(repo: &Repository, step: &RebaseStep, commit: &git2::Commit, p: &Progress) -> Result<String> {
+    let message = String::from_utf8_lossy(commit.message_bytes()).into_owned();
+    if melds_into_tip(step, p) {
+        let tip = repo.find_commit(p.tip)?;
+        let base = String::from_utf8_lossy(tip.message_bytes()).into_owned();
+        return Ok(match step.action {
+            RebaseAction::Squash => format!("{}\n\n{}", base.trim_end(), message.trim_end()),
+            _ => base,
+        });
+    }
+    Ok(match &step.action {
+        RebaseAction::Reword(subject) => reword(&message, subject),
+        _ => message,
     })
 }
 
-/// Check out the rebased tip, move the branch there and keep the old tip in `ORIG_HEAD`.
+/// Record `step`, its change resolved to `tree`, on top of what's built so far.
+fn commit_step(
+    repo: &Repository,
+    step: &RebaseStep,
+    commit: &git2::Commit,
+    tree: &git2::Tree,
+    message: &str,
+    committer: &Signature,
+    p: &mut Progress,
+) -> Result<()> {
+    let tip = repo.find_commit(p.tip)?;
+    if melds_into_tip(step, p) {
+        // Replace the tip with a commit holding both changes.
+        let parents: Vec<git2::Commit> = tip.parents().collect();
+        let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
+        p.tip = repo.commit(None, &tip.author(), committer, message, tree, &parent_refs)?;
+        return Ok(());
+    }
+    // A pick that changes nothing on top of what's built is left out.
+    if tree.id() == tip.tree_id() {
+        p.skipped_empty += 1;
+        return Ok(());
+    }
+    p.tip = repo.commit(None, &commit.author(), committer, message, tree, &[&tip])?;
+    p.built += 1;
+    Ok(())
+}
+
+fn outcome(plan: &RebasePlan, p: &Progress, stash: Option<AutoStashOutcome>) -> RebaseOutcome {
+    RebaseOutcome {
+        branch: plan.branch.clone(),
+        commits: p.built,
+        skipped_empty: p.skipped_empty,
+        new_tip: super::short_oid(&p.tip),
+        stash,
+    }
+}
+
+/// Stop on the saved step like `git rebase`: HEAD detached at what's built, the step's markers, the state git and `resume` read.
+fn stop_at(repo: &Repository, saved: &Saved) -> Result<RebaseRun> {
+    let p = saved.progress()?;
+    let step = &saved.plan.steps[p.step];
+    let commit = repo.find_commit(Oid::from_str(&step.oid)?)?;
+    let tip = repo.find_commit(p.tip)?;
+    let attached = !repo.head_detached()?;
+    let back = repo.head()?.peel_to_commit()?.id();
+
+    let mut checkout = CheckoutBuilder::new();
+    checkout.safe();
+    repo.checkout_tree(tip.as_object(), Some(&mut checkout))?;
+    repo.set_head_detached(tip.id())?;
+    let mut opts = CherrypickOptions::new();
+    opts.checkout_builder(merge::conflict_checkout());
+    if let Err(e) = repo.cherrypick(&commit, Some(&mut opts)) {
+        if attached {
+            repo.set_head(&format!("refs/heads/{}", saved.plan.branch))?;
+        } else {
+            repo.set_head_detached(back)?;
+        }
+        repo.checkout_head(Some(CheckoutBuilder::new().force()))?;
+        return Err(e.into());
+    }
+    let message = step_message(repo, step, &commit, &p)?;
+    let author = if melds_into_tip(step, &p) { tip.author() } else { commit.author() };
+    write_state(repo, saved, &commit, &message, &author)?;
+    Ok(RebaseRun::Stopped(merge::conflict_count(&merge::fresh_index(repo)?)?))
+}
+
+/// The `rebase-merge/` files of a stopped `git rebase -i`, plus ours.
+fn write_state(repo: &Repository, saved: &Saved, commit: &git2::Commit, message: &str, author: &Signature) -> Result<()> {
+    let plan = &saved.plan;
+    let kept: Vec<&RebaseStep> = plan.steps.iter().filter(|s| s.action != RebaseAction::Drop).collect();
+    let done = plan.steps[..=saved.step].iter().filter(|s| s.action != RebaseAction::Drop).count();
+    let todo = |steps: &[&RebaseStep]| -> String {
+        steps.iter().map(|s| format!("{} {} {}\n", s.action.verb(), s.oid, s.summary)).collect()
+    };
+    let json = serde_json::to_string(saved).map_err(|e| GitError::Message(e.to_string()))?;
+    let dir = state_dir(repo);
+    std::fs::create_dir_all(&dir)?;
+    for (name, text) in [
+        ("head-name", format!("refs/heads/{}\n", plan.branch)),
+        ("onto", format!("{}\n", plan.base)),
+        ("orig-head", format!("{}\n", plan.tip)),
+        ("interactive", String::new()),
+        ("msgnum", format!("{done}\n")),
+        ("end", format!("{}\n", kept.len())),
+        ("done", todo(&kept[..done])),
+        ("git-rebase-todo", todo(&kept[done..])),
+        ("message", message.to_string()),
+        ("author-script", author_script(author)),
+        (SAVED, json),
+    ] {
+        std::fs::write(dir.join(name), text)?;
+    }
+    std::fs::write(repo.path().join("MERGE_MSG"), message)?;
+    std::fs::write(repo.path().join("REBASE_HEAD"), format!("{}\n", commit.id()))?;
+    // The cherry-pick that wrote the conflicts belongs to the rebase.
+    remove_if_present(&repo.path().join("CHERRY_PICK_HEAD"))
+}
+
+/// `GIT_AUTHOR_*` lines as git writes them, quoted for the shell.
+fn author_script(author: &Signature) -> String {
+    let quote = |s: &str| format!("'{}'", s.replace('\'', "'\\''"));
+    let when = author.when();
+    let offset = when.offset_minutes();
+    let date = format!(
+        "@{} {}{:02}{:02}",
+        when.seconds(),
+        if offset < 0 { '-' } else { '+' },
+        offset.abs() / 60,
+        offset.abs() % 60
+    );
+    format!(
+        "GIT_AUTHOR_NAME={}\nGIT_AUTHOR_EMAIL={}\nGIT_AUTHOR_DATE={}\n",
+        quote(author.name().unwrap_or("")),
+        quote(author.email().unwrap_or("")),
+        quote(&date)
+    )
+}
+
+/// Leave the rebase state (git's files and ours).
+fn clear_state(repo: &Repository) -> Result<()> {
+    repo.cleanup_state()?;
+    remove_if_present(&state_dir(repo))?;
+    remove_if_present(&repo.path().join("REBASE_HEAD"))
+}
+
+/// Check out the rebased tip, move the branch there (HEAD on it) and keep the old tip in `ORIG_HEAD`.
 fn finish(repo: &Repository, plan: &RebasePlan, tip: Oid) -> Result<()> {
     let old_tip = Oid::from_str(&plan.tip)?;
-    let mut checkout = git2::build::CheckoutBuilder::new();
+    let mut checkout = CheckoutBuilder::new();
     checkout.safe();
     repo.checkout_tree(repo.find_commit(tip)?.as_object(), Some(&mut checkout))?;
     let refname = format!("refs/heads/{}", plan.branch);
@@ -309,12 +594,12 @@ fn finish(repo: &Repository, plan: &RebasePlan, tip: Oid) -> Result<()> {
         tip,
         &format!("rebase -i (finish): {} onto {}", plan.branch, plan.base_short),
     )?;
+    repo.set_head(&refname)?;
     repo.reference("ORIG_HEAD", old_tip, true, "rebase -i: previous tip")?;
     Ok(())
 }
 
-/// The repo must be idle, on the planned branch at the planned tip, and with
-/// `clean`, have no tracked changes (untracked files are fine — the safe checkout guards them).
+/// The repo must be idle, on the planned branch at the planned tip, and with `clean`, have no tracked changes.
 fn preflight(repo: &Repository, plan: &RebasePlan, clean: bool) -> Result<()> {
     super::repo::ensure_idle(repo)?;
     let head = repo.head()?;
@@ -325,15 +610,8 @@ fn preflight(repo: &Repository, plan: &RebasePlan, clean: bool) -> Result<()> {
             plan.branch
         )));
     }
-    if !clean {
-        return Ok(());
-    }
-    let mut opts = StatusOptions::new();
-    opts.include_untracked(false).include_ignored(false);
-    if !repo.statuses(Some(&mut opts))?.is_empty() {
-        return Err(GitError::Message(
-            "commit or stash your changes before rebasing".into(),
-        ));
+    if clean {
+        super::repo::ensure_clean(repo, "rebasing")?;
     }
     Ok(())
 }
@@ -381,6 +659,13 @@ mod tests {
         .collect()
     }
 
+    fn done(run: Result<RebaseRun>) -> RebaseOutcome {
+        match run.unwrap() {
+            RebaseRun::Finished(out) => out,
+            other => panic!("{other:?}"),
+        }
+    }
+
     fn head_message(t: &TestRepo) -> String {
         let c = t.repo.head().unwrap().peel_to_commit().unwrap();
         c.message().unwrap().to_string()
@@ -421,7 +706,7 @@ mod tests {
         let p = plan(&t.repo, &m1.to_string()).unwrap();
         let names: Vec<_> = p.steps.iter().map(|s| s.summary.as_str()).collect();
         assert_eq!(names, ["add f1", "add f2"]);
-        run(t.path(), &p, &identity(), false).unwrap();
+        done(run(t.path(), &p, &identity(), false, false));
         assert_eq!(subjects(&t), ["base", "add m", "add f1", "add f2"]);
         assert!(t.path().join("m.txt").exists());
         assert_eq!(t.repo.head().unwrap().shorthand().unwrap(), "feature");
@@ -441,7 +726,7 @@ mod tests {
         assert_eq!(p.already_upstream, 1);
         let names: Vec<_> = p.steps.iter().map(|s| s.summary.as_str()).collect();
         assert_eq!(names, ["add f2"]);
-        run(t.path(), &p, &identity(), false).unwrap();
+        done(run(t.path(), &p, &identity(), false, false));
         assert_eq!(subjects(&t), ["base", "add f1 (picked)", "add m", "add f2"]);
     }
 
@@ -486,7 +771,7 @@ mod tests {
         p.steps.swap(0, 2);
         p.steps[1].action = RebaseAction::Reword("better b".into());
         p.steps[2].action = RebaseAction::Drop;
-        let out = run(t.path(), &p, &identity(), false).unwrap();
+        let out = done(run(t.path(), &p, &identity(), false, false));
         assert_eq!(out.commits, 2);
         assert_eq!(subjects(&t), ["base", "add c", "better b"]);
         // The body survives the reword; the dropped file is gone from disk.
@@ -505,7 +790,7 @@ mod tests {
         p.steps[1].action = RebaseAction::Squash;
         p.steps[2].action = RebaseAction::Fixup;
         assert_eq!(p.resulting_commits(), 1);
-        let out = run(t.path(), &p, &identity(), false).unwrap();
+        let out = done(run(t.path(), &p, &identity(), false, false));
         assert_eq!(out.commits, 1);
         assert_eq!(subjects(&t), ["base", "add a"]);
         // Squash appends b's message; fixup discards c's.
@@ -527,7 +812,7 @@ mod tests {
         // Without "to two", "back to one" changes nothing on the base: skipped as empty.
         p.steps[0].action = RebaseAction::Drop;
         p.steps[2].action = RebaseAction::Fixup;
-        let out = run(t.path(), &p, &identity(), false).unwrap();
+        let out = done(run(t.path(), &p, &identity(), false, false));
         assert_eq!(out.skipped_empty, 1);
         assert_eq!(subjects(&t), ["base", "add g"]);
         let head = t.repo.head().unwrap().peel_to_commit().unwrap();
@@ -541,7 +826,7 @@ mod tests {
         p.steps[0].action = RebaseAction::Drop;
         p.steps[1].action = RebaseAction::Fixup;
         assert!(p.problem().is_some());
-        assert!(run(t.path(), &p, &identity(), false).is_err());
+        assert!(run(t.path(), &p, &identity(), false, false).is_err());
     }
 
     #[test]
@@ -554,10 +839,10 @@ mod tests {
         // Applying "to three" straight onto base conflicts (base has "one").
         p.steps[0].action = RebaseAction::Drop;
         let before = t.repo.head().unwrap().target().unwrap();
-        let err = run(t.path(), &p, &identity(), false).unwrap_err();
-        assert!(err.to_string().contains("conflicts"));
+        assert_eq!(run(t.path(), &p, &identity(), false, false).unwrap(), RebaseRun::WouldConflict(1));
         assert_eq!(t.repo.head().unwrap().target().unwrap(), before);
         assert_eq!(std::fs::read_to_string(t.path().join("f.txt")).unwrap(), "three\n");
+        assert_eq!(t.repo.state(), git2::RepositoryState::Clean);
     }
 
     #[test]
@@ -591,7 +876,7 @@ mod tests {
         names.sort();
         assert_eq!(names, ["add a", "add s"]);
 
-        run(t.path(), &p, &identity(), false).unwrap();
+        done(run(t.path(), &p, &identity(), false, false));
         // Linear now: every commit has one parent, and all changes survive.
         let mut walk = t.repo.revwalk().unwrap();
         walk.push_head().unwrap();
@@ -608,7 +893,7 @@ mod tests {
         let (t, base) = linear();
         let p = plan(&t.repo, &base.to_string()).unwrap();
         std::fs::write(t.path().join("a.txt"), "edited").unwrap();
-        let err = run(t.path(), &p, &identity(), false).unwrap_err();
+        let err = run(t.path(), &p, &identity(), false, false).unwrap_err();
         assert!(err.to_string().contains("commit or stash"));
     }
 
@@ -619,7 +904,7 @@ mod tests {
         p.steps[0].action = RebaseAction::Drop;
         std::fs::write(t.path().join("b.txt"), "edited").unwrap();
         std::fs::write(t.path().join("new.txt"), "untracked").unwrap();
-        let out = run(t.path(), &p, &identity(), true).unwrap();
+        let out = done(run(t.path(), &p, &identity(), true, false));
         assert_eq!(out.stash, Some(AutoStashOutcome::Restored));
         assert_eq!(subjects(&t), ["base", "add b", "add c"]);
         assert_eq!(std::fs::read_to_string(t.path().join("b.txt")).unwrap(), "edited");
@@ -633,9 +918,121 @@ mod tests {
         let mut p = plan(&t.repo, &base.to_string()).unwrap();
         p.steps[0].action = RebaseAction::Drop;
         std::fs::write(t.path().join("a.txt"), "edited").unwrap();
-        let out = run(t.path(), &p, &identity(), true).unwrap();
+        let out = done(run(t.path(), &p, &identity(), true, false));
         assert_eq!(out.stash, Some(AutoStashOutcome::SwitchedStashKept));
         assert!(!t.path().join("a.txt").exists(), "a.txt dropped with its commit");
         assert_eq!(stash::list(&mut t.repo).unwrap().len(), 1, "the edit waits in the stash");
+    }
+
+    /// base → "to two" → "to three" → "add g": dropping "to two" makes "to three" conflict.
+    fn conflicting() -> (TestRepo, RebasePlan) {
+        let t = TestRepo::new();
+        let base = t.commit_file("f.txt", "one\n", "base");
+        t.commit_file("f.txt", "two\n", "to two");
+        t.commit_file("f.txt", "three\n", "to three");
+        t.commit_file("g.txt", "g", "add g");
+        let mut p = plan(&t.repo, &base.to_string()).unwrap();
+        p.steps[0].action = RebaseAction::Drop;
+        (t, p)
+    }
+
+    #[test]
+    fn stops_on_a_conflict_then_resumes() {
+        let (t, p) = conflicting();
+        assert_eq!(run(t.path(), &p, &identity(), false, true).unwrap(), RebaseRun::Stopped(1));
+        assert!(t.repo.head_detached().unwrap(), "HEAD detached at the commits built so far");
+        let ongoing = merge::ongoing(&t.repo).unwrap().unwrap();
+        let branch = p.branch.clone();
+        assert_eq!(ongoing.op, Operation::Rebase { branch, step: 1, total: 2, ours: true });
+        assert_eq!(ongoing.conflicts, ["f.txt"]);
+        assert_eq!(ongoing.message, "to three");
+        assert!(std::fs::read_to_string(t.path().join("f.txt")).unwrap().contains("<<<<<<<"));
+
+        assert!(resume(t.path(), "to three", &identity()).is_err(), "conflicts left");
+        merge::resolve_file(&t.repo, "f.txt", merge::Pick::Theirs).unwrap();
+        let out = done(resume(t.path(), "to three, resolved", &identity()));
+        assert_eq!(out.commits, 2);
+        assert_eq!(subjects(&t), ["base", "to three, resolved", "add g"]);
+        assert_eq!(t.repo.head().unwrap().shorthand().unwrap(), p.branch);
+        assert_eq!(t.repo.state(), git2::RepositoryState::Clean);
+        assert!(!t.repo.path().join("rebase-merge").exists());
+        assert!(!t.repo.path().join("REBASE_HEAD").exists());
+    }
+
+    #[test]
+    fn abort_goes_back_to_the_branch_with_its_local_changes() {
+        let (mut t, p) = conflicting();
+        std::fs::write(t.path().join("g.txt"), "local").unwrap();
+        assert_eq!(run(t.path(), &p, &identity(), true, true).unwrap(), RebaseRun::Stopped(1));
+        assert_eq!(stash::list(&mut t.repo).unwrap().len(), 1, "local changes stashed meanwhile");
+
+        merge::abort(t.path()).unwrap();
+        assert_eq!(t.repo.head().unwrap().shorthand().unwrap(), p.branch);
+        assert_eq!(t.repo.head().unwrap().target().unwrap().to_string(), p.tip);
+        assert_eq!(t.repo.state(), git2::RepositoryState::Clean);
+        assert_eq!(std::fs::read_to_string(t.path().join("f.txt")).unwrap(), "three\n");
+        assert_eq!(std::fs::read_to_string(t.path().join("g.txt")).unwrap(), "local");
+        assert!(stash::list(&mut t.repo).unwrap().is_empty());
+    }
+
+    #[test]
+    fn aborting_a_git_rebase_restores_its_auto_stash() {
+        let (mut t, p) = conflicting();
+        // As `git rebase --autostash` leaves it: the stash commit named only in `rebase-merge/autostash`.
+        std::fs::write(t.path().join("g.txt"), "local").unwrap();
+        let oid = stash::save_auto(&mut t.repo).unwrap().unwrap();
+        t.repo.stash_drop(0).unwrap();
+        run(t.path(), &p, &identity(), false, true).unwrap();
+        let dir = t.repo.path().join("rebase-merge");
+        std::fs::remove_file(dir.join(SAVED)).unwrap();
+        std::fs::write(dir.join("autostash"), format!("{oid}\n")).unwrap();
+        assert!(matches!(merge::ongoing(&t.repo).unwrap().unwrap().op, Operation::Rebase { ours: false, .. }));
+
+        merge::abort(t.path()).unwrap();
+        assert_eq!(std::fs::read_to_string(t.path().join("g.txt")).unwrap(), "local");
+        assert!(stash::list(&mut t.repo).unwrap().is_empty());
+    }
+
+    #[test]
+    fn resume_restores_the_auto_stash_at_the_end() {
+        let (mut t, p) = conflicting();
+        std::fs::write(t.path().join("g.txt"), "local").unwrap();
+        run(t.path(), &p, &identity(), true, true).unwrap();
+        merge::resolve_file(&t.repo, "f.txt", merge::Pick::Theirs).unwrap();
+        let out = done(resume(t.path(), "to three", &identity()));
+        assert_eq!(out.stash, Some(AutoStashOutcome::Restored));
+        assert_eq!(std::fs::read_to_string(t.path().join("g.txt")).unwrap(), "local");
+        assert!(stash::list(&mut t.repo).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_squash_that_conflicts_melds_once_resolved() {
+        let t = TestRepo::new();
+        let base = t.commit_file("f.txt", "one\n", "base");
+        t.commit_file("g.txt", "g", "add g");
+        t.commit_file("f.txt", "two\n", "to two");
+        t.commit_file("f.txt", "three\n", "to three");
+        let mut p = plan(&t.repo, &base.to_string()).unwrap();
+        p.steps[1].action = RebaseAction::Drop;
+        p.steps[2].action = RebaseAction::Squash;
+        assert_eq!(run(t.path(), &p, &identity(), false, true).unwrap(), RebaseRun::Stopped(1));
+        let message = merge::ongoing(&t.repo).unwrap().unwrap().message;
+        assert_eq!(message, "add g\n\nto three");
+        merge::resolve_file(&t.repo, "f.txt", merge::Pick::Theirs).unwrap();
+        done(resume(t.path(), &message, &identity()));
+        assert_eq!(subjects(&t), ["base", "add g"]);
+        assert_eq!(std::fs::read_to_string(t.path().join("f.txt")).unwrap(), "three\n");
+    }
+
+    #[test]
+    fn git_reads_the_stopped_state() {
+        let (t, p) = conflicting();
+        run(t.path(), &p, &identity(), false, true).unwrap();
+        let dir = t.repo.path().join("rebase-merge");
+        assert_eq!(t.repo.state(), git2::RepositoryState::RebaseInteractive);
+        let todo = std::fs::read_to_string(dir.join("git-rebase-todo")).unwrap();
+        assert!(todo.starts_with("pick ") && todo.contains("add g"), "{todo}");
+        let author = std::fs::read_to_string(dir.join("author-script")).unwrap();
+        assert!(author.contains("GIT_AUTHOR_NAME='Test User'"), "{author}");
     }
 }

@@ -250,8 +250,8 @@ pub struct State {
     pub tags: Vec<(String, String)>,
     /// The stash stack, newest first.
     pub stashes: Vec<git::stash::StashEntry>,
-    /// The merge in progress, if any (conflicts left, prepared message).
-    pub merge: Option<git::merge::MergeState>,
+    /// The operation in progress, if any (conflicts left, prepared message).
+    pub ongoing: Option<git::merge::Ongoing>,
     /// The conflicted file shown in the diff pane, parsed into blocks.
     pub conflict: Option<git::merge::ConflictFile>,
 
