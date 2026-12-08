@@ -315,9 +315,9 @@ class AppModel extends ChangeNotifier {
 
   void selectRun(int? id) => send(FfiCommand.selectRun(id: id));
 
-  void dispatchWorkflow(String workflow, String branch, List<FfiInputValue> inputs) {
+  void dispatchWorkflow(String workflow, String reference, List<FfiInputValue> inputs) {
     _dispatchedAt = DateTime.now();
-    send(FfiCommand.dispatchWorkflow(workflow: workflow, branch: branch, inputs: inputs));
+    send(FfiCommand.dispatchWorkflow(workflow: workflow, reference: reference, inputs: inputs));
   }
 
   /// Re-list the runs, and the workflows when `workflows`.

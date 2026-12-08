@@ -742,9 +742,9 @@ fn actions_follow_the_pull_requests_account_and_check_a_run_before_starting_it()
     d.core.update(CoreMsg::from(Finished::RunsListed { generation, result: Ok(vec![]) }));
     assert!(!d.core.actions.as_ref().unwrap().is_loading());
 
-    let dispatch = |workflow: &str, branch: &str, inputs: &[(&str, &str)]| Command::DispatchWorkflow {
+    let dispatch = |workflow: &str, reference: &str, inputs: &[(&str, &str)]| Command::DispatchWorkflow {
         workflow: workflow.into(),
-        branch: branch.into(),
+        reference: reference.into(),
         inputs: inputs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
     };
     let events = d.send(dispatch("ci.yml", "main", &[]));
@@ -752,7 +752,7 @@ fn actions_follow_the_pull_requests_account_and_check_a_run_before_starting_it()
     let events = d.send(dispatch("deploy.yml", "main", &[("env", " ")]));
     assert_eq!(notices(&events, NoticeKind::Error), ["Fill in env first."]);
     let events = d.send(dispatch("deploy.yml", "", &[("env", "staging")]));
-    assert_eq!(notices(&events, NoticeKind::Error), ["Choose a branch to run the workflow on."]);
+    assert_eq!(notices(&events, NoticeKind::Error), ["Choose a branch or tag to run the workflow on."]);
     // Checked: then it needs the account's token.
     let events = d.send(dispatch("deploy.yml", "main", &[("env", "staging")]));
     assert_eq!(

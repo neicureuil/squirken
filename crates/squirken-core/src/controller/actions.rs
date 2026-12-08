@@ -14,7 +14,7 @@ impl Core {
         match command {
             Command::RefreshActions { workflows } => self.list_actions(workflows),
             Command::SelectRun(id) => self.select_run(id),
-            Command::DispatchWorkflow { workflow, branch, inputs } => {
+            Command::DispatchWorkflow { workflow, reference, inputs } => {
                 let workflows = self.state.actions.as_ref().map(|a| a.workflows.clone()).unwrap_or_default();
                 let Some(found) = workflows.iter().find(|w| w.id == workflow) else { return };
                 if !found.dispatchable {
@@ -27,13 +27,14 @@ impl Core {
                     self.notify_error(format!("Fill in {} first.", input.name));
                     return;
                 }
-                if branch.trim().is_empty() {
-                    self.notify_error("Choose a branch to run the workflow on.".into());
+                if reference.trim().is_empty() {
+                    self.notify_error("Choose a branch or tag to run the workflow on.".into());
                     return;
                 }
                 let name = found.name.clone();
-                let (done, failed) = (format!("Started {name} on {branch}"), format!("Couldn't start {name}"));
-                self.ci_action(done, failed, |t| actions::dispatch(t, workflow, branch, inputs));
+                let on = actions::ref_label(&reference);
+                let (done, failed) = (format!("Started {name} on {on}"), format!("Couldn't start {name}"));
+                self.ci_action(done, failed, |t| actions::dispatch(t, workflow, reference, inputs));
             }
             Command::RerunRun { id, failed_only } => {
                 let run = self.run_label(id);

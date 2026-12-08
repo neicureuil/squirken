@@ -164,7 +164,7 @@ abstract final class CoreText {
     _rule(r'Couldn\x27t load run (\d+): (.*)', (g) => tr('Couldn\'t load run %@: %@', [g[1], translate(g[2])])),
     _rule(r'(.+) can\x27t be run by hand\.', (g) => tr('%@ can\'t be run by hand.', [g[1]])),
     _rule(r'Fill in (.+) first\.', (g) => tr('Fill in %@ first.', [g[1]])),
-    _rule(r'Choose a branch to run the workflow on\.', (g) => tr('Choose a branch to run the workflow on.')),
+    _rule(r'Choose a branch or tag to run the workflow on\.', (g) => tr('Choose a branch or tag to run the workflow on.')),
     _rule(r'Started (.+?) on (.+)', (g) => tr('Started %@ on %@', [g[1], g[2]])),
     _rule(r'Couldn\x27t start (.+?): (.*)', (g) => tr('Couldn\'t start %@: %@', [g[1], translate(g[2])])),
     _rule(r'Re-running (.+)', (g) => tr('Re-running %@', [g[1]])),

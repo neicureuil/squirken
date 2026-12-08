@@ -216,12 +216,12 @@ pub(super) async fn run_detail(target: &Target, id: u64) -> Result<RunDetail, St
 pub(super) async fn dispatch(
     target: &Target,
     workflow: &str,
-    branch: &str,
+    reference: &str,
     inputs: Vec<(String, String)>,
 ) -> Result<(), String> {
     let api = api(target)?;
-    // GitHub takes a branch's name, Gitea its full ref.
-    let reference = if api.gitea { format!("refs/heads/{branch}") } else { branch.to_string() };
+    // GitHub takes a branch's name or a full ref, Gitea only a full ref.
+    let reference = if api.gitea { super::full_ref(reference) } else { reference.to_string() };
     let inputs: serde_json::Map<String, serde_json::Value> =
         inputs.into_iter().map(|(name, value)| (name, value.into())).collect();
     let body = json!({ "ref": reference, "inputs": inputs });

@@ -172,8 +172,8 @@ pub enum Command {
     RefreshActions { workflows: bool },
     /// Show this run's jobs (`None`: none).
     SelectRun(Option<u64>),
-    /// Run a workflow by hand on a branch of the remote, with its inputs' values.
-    DispatchWorkflow { workflow: String, branch: String, inputs: Vec<(String, String)> },
+    /// Run a workflow by hand on a ref of the remote (a branch's name or `refs/tags/<tag>`), with its inputs' values.
+    DispatchWorkflow { workflow: String, reference: String, inputs: Vec<(String, String)> },
     /// Run a run again: every job, or only the failed ones.
     RerunRun { id: u64, failed_only: bool },
     /// Cancel a running run.

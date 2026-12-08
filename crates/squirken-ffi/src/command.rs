@@ -190,8 +190,8 @@ pub enum FfiCommand {
     RefreshActions { workflows: bool },
     /// Show this run's jobs (`None`: none).
     SelectRun { id: Option<i64> },
-    /// Run a workflow by hand on a branch of the remote.
-    DispatchWorkflow { workflow: String, branch: String, inputs: Vec<FfiInputValue> },
+    /// Run a workflow by hand on a ref of the remote (a branch's name or `refs/tags/<tag>`).
+    DispatchWorkflow { workflow: String, reference: String, inputs: Vec<FfiInputValue> },
     /// Run a run again: every job, or only the failed ones.
     RerunRun { id: i64, failed_only: bool },
     CancelRun { id: i64 },
@@ -345,9 +345,9 @@ impl FfiCommand {
             F::OpenLink { url } => Command::OpenLink(url),
             F::RefreshActions { workflows } => Command::RefreshActions { workflows },
             F::SelectRun { id } => Command::SelectRun(id.map(|id| id as u64)),
-            F::DispatchWorkflow { workflow, branch, inputs } => Command::DispatchWorkflow {
+            F::DispatchWorkflow { workflow, reference, inputs } => Command::DispatchWorkflow {
                 workflow,
-                branch,
+                reference,
                 inputs: inputs.into_iter().map(|i| (i.name, i.value)).collect(),
             },
             F::RerunRun { id, failed_only } => Command::RerunRun { id: id as u64, failed_only },
