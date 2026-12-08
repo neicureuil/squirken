@@ -978,10 +978,13 @@ sealed class FfiOperation with _$FfiOperation {
   const factory FfiOperation.merge() = FfiOperation_Merge;
   const factory FfiOperation.cherryPick() = FfiOperation_CherryPick;
   const factory FfiOperation.revert() = FfiOperation_Revert;
+
+  /// `ours`: started in Squirken, so the composer can go on with it.
   const factory FfiOperation.rebase({
     required String branch,
     required int step,
     required int total,
+    required bool ours,
   }) = FfiOperation_Rebase;
 
   /// Conflicted files with no operation to conclude (a stash applied with conflicts).

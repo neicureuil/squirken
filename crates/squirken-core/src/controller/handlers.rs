@@ -612,10 +612,14 @@ impl Core {
                     return;
                 }
                 let ongoing = self.state.ongoing.as_ref().map(|o| o.op.clone());
-                // A stopped rebase commits its step, then goes on.
-                if let Some(Operation::Rebase { .. }) = ongoing {
+                // Our stopped rebase commits its step, then goes on (git's goes on with git).
+                if let Some(Operation::Rebase { ours: true, .. }) = ongoing {
+                    if self.state.rebase_running {
+                        return;
+                    }
+                    self.state.rebase_running = true;
                     self.state.busy = Some("Continuing the rebase…".into());
-                    self.blocking(move || Finished::RebaseDone(false, git::rebase::resume(&path, &message, &identity)));
+                    self.blocking(move || Finished::RebaseResumed(git::rebase::resume(&path, &message, &identity)));
                     return;
                 }
                 let amend = self.state.amend;
@@ -637,17 +641,11 @@ impl Core {
                     Finished::CommitDone(amend, result)
                 });
             }
-            Command::SetAmend(on) => {
-                self.state.amend = on;
-                if on {
-                    self.load_amend_base();
-                    return;
-                }
-                // Unticking drops the prefilled message, unless it was edited.
-                if let Some(base) = self.state.amend_base.take() {
-                    self.emit(Event::Composer(ComposerEdit::ClearIf(base.message)));
-                }
+            Command::SetAmend(true) => {
+                self.state.amend = true;
+                self.load_amend_base();
             }
+            Command::SetAmend(false) => self.untick_amend(),
 
             // --- settings & integrations ----------------------------------
             Command::SaveIdentity(identity) => {
@@ -983,7 +981,14 @@ impl Core {
                 self.emit(Event::Prompt(Prompt::RebaseEditor));
             }
             Finished::RebasePlanned(Err(e)) => self.notify_error(e.to_string()),
-            Finished::RebaseDone(autostash, result) => self.rebase_done(autostash, result),
+            Finished::RebaseDone(autostash, result) => self.rebase_done(Some(ConflictOp::Rebase { autostash }), result),
+            Finished::RebaseResumed(result) => {
+                // Going on committed the composer's message.
+                if matches!(result, Ok(RebaseRun::Finished(_) | RebaseRun::Stopped(_))) {
+                    self.emit(Event::Composer(ComposerEdit::Clear));
+                }
+                self.rebase_done(None, result);
+            }
             Finished::Applied(op, done, result) => {
                 self.state.busy = None;
                 match result {
@@ -1013,7 +1018,7 @@ impl Core {
                     Ok(MergeOutcome::WouldConflict(files)) => {
                         self.emit(Event::Prompt(Prompt::Conflicts { op: ConflictOp::Merge(rev), files }));
                     }
-                    Ok(MergeOutcome::Conflicts(files)) => self.stopped_on_conflicts(files),
+                    Ok(MergeOutcome::Stopped(files)) => self.stopped_on_conflicts(files),
                     Err(e) => self.notify_error(e.to_string()),
                 }
                 self.reload();
@@ -1246,6 +1251,10 @@ impl Core {
             self.state.touch_status();
         }
         self.state.set_graph(data.graph);
+        // The composer's commit now concludes the operation: an amend would be ignored.
+        if self.state.amend && data.ongoing.as_ref().is_some_and(|o| o.op.concludes()) {
+            self.untick_amend();
+        }
         // An operation's prepared message came, moved on (a rebase step) or went: swap it in an unedited composer.
         let message = |o: &Option<git::merge::Ongoing>| o.as_ref().map(|o| o.message.clone()).unwrap_or_default();
         let (old, new) = (message(&self.state.ongoing), message(&data.ongoing));
@@ -1511,8 +1520,7 @@ impl Core {
         });
     }
 
-    /// Run an operation that may conflict: on conflicts, `stop` leaves them to resolve,
-    /// otherwise nothing changes and `Prompt::Conflicts` asks the user.
+    /// Run an operation that may conflict: `stop` leaves the conflicts to resolve, else `Prompt::Conflicts` asks the user.
     fn conflict_op(&mut self, op: ConflictOp, stop: bool) {
         let Some(path) = self.open_path() else { return };
         let identity = self.state.identity.clone();
@@ -1537,31 +1545,30 @@ impl Core {
             ConflictOp::CherryPick(oid) => {
                 self.state.busy = Some("Cherry-picking…".into());
                 let done = format!("Cherry-picked {}", git::short_hex(&oid));
-                self.applied(op, done, move |path| {
+                self.applied(path, op, done, move |path| {
                     git::repo::open(path).and_then(|repo| git::pick::cherry_pick(&repo, &oid, &identity, stop))
                 });
             }
             ConflictOp::Revert(oid) => {
                 self.state.busy = Some("Reverting…".into());
                 let done = format!("Reverted {}", git::short_hex(&oid));
-                self.applied(op, done, move |path| {
+                self.applied(path, op, done, move |path| {
                     git::repo::open(path).and_then(|repo| git::pick::revert(&repo, &oid, &identity, stop))
                 });
             }
             ConflictOp::ApplyStash { index, oid, pop } => {
                 self.state.busy = Some(if pop { "Popping stash…" } else { "Applying stash…" }.into());
                 let done = format!("{} stash@{{{index}}}", if pop { "Popped" } else { "Applied" });
-                self.applied(op, done, move |path| git::stash::apply(path, index, &oid, pop, stop));
+                self.applied(path, op, done, move |path| git::stash::apply(path, index, &oid, pop, stop));
             }
         }
     }
 
     /// Run a cherry-pick, revert or stash apply by path; `done` is its success notice.
-    fn applied<F>(&mut self, op: ConflictOp, done: String, f: F)
+    fn applied<F>(&mut self, path: PathBuf, op: ConflictOp, done: String, f: F)
     where
         F: FnOnce(&Path) -> git::Result<Applied> + Send + 'static,
     {
-        let Some(path) = self.open_path() else { return };
         self.blocking(move || {
             let _writing = write_guard();
             Finished::Applied(op, done, f(&path))
@@ -1577,16 +1584,10 @@ impl Core {
         self.internal.open_first_conflict = true;
     }
 
-    /// A rebase ran (`autostash` as asked) or went on after its conflicts.
-    fn rebase_done(&mut self, autostash: bool, result: git::Result<RebaseRun>) {
+    /// A rebase ran or went on; `retry` is what a conflict found up front would run again.
+    fn rebase_done(&mut self, retry: Option<ConflictOp>, result: git::Result<RebaseRun>) {
         self.state.rebase_running = false;
         self.state.busy = None;
-        // Going on committed the composer's message.
-        if matches!(self.state.ongoing.as_ref().map(|o| &o.op), Some(Operation::Rebase { .. }))
-            && matches!(result, Ok(RebaseRun::Finished(_) | RebaseRun::Stopped(_)))
-        {
-            self.emit(Event::Composer(ComposerEdit::Clear));
-        }
         match result {
             Ok(RebaseRun::Finished(outcome)) => {
                 self.close_rebase_editor();
@@ -1613,7 +1614,9 @@ impl Core {
             }
             // The editor stays open: its plan is what a "resolve" runs again.
             Ok(RebaseRun::WouldConflict(files)) => {
-                self.emit(Event::Prompt(Prompt::Conflicts { op: ConflictOp::Rebase { autostash }, files }));
+                if let Some(op) = retry {
+                    self.emit(Event::Prompt(Prompt::Conflicts { op, files }));
+                }
             }
             Ok(RebaseRun::Stopped(files)) => {
                 self.close_rebase_editor();
@@ -1652,10 +1655,7 @@ impl Core {
         });
     }
 
-    /// Like `git_op`, for an op that only touches the index or working files
-    /// (stage, unstage, discard, a hunk): only the status is re-read — the
-    /// graph, refs and stashes can't have moved. During an operation with
-    /// conflicts, staging resolves them (its state), so everything is reloaded then.
+    /// Like `git_op` for index or working-file ops, re-reading only the status — all while an operation is in progress.
     fn index_op<F>(&mut self, done: Option<String>, f: F)
     where
         F: FnOnce(&git2::Repository) -> git::Result<()> + Send + 'static,
@@ -1674,6 +1674,14 @@ impl Core {
             let _writing = write_guard();
             Finished::GitOpDone(done, AfterOp::Reload, f(&path))
         });
+    }
+
+    /// Untick amend, dropping its prefilled message unless it was edited.
+    fn untick_amend(&mut self) {
+        self.state.amend = false;
+        if let Some(base) = self.state.amend_base.take() {
+            self.emit(Event::Composer(ComposerEdit::ClearIf(base.message)));
+        }
     }
 
     /// Read HEAD's message and pushed state for the amend checkbox.

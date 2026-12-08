@@ -1,5 +1,4 @@
-//! Cherry-pick, revert (applied in memory, so a conflict changes nothing unless asked to stop
-//! on it) and reset of HEAD.
+//! Cherry-pick, revert (applied in memory: a conflict changes nothing unless asked to stop on it) and reset of HEAD.
 
 use git2::{CherrypickOptions, Commit, Oid, Repository, ResetType, RevertOptions};
 
@@ -27,8 +26,7 @@ impl ResetMode {
     }
 }
 
-/// Apply `rev`'s change on top of HEAD as a new commit, keeping its author; on conflicts,
-/// `stop` leaves them to resolve, otherwise nothing changes.
+/// Apply `rev`'s change on top of HEAD as a new commit, keeping its author; conflicts as for `merge::merge`.
 pub fn cherry_pick(repo: &Repository, rev: &str, identity: &Identity, stop: bool) -> Result<Applied> {
     let commit = repo.find_commit(Oid::from_str(rev)?)?;
     let head = head_commit(repo)?;
@@ -63,7 +61,7 @@ pub fn cherry_pick(repo: &Repository, rev: &str, identity: &Identity, stop: bool
     Ok(Applied::Done)
 }
 
-/// Commit the inverse of `rev`'s change on top of HEAD; conflicts as for `cherry_pick`.
+/// Commit the inverse of `rev`'s change on top of HEAD; conflicts as for `merge::merge`.
 pub fn revert(repo: &Repository, rev: &str, identity: &Identity, stop: bool) -> Result<Applied> {
     let commit = repo.find_commit(Oid::from_str(rev)?)?;
     let head = head_commit(repo)?;
@@ -234,6 +232,24 @@ mod tests {
         assert_eq!(t.repo.state(), git2::RepositoryState::Clean);
         assert_eq!(t.repo.head().unwrap().target().unwrap(), ours);
         assert_eq!(read(&t, "a.txt").as_deref(), Some("ours"));
+    }
+
+    #[test]
+    fn a_git_sequence_only_shows_its_conflicts() {
+        let t = TestRepo::new();
+        t.commit_file("a.txt", "base", "base");
+        t.branch("side");
+        let theirs = t.commit_file("a.txt", "theirs", "theirs");
+        t.checkout("side");
+        t.commit_file("a.txt", "ours", "ours");
+        cherry_pick(&t.repo, &theirs.to_string(), &identity(), true).unwrap();
+        // As `git cherry-pick A..B` leaves it: a todo list in `sequencer/`.
+        std::fs::create_dir_all(t.repo.path().join("sequencer")).unwrap();
+        std::fs::write(t.repo.path().join("sequencer/todo"), "pick 0000000 next\n").unwrap();
+        assert_eq!(t.repo.state(), git2::RepositoryState::CherryPickSequence);
+        let ongoing = merge::ongoing(&t.repo).unwrap().unwrap();
+        assert_eq!(ongoing.op, merge::Operation::Conflicts);
+        assert!(!ongoing.op.concludes());
     }
 
     #[test]

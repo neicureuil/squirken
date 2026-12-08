@@ -2207,6 +2207,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           branch: dco_decode_String(raw[1]),
           step: dco_decode_u_32(raw[2]),
           total: dco_decode_u_32(raw[3]),
+          ours: dco_decode_bool(raw[4]),
         );
       case 4:
         return FfiOperation_Conflicts();
@@ -4814,10 +4815,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_branch = sse_decode_String(deserializer);
         var var_step = sse_decode_u_32(deserializer);
         var var_total = sse_decode_u_32(deserializer);
+        var var_ours = sse_decode_bool(deserializer);
         return FfiOperation_Rebase(
           branch: var_branch,
           step: var_step,
           total: var_total,
+          ours: var_ours,
         );
       case 4:
         return FfiOperation_Conflicts();
@@ -7898,11 +7901,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         branch: final branch,
         step: final step,
         total: final total,
+        ours: final ours,
       ):
         sse_encode_i_32(3, serializer);
         sse_encode_String(branch, serializer);
         sse_encode_u_32(step, serializer);
         sse_encode_u_32(total, serializer);
+        sse_encode_bool(ours, serializer);
       case FfiOperation_Conflicts():
         sse_encode_i_32(4, serializer);
     }

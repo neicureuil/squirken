@@ -346,8 +346,10 @@ pub(crate) enum Finished {
     /// then what to re-read.
     GitOpDone(Option<String>, AfterOp, Result<(), GitError>),
     RebasePlanned(Result<git::rebase::RebasePlan, GitError>),
-    /// A rebase run (with auto-stash) or resumed.
+    /// A rebase run, with auto-stash or not.
     RebaseDone(bool, Result<git::rebase::RebaseRun, GitError>),
+    /// A stopped rebase went on after its conflicts.
+    RebaseResumed(Result<git::rebase::RebaseRun, GitError>),
     /// The merge of this rev.
     MergeDone(String, Result<git::merge::MergeOutcome, GitError>),
     /// A cherry-pick, revert or stash apply; its success notice.

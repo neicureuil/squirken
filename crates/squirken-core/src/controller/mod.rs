@@ -122,7 +122,7 @@ struct Internal {
     git_identity: Identity,
     /// A Sync's pull turned into a merge: push once it completes cleanly.
     push_after_merge: bool,
-    /// A merge just stopped on conflicts: open the first one after the reload.
+    /// An operation just stopped on conflicts: open the first one after the reload.
     open_first_conflict: bool,
     /// The running pull was started by Sync (its completion may chain a push).
     syncing: bool,

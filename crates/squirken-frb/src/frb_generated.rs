@@ -1816,10 +1816,12 @@ const _: fn() = || {
             branch,
             step,
             total,
+            ours,
         } => {
             let _: String = branch;
             let _: u32 = step;
             let _: u32 = total;
+            let _: bool = ours;
         }
         squirken_ffi::model::FfiOperation::Conflicts => {}
     }
@@ -3726,10 +3728,12 @@ impl SseDecode for squirken_ffi::model::FfiOperation {
                 let mut var_branch = <String>::sse_decode(deserializer);
                 let mut var_step = <u32>::sse_decode(deserializer);
                 let mut var_total = <u32>::sse_decode(deserializer);
+                let mut var_ours = <bool>::sse_decode(deserializer);
                 return squirken_ffi::model::FfiOperation::Rebase {
                     branch: var_branch,
                     step: var_step,
                     total: var_total,
+                    ours: var_ours,
                 };
             }
             4 => {
@@ -7268,11 +7272,13 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiOperat
                 branch,
                 step,
                 total,
+                ours,
             } => [
                 3.into_dart(),
                 branch.into_into_dart().into_dart(),
                 step.into_into_dart().into_dart(),
                 total.into_into_dart().into_dart(),
+                ours.into_into_dart().into_dart(),
             ]
             .into_dart(),
             squirken_ffi::model::FfiOperation::Conflicts => [4.into_dart()].into_dart(),
@@ -9745,11 +9751,13 @@ impl SseEncode for squirken_ffi::model::FfiOperation {
                 branch,
                 step,
                 total,
+                ours,
             } => {
                 <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(branch, serializer);
                 <u32>::sse_encode(step, serializer);
                 <u32>::sse_encode(total, serializer);
+                <bool>::sse_encode(ours, serializer);
             }
             squirken_ffi::model::FfiOperation::Conflicts => {
                 <i32>::sse_encode(4, serializer);

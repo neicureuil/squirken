@@ -122,11 +122,21 @@ pub fn has_tracked_changes(repo: &Repository) -> Result<bool> {
     Ok(!repo.statuses(Some(&mut opts))?.is_empty())
 }
 
+/// Refuse tracked changes before `doing` something.
 pub fn ensure_clean(repo: &Repository, doing: &str) -> Result<()> {
     if has_tracked_changes(repo)? {
         return Err(GitError::Message(format!("commit or stash your changes before {doing}")));
     }
     Ok(())
+}
+
+/// Delete a file or directory, already gone being fine.
+pub fn remove_if_present(path: &Path) -> Result<()> {
+    let removed = if path.is_dir() { std::fs::remove_dir_all(path) } else { std::fs::remove_file(path) };
+    match removed {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
 }
 
 pub fn workdir(repo: &Repository) -> Result<PathBuf> {

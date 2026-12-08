@@ -865,8 +865,7 @@ class Activity extends StatelessWidget {
   }
 }
 
-/// Shown while an operation waits on its conflicts or its commit: a warn-tinted
-/// strip with Resolve (opens the first conflicted file) and Abort.
+/// A warn-tinted strip while an operation waits on its conflicts or commit, with Resolve and Abort.
 class OngoingBanner extends StatelessWidget {
   const OngoingBanner({super.key});
 
@@ -877,8 +876,11 @@ class OngoingBanner extends StatelessWidget {
     if (ongoing == null) return const SizedBox.shrink();
     final n = ongoing.conflicts.length;
     final left = switch (n) {
-      0 when ongoing.op is FfiOperation_Rebase => tr('continue it from the commit box'),
-      0 => tr('commit to conclude it'),
+      0 => switch (ongoing.op) {
+          FfiOperation_Rebase(ours: true) => tr('continue it from the commit box'),
+          FfiOperation_Rebase() => tr('continue it with git'),
+          _ => tr('commit to conclude it'),
+        },
       1 => tr('1 conflicted file'),
       _ => tr('%lld conflicted files', [n]),
     };

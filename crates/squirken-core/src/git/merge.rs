@@ -1,11 +1,10 @@
-//! Merging into HEAD (in memory when clean, on-disk merge state on conflict), the operation
-//! stopped on conflicts (merge, cherry-pick, revert, rebase, stash) and resolving them.
+//! Merging into HEAD, the operation stopped on conflicts (merge, cherry-pick, revert, rebase, stash) and resolving them.
 
 use std::path::Path;
 
 use git2::{Oid, Repository, RepositoryState, build::CheckoutBuilder};
 
-use super::repo::{Identity, advance_head, ensure_clean, ensure_idle, signature, workdir};
+use super::repo::{Identity, advance_head, ensure_clean, ensure_idle, remove_if_present, signature, workdir};
 use super::{GitError, Result, short_oid};
 
 /// What `merge` did.
@@ -20,7 +19,7 @@ pub enum MergeOutcome {
     /// Would conflict in this many files: nothing changed (`stop` was off).
     WouldConflict(usize),
     /// Stopped on conflicts in this many files; the repository is now merging.
-    Conflicts(usize),
+    Stopped(usize),
 }
 
 /// How an operation that may stop on conflicts went.
@@ -39,10 +38,21 @@ pub enum Operation {
     Merge,
     CherryPick,
     Revert,
-    /// Stopped at `step` of `total` while rebasing `branch`.
-    Rebase { branch: String, step: usize, total: usize },
-    /// Conflicted files with no operation to conclude (a stash applied with conflicts).
+    /// Stopped at `step` of `total` while rebasing `branch`; `ours` when started here, so `rebase::resume` can go on.
+    Rebase { branch: String, step: usize, total: usize, ours: bool },
+    /// Conflicted files with no operation to conclude here (a stash applied with conflicts, a git sequence).
     Conflicts,
+}
+
+impl Operation {
+    /// Whether the composer's commit concludes it (or goes on with our rebase).
+    pub fn concludes(&self) -> bool {
+        match self {
+            Operation::Merge | Operation::CherryPick | Operation::Revert => true,
+            Operation::Rebase { ours, .. } => *ours,
+            Operation::Conflicts => false,
+        }
+    }
 }
 
 /// The operation in progress, read from the repository.
@@ -55,8 +65,7 @@ pub struct Ongoing {
     pub conflicts: Vec<String>,
 }
 
-/// Merge `rev` (a local or remote branch name, or a commit oid) into HEAD; on conflicts,
-/// `stop` leaves them to resolve, otherwise nothing changes.
+/// Merge `rev` (a branch name or commit oid) into HEAD; on conflicts `stop` leaves them to resolve, else nothing changes.
 pub fn merge(repo_path: &Path, rev: &str, identity: &Identity, stop: bool) -> Result<MergeOutcome> {
     let repo = super::repo::open(repo_path)?;
     preflight(&repo)?;
@@ -100,20 +109,21 @@ pub fn merge(repo_path: &Path, rev: &str, identity: &Identity, stop: bool) -> Re
     repo.merge(&[&annotated], None, Some(&mut conflict_checkout()))?;
     std::fs::write(repo.path().join("MERGE_MSG"), format!("{message}\n"))?;
     let conflicts = conflicted_paths(&repo)?.len();
-    Ok(MergeOutcome::Conflicts(conflicts))
+    Ok(MergeOutcome::Stopped(conflicts))
 }
 
 /// The operation in progress, if one stopped on conflicts or waits for its commit.
 pub fn ongoing(repo: &Repository) -> Result<Option<Ongoing>> {
     let op = match repo.state() {
         RepositoryState::Merge => Operation::Merge,
-        RepositoryState::CherryPick | RepositoryState::CherryPickSequence => Operation::CherryPick,
-        RepositoryState::Revert | RepositoryState::RevertSequence => Operation::Revert,
+        RepositoryState::CherryPick => Operation::CherryPick,
+        RepositoryState::Revert => Operation::Revert,
         RepositoryState::RebaseInteractive | RepositoryState::RebaseMerge => {
             let Some((op, message)) = super::rebase::ongoing(repo) else { return Ok(None) };
             return Ok(Some(Ongoing { op, message, conflicts: conflicted_paths(repo)? }));
         }
-        RepositoryState::Clean => {
+        // A sequence started with git (`cherry-pick A..B`) goes on with git: only its conflicts are resolved here.
+        RepositoryState::Clean | RepositoryState::CherryPickSequence | RepositoryState::RevertSequence => {
             let conflicts = conflicted_paths(repo)?;
             return Ok((!conflicts.is_empty()).then(|| Ongoing { op: Operation::Conflicts, message: String::new(), conflicts }));
         }
@@ -132,14 +142,10 @@ pub(crate) fn conflict_checkout() -> CheckoutBuilder<'static> {
 
 /// The outcome of an operation that just wrote its conflicts.
 pub(crate) fn stopped(repo: &Repository) -> Result<Applied> {
-    Ok(Applied::Stopped(conflicted_count(repo)?))
+    Ok(Applied::Stopped(conflict_count(&fresh_index(repo)?)?))
 }
 
-/// How many files the repository's index leaves conflicted.
-pub(crate) fn conflicted_count(repo: &Repository) -> Result<usize> {
-    Ok(conflicted_paths(repo)?.len())
-}
-
+/// The message without git's comment lines.
 pub(crate) fn strip_comments(raw: &str) -> String {
     raw.lines().filter(|l| !l.starts_with('#')).collect::<Vec<_>>().join("\n").trim().to_string()
 }
@@ -306,10 +312,7 @@ pub fn resolve_file(repo: &Repository, rel: &str, pick: Pick) -> Result<()> {
             index.add_path(Path::new(rel))?;
         }
         None => {
-            match std::fs::remove_file(&full) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
-                _ => {}
-            }
+            remove_if_present(&full)?;
             index.remove_path(Path::new(rel))?;
         }
     }
@@ -526,7 +529,7 @@ fn stage_presence(repo: &Repository, rel: &str) -> Result<(bool, bool)> {
 }
 
 /// The index re-read from disk: another handle may have rewritten it within the cached mtime.
-fn fresh_index(repo: &Repository) -> Result<git2::Index> {
+pub(crate) fn fresh_index(repo: &Repository) -> Result<git2::Index> {
     let mut index = repo.index()?;
     index.read(true)?;
     Ok(index)
@@ -612,7 +615,7 @@ mod tests {
     fn conflict_resolve_blocks_and_conclude() {
         let (t, _) = diverged("a.txt", "MAIN\nL2\nL3\n", "TOPIC\nL2\nL3\n");
         let out = merge(t.path(), "topic", &identity(), true).unwrap();
-        assert_eq!(out, MergeOutcome::Conflicts(1));
+        assert_eq!(out, MergeOutcome::Stopped(1));
 
         let st = ongoing(&t.repo).unwrap().unwrap();
         assert_eq!(st.conflicts, vec!["a.txt".to_string()]);
@@ -668,7 +671,7 @@ mod tests {
         branch::switch(&t.repo, &main).unwrap();
         t.commit_file("run.sh", "MAIN\n", "main edit");
 
-        assert_eq!(merge(t.path(), "topic", &identity(), true).unwrap(), MergeOutcome::Conflicts(1));
+        assert_eq!(merge(t.path(), "topic", &identity(), true).unwrap(), MergeOutcome::Stopped(1));
         resolve_file(&t.repo, "run.sh", Pick::Theirs).unwrap();
         assert_eq!(read(&t, "run.sh").as_deref(), Some("TOPIC\n"));
         let mode = std::fs::metadata(&full).unwrap().permissions().mode();
@@ -697,7 +700,7 @@ mod tests {
         branch::switch(&t.repo, &main).unwrap();
         t.commit_file("a.txt", "2\n", "modify");
 
-        assert_eq!(merge(t.path(), "topic", &identity(), true).unwrap(), MergeOutcome::Conflicts(1));
+        assert_eq!(merge(t.path(), "topic", &identity(), true).unwrap(), MergeOutcome::Stopped(1));
         let cf = conflict_file(&t.repo, "a.txt").unwrap();
         assert!(cf.whole_file_only && cf.has_ours && !cf.has_theirs);
         resolve_file(&t.repo, "a.txt", Pick::Theirs).unwrap();

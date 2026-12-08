@@ -1365,12 +1365,13 @@ void dismissConfirm(AppModel model) {
   model.openConfirm(null);
 }
 
-/// Destructive actions and the core's questions, as an alert.
 /// The button that abandons `op`.
 String abortLabel(FfiOperation op) => switch (op) {
       FfiOperation_Merge() => tr('Abort merge'),
+      FfiOperation_CherryPick() => tr('Abort cherry-pick'),
+      FfiOperation_Revert() => tr('Abort revert'),
       FfiOperation_Rebase() => tr('Abort rebase'),
-      _ => tr('Abort'),
+      FfiOperation_Conflicts() => tr('Abort'),
     };
 
 /// What would conflict, for `ResolveConflictsConfirm`.
@@ -1382,6 +1383,7 @@ String _conflictCause(FfiConflictOp op) => switch (op) {
       FfiConflictOp_ApplyStash(:final index) => tr('stash@{%u} conflicts with the current commit.', [index]),
     };
 
+/// Destructive actions and the core's questions, as an alert.
 class ConfirmHost extends StatefulWidget {
   const ConfirmHost({super.key, required this.confirm});
   final Confirm confirm;
@@ -1448,7 +1450,8 @@ class _ConfirmHostState extends State<ConfirmHost> {
         AbortConfirm(op: FfiOperation_Merge()) => tr('Abort the merge?'),
         AbortConfirm(op: FfiOperation_CherryPick()) => tr('Abort the cherry-pick?'),
         AbortConfirm(op: FfiOperation_Revert()) => tr('Abort the revert?'),
-        AbortConfirm() => tr('Abort the rebase?'),
+        AbortConfirm(op: FfiOperation_Rebase()) => tr('Abort the rebase?'),
+        AbortConfirm(op: FfiOperation_Conflicts()) => tr('Abort'),
         ResolveConflictsConfirm(:final files) =>
           files == 1 ? tr('Conflicts in 1 file') : tr('Conflicts in %lld files', [files]),
         DeleteWorkspaceConfirm(:final name) => tr('Delete workspace “%@”?', [name]),

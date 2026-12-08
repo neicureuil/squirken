@@ -617,8 +617,7 @@ class Composer extends StatelessWidget {
     );
   }
 
-  /// What the button does: amend, conclude the operation in progress (or go on
-  /// with the rebase), or commit the staged files (to the current branch when there is one).
+  /// What the button does: amend, conclude (or go on with) the operation in progress, or commit the staged files.
   static String _commitTitle(FfiSnapshot snap) {
     if (snap.amend) return tr('Amend');
     switch (snap.ongoing?.op) {
@@ -628,9 +627,9 @@ class Composer extends StatelessWidget {
         return tr('Commit cherry-pick');
       case FfiOperation_Revert():
         return tr('Commit revert');
-      case FfiOperation_Rebase():
+      case FfiOperation_Rebase(ours: true):
         return tr('Continue rebase');
-      case FfiOperation_Conflicts() || null:
+      case FfiOperation_Rebase() || FfiOperation_Conflicts() || null:
     }
     final branch = snap.repo?.headBranch;
     final files = snap.status.staged.length;
@@ -651,15 +650,15 @@ class Composer extends StatelessWidget {
   static bool _identityComplete(FfiSnapshot snap) =>
       snap.identity.name.trim().isNotEmpty && snap.identity.email.trim().isNotEmpty;
 
-  /// Amends and operations in progress may have nothing staged (a reword; a merge with
-  /// no conflicts left). An empty message is reported by the core.
+  /// Amends and operations in progress may have nothing staged; an empty message is reported by the core.
   static bool _canCommit(FfiSnapshot snap) {
     final ongoing = snap.ongoing;
-    final hasContent = ongoing != null
-        ? ongoing.conflicts.isEmpty
-        : snap.amend
-            ? snap.amendBase != null
-            : snap.status.staged.isNotEmpty;
+    final hasContent = switch (ongoing?.op) {
+      null => snap.amend ? snap.amendBase != null : snap.status.staged.isNotEmpty,
+      // A rebase started with git goes on with git.
+      FfiOperation_Rebase(ours: false) => false,
+      _ => ongoing!.conflicts.isEmpty,
+    };
     return hasContent && _identityComplete(snap);
   }
 }

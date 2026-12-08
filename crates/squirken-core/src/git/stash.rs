@@ -9,6 +9,7 @@ use git2::{
 };
 
 use super::merge::{self, Applied};
+use super::repo::remove_if_present;
 use super::{GitError, Result, short_oid};
 
 /// What the auto-stash switch ended up doing.
@@ -170,13 +171,7 @@ fn save_paths(repo: &Repository, message: &str, selected: &[String]) -> Result<(
     let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
     let w_oid = repo.commit(None, &sig, &sig, &format!("{msg}\n"), &w_tree, &parent_refs)?;
 
-    // libgit2 only logs refs/stash once its reflog exists: write the first entry ourselves.
-    repo.reference("refs/stash", w_oid, true, &msg)?;
-    let mut reflog = repo.reflog("refs/stash")?;
-    if reflog.get(0).map(|e| e.id_new()) != Some(w_oid) {
-        reflog.append(w_oid, &sig, Some(&msg))?;
-        reflog.write()?;
-    }
+    store(repo, w_oid, &msg)?;
 
     // Now (and only now) take the selected paths back to HEAD.
     let mut in_head: Vec<&String> = Vec::new();
@@ -185,10 +180,7 @@ fn save_paths(repo: &Repository, message: &str, selected: &[String]) -> Result<(
             in_head.push(p);
         } else {
             remove_quietly(&mut real_index, p);
-            match std::fs::remove_file(workdir.join(p)) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
-                _ => {}
-            }
+            remove_if_present(&workdir.join(p))?;
         }
     }
     real_index.write()?;
@@ -199,6 +191,18 @@ fn save_paths(repo: &Repository, message: &str, selected: &[String]) -> Result<(
             checkout.path(p.as_str());
         }
         repo.checkout_tree(head_tree.as_object(), Some(&mut checkout))?;
+    }
+    Ok(())
+}
+
+/// List the stash commit `oid` on top of the stash stack, like `git stash store`.
+pub(crate) fn store(repo: &Repository, oid: Oid, message: &str) -> Result<()> {
+    repo.reference("refs/stash", oid, true, message)?;
+    // libgit2 only logs refs/stash once its reflog exists: write the first entry ourselves.
+    let mut reflog = repo.reflog("refs/stash")?;
+    if reflog.get(0).map(|e| e.id_new()) != Some(oid) {
+        reflog.append(oid, &stasher(repo)?, Some(message))?;
+        reflog.write()?;
     }
     Ok(())
 }
@@ -285,14 +289,13 @@ fn remove_quietly(index: &mut Index, path: &str) {
     let _ = index.remove_path(Path::new(path));
 }
 
-/// Re-apply stash `index` (guarded by its `oid`) with its staged part; `pop` then drops it.
-/// On conflicts, `stop` writes them to resolve (keeping the stash), otherwise nothing changes.
+/// Re-apply stash `index` (guarded by its `oid`) with its staged part, `pop` then dropping it; conflicts as for `merge::merge`.
 pub fn apply(repo_path: &Path, index: usize, oid: &str, pop: bool, stop: bool) -> Result<Applied> {
     let mut repo = Repository::open(repo_path)?;
     check_entry(&mut repo, index, oid)?;
     let conflicts = conflicts_with_head(&repo, oid)?;
     if conflicts == 0 {
-        apply_index(&mut repo, index, oid, pop)?;
+        apply_index(&mut repo, index, pop)?;
         return Ok(Applied::Done);
     }
     // libgit2 would write the markers over local edits.
@@ -320,13 +323,8 @@ fn overwrite_error(e: git2::Error) -> GitError {
     }
 }
 
-fn apply_index(repo: &mut Repository, index: usize, oid: &str, pop: bool) -> Result<()> {
-    // libgit2 would write conflict markers (and a pop drop the stash): refuse conflicts up front.
-    if conflicts_with_head(repo, oid)? > 0 {
-        return Err(GitError::Message(
-            "the stash conflicts with the current commit — nothing changed".into(),
-        ));
-    }
+/// Apply a stash that doesn't conflict with HEAD.
+fn apply_index(repo: &mut Repository, index: usize, pop: bool) -> Result<()> {
     let mut checkout = CheckoutBuilder::new();
     checkout.safe();
     let mut opts = StashApplyOptions::new();
@@ -379,7 +377,9 @@ pub(crate) fn save_auto(repo: &mut Repository) -> Result<Option<String>> {
 /// Restore the auto-stash `oid` and drop it; one that conflicts (or went missing) stays in the list.
 pub(crate) fn pop_auto(repo: &mut Repository, oid: &str) -> AutoStashOutcome {
     let index = list(repo).ok().and_then(|l| l.into_iter().position(|e| e.oid == oid));
-    match index.map(|i| apply_index(repo, i, oid, true)) {
+    // libgit2 would write conflict markers (and the pop drop the stash): a conflicting one stays.
+    let clean = conflicts_with_head(repo, oid).is_ok_and(|n| n == 0);
+    match index.filter(|_| clean).map(|i| apply_index(repo, i, true)) {
         Some(Ok(())) => AutoStashOutcome::Restored,
         _ => AutoStashOutcome::SwitchedStashKept,
     }

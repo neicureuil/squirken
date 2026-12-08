@@ -363,6 +363,24 @@ fn a_merge_conflict_lands_on_the_first_conflict_and_abort_clears_it() {
 }
 
 #[test]
+fn stopping_on_conflicts_unticks_amend() {
+    let t = TestRepo::new();
+    t.commit_file("a", "base\n", "base");
+    t.branch("side");
+    let theirs = t.commit_file("a", "theirs\n", "theirs");
+    t.checkout("side");
+    t.commit_file("a", "ours\n", "ours");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    d.send(Command::SetAmend(true));
+    assert!(d.core.amend);
+
+    let events = d.send(Command::ResolveConflicts(ConflictOp::CherryPick(theirs.to_string())));
+    assert!(!d.core.amend);
+    assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::Prefill(m)) if m.starts_with("theirs"))));
+}
+
+#[test]
 fn a_rebase_stopped_on_conflicts_goes_on_from_the_composer() {
     let t = TestRepo::new();
     let base = t.commit_file("f", "one\n", "base");

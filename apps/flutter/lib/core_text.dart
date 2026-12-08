@@ -238,6 +238,7 @@ abstract final class CoreText {
     _rule(r'commit or stash your changes before rebasing', (g) => tr('commit or stash your changes before rebasing')),
     _rule(r'cherry-picking (\S+) conflicts with HEAD — commit or stash your changes to resolve it', (g) => tr('cherry-picking %@ conflicts with HEAD — commit or stash your changes to resolve it', [g[1]])),
     _rule(r'reverting (\S+) conflicts with later changes — commit or stash your changes to resolve it', (g) => tr('reverting %@ conflicts with later changes — commit or stash your changes to resolve it', [g[1]])),
+    _rule(r'the stash would overwrite your local changes — commit or stash them first', (g) => tr('the stash would overwrite your local changes — commit or stash them first')),
     _rule(r'the stash conflicts with the current commit — commit or stash your changes to resolve it', (g) => tr('the stash conflicts with the current commit — commit or stash your changes to resolve it')),
     _rule(r'commit something before merging', (g) => tr('commit something before merging')),
     _rule(r'commit something before stashing', (g) => tr('commit something before stashing')),
