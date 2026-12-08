@@ -93,7 +93,8 @@ pub enum Command {
     PlanRebase(String),
     RebaseSetAction(usize, git::rebase::RebaseAction),
     RebaseMove(usize, i32),
-    RunRebase,
+    /// `autostash`: set local changes aside during the rebase, then restore them.
+    RunRebase { autostash: bool },
     CancelRebase,
 
     // Stashes

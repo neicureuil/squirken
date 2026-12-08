@@ -10,13 +10,21 @@ import '../model/scope.dart';
 import '../theme.dart';
 import 'sheets.dart';
 
-class RebaseEditor extends StatelessWidget {
+class RebaseEditor extends StatefulWidget {
   const RebaseEditor({super.key});
+
+  @override
+  State<RebaseEditor> createState() => _RebaseEditorState();
+}
+
+class _RebaseEditorState extends State<RebaseEditor> {
+  bool _autostash = true;
 
   @override
   Widget build(BuildContext context) {
     final model = AppScope.read(context);
-    final (plan, running) = AppScope.select(context, (m) => (m.snap.rebase, m.snap.rebaseRunning));
+    final (plan, running, dirty) =
+        AppScope.select(context, (m) => (m.snap.rebase, m.snap.rebaseRunning, m.changeCount > 0));
     if (plan == null) return const SizedBox.shrink();
     final n = plan.steps.length;
     return SheetForm(
@@ -36,7 +44,7 @@ class RebaseEditor extends StatelessWidget {
       submitWithModifier: true,
       primary: running ? tr('Rebasing…') : tr('Start rebase'),
       primaryEnabled: plan.problem == null && !running,
-      onPrimary: () => model.send(const FfiCommand.runRebase()),
+      onPrimary: () => model.send(FfiCommand.runRebase(autostash: dirty && _autostash)),
       onCancel: () => model.send(const FfiCommand.cancelRebase()),
       children: [
         if (plan.flattenedMerges > 0)
@@ -82,6 +90,12 @@ class RebaseEditor extends StatelessWidget {
                   : tr('%lld commits → %lld on top of %@', [n, plan.resultingCommits, plan.baseShort])),
           style: TextStyle(fontSize: 11.5, color: plan.problem == null ? secondary(context) : Palette.remove),
         ),
+        if (dirty)
+          CheckRow(
+            value: _autostash,
+            onChanged: running ? (_) {} : (on) => setState(() => _autostash = on),
+            child: Text(tr('Stash local changes during the rebase, then restore them'), style: const TextStyle(fontSize: 13)),
+          ),
       ],
     );
   }

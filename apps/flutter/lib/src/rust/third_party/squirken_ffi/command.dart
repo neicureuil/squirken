@@ -114,7 +114,8 @@ sealed class FfiCommand with _$FfiCommand {
     required int index,
     required int delta,
   }) = FfiCommand_RebaseMove;
-  const factory FfiCommand.runRebase() = FfiCommand_RunRebase;
+  const factory FfiCommand.runRebase({required bool autostash}) =
+      FfiCommand_RunRebase;
   const factory FfiCommand.cancelRebase() = FfiCommand_CancelRebase;
   const factory FfiCommand.saveStash({
     required String message,

@@ -366,7 +366,7 @@ impl Core {
                     }
                 }
             }
-            Command::RunRebase => {
+            Command::RunRebase { autostash } => {
                 let (Some(path), Some(plan)) = (self.open_path(), self.state.rebase.clone()) else {
                     return;
                 };
@@ -375,7 +375,7 @@ impl Core {
                 }
                 self.state.rebase_running = true;
                 let identity = self.state.identity.clone();
-                self.blocking(move || Finished::RebaseDone(git::rebase::run(&path, &plan, &identity)));
+                self.blocking(move || Finished::RebaseDone(git::rebase::run(&path, &plan, &identity, autostash)));
             }
             Command::CancelRebase => {
                 if !self.state.rebase_running {
@@ -1016,6 +1016,9 @@ impl Core {
                     n => note.push_str(&format!(" ({n} empty commits skipped)")),
                 }
                 self.notify_success(note);
+                if outcome.stash == Some(AutoStashOutcome::SwitchedStashKept) {
+                    self.notify_error("Restoring your local changes hit a conflict — they're saved in a stash.".into());
+                }
                 self.reload();
             }
             // Keep the editor open so the todo list can be adjusted and retried.
