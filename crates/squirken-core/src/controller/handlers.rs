@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use crate::forge::{ForgeAccount, ForgeKind, RepoEntry};
 use crate::git::branch::SwitchOutcome;
+use crate::git::merge::{Applied, MergeOutcome, Operation};
+use crate::git::rebase::RebaseRun;
 use crate::git::remote::{PullOutcome, PushOutcome, RemoteProgress};
 use crate::git::repo::Identity;
 use crate::git::stash::AutoStashOutcome;
@@ -16,7 +18,9 @@ use crate::transfer::{self, TransferDone, TransferEvent};
 use crate::update::{self, InstallEvent};
 use crate::watcher::{RepoChange, WatchEvent};
 
-use super::command::{AfterOp, AutoStashTarget, Command, ComposerEdit, Finished, Event, IconChoice, Prompt, PromptKind};
+use super::command::{
+    AfterOp, AutoStashTarget, Command, ComposerEdit, ConflictOp, Finished, Event, IconChoice, Prompt, PromptKind,
+};
 use super::state::{
     BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, Selection, Transfer, UpdateState, View,
     repo_display_name,
@@ -330,18 +334,8 @@ impl Core {
             }
 
             // --- history rewriting ----------------------------------------
-            Command::CherryPick(oid) => {
-                self.state.busy = Some("Cherry-picking…".into());
-                let identity = self.state.identity.clone();
-                let done = Some(format!("Cherry-picked {}", git::short_hex(&oid)));
-                self.git_op(done, move |repo| git::pick::cherry_pick(repo, &oid, &identity));
-            }
-            Command::RevertCommit(oid) => {
-                self.state.busy = Some("Reverting…".into());
-                let identity = self.state.identity.clone();
-                let done = Some(format!("Reverted {}", git::short_hex(&oid)));
-                self.git_op(done, move |repo| git::pick::revert(repo, &oid, &identity));
-            }
+            Command::CherryPick(oid) => self.conflict_op(ConflictOp::CherryPick(oid), false),
+            Command::RevertCommit(oid) => self.conflict_op(ConflictOp::Revert(oid), false),
             Command::ResetTo { oid, mode } => {
                 let done = Some(format!("Reset ({}) to {}", mode.label(), git::short_hex(&oid)));
                 self.git_op(done, move |repo| git::pick::reset(repo, &oid, mode));
@@ -366,17 +360,7 @@ impl Core {
                     }
                 }
             }
-            Command::RunRebase { autostash } => {
-                let (Some(path), Some(plan)) = (self.open_path(), self.state.rebase.clone()) else {
-                    return;
-                };
-                if self.state.rebase_running {
-                    return;
-                }
-                self.state.rebase_running = true;
-                let identity = self.state.identity.clone();
-                self.blocking(move || Finished::RebaseDone(git::rebase::run(&path, &plan, &identity, autostash)));
-            }
+            Command::RunRebase { autostash } => self.conflict_op(ConflictOp::Rebase { autostash }, false),
             Command::CancelRebase => {
                 if !self.state.rebase_running {
                     self.state.rebase = None;
@@ -395,35 +379,31 @@ impl Core {
                 // Everything ticked is a plain full stash.
                 let paths = (picked.len() < all.len()).then_some(picked);
                 self.state.busy = Some("Stashing…".into());
-                self.stash_op(Some("Changes stashed".into()), move |path| {
+                self.path_op(Some("Changes stashed".into()), move |path| {
                     git::stash::save(path, &message, paths.as_deref())
                 });
             }
             Command::ApplyStash { index, oid, pop } => {
-                self.state.busy = Some(if pop { "Popping stash…" } else { "Applying stash…" }.into());
-                let done = format!("{} stash@{{{index}}}", if pop { "Popped" } else { "Applied" });
-                self.stash_op(Some(done), move |path| git::stash::apply(path, index, &oid, pop));
+                self.conflict_op(ConflictOp::ApplyStash { index, oid, pop }, false);
             }
             Command::DropStash { index, oid } => {
                 let done = Some(format!("Dropped stash@{{{index}}}"));
-                self.stash_op(done, move |path| git::stash::drop(path, index, &oid));
+                self.path_op(done, move |path| git::stash::drop(path, index, &oid));
             }
 
             // --- merging & conflicts --------------------------------------
-            Command::MergeInto(rev) => {
-                let Some(path) = self.open_path() else { return };
-                self.state.busy = Some(format!("Merging {rev}…"));
-                let identity = self.state.identity.clone();
-                self.blocking(move || Finished::MergeDone(git::merge::merge(&path, &rev, &identity)));
-            }
-            Command::AbortMerge => {
-                // Drop the prepared merge message along with the merge.
-                if let Some(m) = &self.state.merge {
-                    let message = m.message.clone();
-                    self.emit(Event::Composer(ComposerEdit::ClearIf(message)));
-                }
+            Command::MergeInto(rev) => self.conflict_op(ConflictOp::Merge(rev), false),
+            Command::ResolveConflicts(op) => self.conflict_op(op, true),
+            Command::Abort => {
+                let done = match self.state.ongoing.as_ref().map(|o| &o.op) {
+                    Some(Operation::Merge) => "Merge aborted",
+                    Some(Operation::CherryPick) => "Cherry-pick aborted",
+                    Some(Operation::Revert) => "Revert aborted",
+                    Some(Operation::Rebase { .. }) => "Rebase aborted",
+                    Some(Operation::Conflicts) | None => return,
+                };
                 self.clear_diff();
-                self.git_op(Some("Merge aborted".into()), git::merge::abort);
+                self.path_op(Some(done.into()), git::merge::abort);
             }
             Command::ShowConflict(path) => {
                 self.emit(Event::Navigate(View::Changes));
@@ -631,13 +611,20 @@ impl Core {
                     self.notify_error("Write a commit message first.".into());
                     return;
                 }
+                let ongoing = self.state.ongoing.as_ref().map(|o| o.op.clone());
+                // A stopped rebase commits its step, then goes on.
+                if let Some(Operation::Rebase { .. }) = ongoing {
+                    self.state.busy = Some("Continuing the rebase…".into());
+                    self.blocking(move || Finished::RebaseDone(false, git::rebase::resume(&path, &message, &identity)));
+                    return;
+                }
                 let amend = self.state.amend;
-                let merging = self.state.merge.is_some();
+                let concluding = matches!(ongoing, Some(Operation::Merge | Operation::CherryPick | Operation::Revert));
                 self.state.busy = Some(if amend { "Amending…" } else { "Committing…" }.into());
                 self.blocking(move || {
                     let result = (|| {
                         let repo = git::repo::open(&path)?;
-                        if merging {
+                        if concluding {
                             return git::merge::conclude(&repo, &message, &identity);
                         }
                         let oid = if amend {
@@ -996,38 +983,18 @@ impl Core {
                 self.emit(Event::Prompt(Prompt::RebaseEditor));
             }
             Finished::RebasePlanned(Err(e)) => self.notify_error(e.to_string()),
-            Finished::RebaseDone(Ok(outcome)) => {
-                self.state.rebase_running = false;
-                self.state.rebase = None;
-                self.emit(Event::PromptClosed(PromptKind::RebaseEditor));
-                // The rewritten commits replace the selection's oid.
-                self.state.selection = Selection::None;
-                self.state.set_details(None);
-                self.clear_diff();
-                // One form per count (translations need them whole).
-                let commits = match outcome.commits {
-                    1 => "1 commit".to_string(),
-                    n => format!("{n} commits"),
-                };
-                let mut note = format!("Rebased {} — {commits}, now at {}", outcome.branch, outcome.new_tip);
-                match outcome.skipped_empty {
-                    0 => {}
-                    1 => note.push_str(" (1 empty commit skipped)"),
-                    n => note.push_str(&format!(" ({n} empty commits skipped)")),
-                }
-                self.notify_success(note);
-                if outcome.stash == Some(AutoStashOutcome::SwitchedStashKept) {
-                    self.notify_error("Restoring your local changes hit a conflict — they're saved in a stash.".into());
+            Finished::RebaseDone(autostash, result) => self.rebase_done(autostash, result),
+            Finished::Applied(op, done, result) => {
+                self.state.busy = None;
+                match result {
+                    Ok(Applied::Done) => self.notify_success(done),
+                    Ok(Applied::WouldConflict(files)) => self.emit(Event::Prompt(Prompt::Conflicts { op, files })),
+                    Ok(Applied::Stopped(files)) => self.stopped_on_conflicts(files),
+                    Err(e) => self.notify_error(e.to_string()),
                 }
                 self.reload();
             }
-            // Keep the editor open so the todo list can be adjusted and retried.
-            Finished::RebaseDone(Err(e)) => {
-                self.state.rebase_running = false;
-                self.notify_error(e.to_string());
-            }
-            Finished::MergeDone(result) => {
-                use git::merge::MergeOutcome;
+            Finished::MergeDone(rev, result) => {
                 self.state.busy = None;
                 let push = std::mem::take(&mut self.internal.push_after_merge);
                 match result {
@@ -1043,14 +1010,10 @@ impl Core {
                             return;
                         }
                     }
-                    Ok(MergeOutcome::Conflicts(n)) => {
-                        let files = if n == 1 { "1 file".to_string() } else { format!("{n} files") };
-                        self.notify_info(format!("Merge stopped on conflicts in {files} — resolve them, then commit"));
-                        // Land on the first conflict once the reload lists it.
-                        self.emit(Event::Navigate(View::Changes));
-                        self.state.selection = Selection::WorkingTree;
-                        self.internal.open_first_conflict = true;
+                    Ok(MergeOutcome::WouldConflict(files)) => {
+                        self.emit(Event::Prompt(Prompt::Conflicts { op: ConflictOp::Merge(rev), files }));
                     }
+                    Ok(MergeOutcome::Conflicts(files)) => self.stopped_on_conflicts(files),
                     Err(e) => self.notify_error(e.to_string()),
                 }
                 self.reload();
@@ -1283,13 +1246,18 @@ impl Core {
             self.state.touch_status();
         }
         self.state.set_graph(data.graph);
-        // A merge just started (here or outside): prefill an empty composer with its message.
-        if self.state.merge.is_none()
-            && let Some(m) = &data.merge
-        {
-            self.emit(Event::Composer(ComposerEdit::Prefill(m.message.clone())));
+        // An operation's prepared message came, moved on (a rebase step) or went: swap it in an unedited composer.
+        let message = |o: &Option<git::merge::Ongoing>| o.as_ref().map(|o| o.message.clone()).unwrap_or_default();
+        let (old, new) = (message(&self.state.ongoing), message(&data.ongoing));
+        if old != new {
+            if !old.is_empty() {
+                self.emit(Event::Composer(ComposerEdit::ClearIf(old)));
+            }
+            if !new.is_empty() {
+                self.emit(Event::Composer(ComposerEdit::Prefill(new)));
+            }
         }
-        self.state.merge = data.merge;
+        self.state.ongoing = data.ongoing;
         // Opening a *different* repo: drop state tied to the old one (a stale
         // diff, a commit selection whose oid won't exist here).
         if switching {
@@ -1313,7 +1281,7 @@ impl Core {
         self.refresh_working_files(true);
         // A working-tree diff may have changed under a stage/unstage.
         let first_conflict = std::mem::take(&mut self.internal.open_first_conflict)
-            .then(|| self.state.merge.as_ref().and_then(|m| m.conflicts.first().cloned()))
+            .then(|| self.state.ongoing.as_ref().and_then(|o| o.conflicts.first().cloned()))
             .flatten();
         match (first_conflict, self.state.diff_request.clone()) {
             (Some(path), _) => self.load_diff(DiffRequest::Unstaged(path)),
@@ -1543,6 +1511,126 @@ impl Core {
         });
     }
 
+    /// Run an operation that may conflict: on conflicts, `stop` leaves them to resolve,
+    /// otherwise nothing changes and `Prompt::Conflicts` asks the user.
+    fn conflict_op(&mut self, op: ConflictOp, stop: bool) {
+        let Some(path) = self.open_path() else { return };
+        let identity = self.state.identity.clone();
+        match op.clone() {
+            ConflictOp::Merge(rev) => {
+                self.state.busy = Some(format!("Merging {rev}…"));
+                self.blocking(move || {
+                    let result = git::merge::merge(&path, &rev, &identity, stop);
+                    Finished::MergeDone(rev, result)
+                });
+            }
+            ConflictOp::Rebase { autostash } => {
+                let Some(plan) = self.state.rebase.clone() else { return };
+                if self.state.rebase_running {
+                    return;
+                }
+                self.state.rebase_running = true;
+                self.blocking(move || {
+                    Finished::RebaseDone(autostash, git::rebase::run(&path, &plan, &identity, autostash, stop))
+                });
+            }
+            ConflictOp::CherryPick(oid) => {
+                self.state.busy = Some("Cherry-picking…".into());
+                let done = format!("Cherry-picked {}", git::short_hex(&oid));
+                self.applied(op, done, move |path| {
+                    git::repo::open(path).and_then(|repo| git::pick::cherry_pick(&repo, &oid, &identity, stop))
+                });
+            }
+            ConflictOp::Revert(oid) => {
+                self.state.busy = Some("Reverting…".into());
+                let done = format!("Reverted {}", git::short_hex(&oid));
+                self.applied(op, done, move |path| {
+                    git::repo::open(path).and_then(|repo| git::pick::revert(&repo, &oid, &identity, stop))
+                });
+            }
+            ConflictOp::ApplyStash { index, oid, pop } => {
+                self.state.busy = Some(if pop { "Popping stash…" } else { "Applying stash…" }.into());
+                let done = format!("{} stash@{{{index}}}", if pop { "Popped" } else { "Applied" });
+                self.applied(op, done, move |path| git::stash::apply(path, index, &oid, pop, stop));
+            }
+        }
+    }
+
+    /// Run a cherry-pick, revert or stash apply by path; `done` is its success notice.
+    fn applied<F>(&mut self, op: ConflictOp, done: String, f: F)
+    where
+        F: FnOnce(&Path) -> git::Result<Applied> + Send + 'static,
+    {
+        let Some(path) = self.open_path() else { return };
+        self.blocking(move || {
+            let _writing = write_guard();
+            Finished::Applied(op, done, f(&path))
+        });
+    }
+
+    /// An operation stopped on conflicts: say so, then land on the first one once the reload lists it.
+    fn stopped_on_conflicts(&mut self, files: usize) {
+        let files = if files == 1 { "1 file".to_string() } else { format!("{files} files") };
+        self.notify_info(format!("Stopped on conflicts in {files} — resolve them to go on"));
+        self.emit(Event::Navigate(View::Changes));
+        self.state.selection = Selection::WorkingTree;
+        self.internal.open_first_conflict = true;
+    }
+
+    /// A rebase ran (`autostash` as asked) or went on after its conflicts.
+    fn rebase_done(&mut self, autostash: bool, result: git::Result<RebaseRun>) {
+        self.state.rebase_running = false;
+        self.state.busy = None;
+        // Going on committed the composer's message.
+        if matches!(self.state.ongoing.as_ref().map(|o| &o.op), Some(Operation::Rebase { .. }))
+            && matches!(result, Ok(RebaseRun::Finished(_) | RebaseRun::Stopped(_)))
+        {
+            self.emit(Event::Composer(ComposerEdit::Clear));
+        }
+        match result {
+            Ok(RebaseRun::Finished(outcome)) => {
+                self.close_rebase_editor();
+                // The rewritten commits replace the selection's oid.
+                self.state.selection = Selection::None;
+                self.state.set_details(None);
+                self.clear_diff();
+                // One form per count (translations need them whole).
+                let commits = match outcome.commits {
+                    1 => "1 commit".to_string(),
+                    n => format!("{n} commits"),
+                };
+                let mut note = format!("Rebased {} — {commits}, now at {}", outcome.branch, outcome.new_tip);
+                match outcome.skipped_empty {
+                    0 => {}
+                    1 => note.push_str(" (1 empty commit skipped)"),
+                    n => note.push_str(&format!(" ({n} empty commits skipped)")),
+                }
+                self.notify_success(note);
+                if outcome.stash == Some(AutoStashOutcome::SwitchedStashKept) {
+                    self.notify_error("Restoring your local changes hit a conflict — they're saved in a stash.".into());
+                }
+                self.reload();
+            }
+            // The editor stays open: its plan is what a "resolve" runs again.
+            Ok(RebaseRun::WouldConflict(files)) => {
+                self.emit(Event::Prompt(Prompt::Conflicts { op: ConflictOp::Rebase { autostash }, files }));
+            }
+            Ok(RebaseRun::Stopped(files)) => {
+                self.close_rebase_editor();
+                self.clear_diff();
+                self.stopped_on_conflicts(files);
+                self.reload();
+            }
+            // Keep the editor open so the todo list can be adjusted and retried.
+            Err(e) => self.notify_error(e.to_string()),
+        }
+    }
+
+    fn close_rebase_editor(&mut self) {
+        self.state.rebase = None;
+        self.emit(Event::PromptClosed(PromptKind::RebaseEditor));
+    }
+
     /// Run a blocking git mutation against the open repo, then signal completion.
     /// `done` is the notice shown on success; routine ops (staging) pass `None`.
     fn git_op<F>(&mut self, done: Option<String>, f: F)
@@ -1566,18 +1654,18 @@ impl Core {
 
     /// Like `git_op`, for an op that only touches the index or working files
     /// (stage, unstage, discard, a hunk): only the status is re-read — the
-    /// graph, refs and stashes can't have moved. During a merge, staging
-    /// resolves conflicts (merge state), so everything is reloaded then.
+    /// graph, refs and stashes can't have moved. During an operation with
+    /// conflicts, staging resolves them (its state), so everything is reloaded then.
     fn index_op<F>(&mut self, done: Option<String>, f: F)
     where
         F: FnOnce(&git2::Repository) -> git::Result<()> + Send + 'static,
     {
-        let after = if self.state.merge.is_some() { AfterOp::Reload } else { AfterOp::Status };
+        let after = if self.state.ongoing.is_some() { AfterOp::Reload } else { AfterOp::Status };
         self.run_op(done, after, f);
     }
 
     /// Like `git_op`, by path: libgit2 stash calls need a `&mut Repository`.
-    fn stash_op<F>(&mut self, done: Option<String>, f: F)
+    fn path_op<F>(&mut self, done: Option<String>, f: F)
     where
         F: FnOnce(&Path) -> git::Result<()> + Send + 'static,
     {
@@ -1724,7 +1812,7 @@ impl Core {
         s.tags.clear();
         s.stashes.clear();
         s.touch_refs();
-        s.merge = None;
+        s.ongoing = None;
         s.graph_limit = PAGE;
         s.selection = Selection::None;
         s.set_details(None);

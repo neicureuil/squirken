@@ -1366,6 +1366,22 @@ void dismissConfirm(AppModel model) {
 }
 
 /// Destructive actions and the core's questions, as an alert.
+/// The button that abandons `op`.
+String abortLabel(FfiOperation op) => switch (op) {
+      FfiOperation_Merge() => tr('Abort merge'),
+      FfiOperation_Rebase() => tr('Abort rebase'),
+      _ => tr('Abort'),
+    };
+
+/// What would conflict, for `ResolveConflictsConfirm`.
+String _conflictCause(FfiConflictOp op) => switch (op) {
+      FfiConflictOp_Merge(:final rev) => tr('Merging “%@” conflicts with your branch.', [rev]),
+      FfiConflictOp_CherryPick(:final oid) => tr('Cherry-picking %@ conflicts with HEAD.', [shortSha(oid)]),
+      FfiConflictOp_Revert(:final oid) => tr('Reverting %@ conflicts with later changes.', [shortSha(oid)]),
+      FfiConflictOp_Rebase() => tr('A commit of the rebase conflicts with the ones before it.'),
+      FfiConflictOp_ApplyStash(:final index) => tr('stash@{%u} conflicts with the current commit.', [index]),
+    };
+
 class ConfirmHost extends StatefulWidget {
   const ConfirmHost({super.key, required this.confirm});
   final Confirm confirm;
@@ -1400,8 +1416,10 @@ class _ConfirmHostState extends State<ConfirmHost> {
         model.send(FfiCommand.deleteTag(name: name));
       case DropStashConfirm(:final index, :final oid):
         model.send(FfiCommand.dropStash(index: index, oid: oid));
-      case AbortMergeConfirm():
-        model.send(const FfiCommand.abortMerge());
+      case AbortConfirm():
+        model.send(const FfiCommand.abort());
+      case ResolveConflictsConfirm(:final op):
+        model.send(FfiCommand.resolveConflicts(op: op));
       case DeleteWorkspaceConfirm(:final index):
         model.send(FfiCommand.deleteWorkspace(index: index));
       case DiscardFileConfirm(:final path):
@@ -1427,7 +1445,12 @@ class _ConfirmHostState extends State<ConfirmHost> {
         DeleteBranchConfirm(:final name) => tr('Delete branch “%@”?', [name]),
         DeleteTagConfirm(:final name) => tr('Delete tag “%@”?', [name]),
         DropStashConfirm(:final index) => tr('Drop stash@{%u}?', [index]),
-        AbortMergeConfirm() => tr('Abort the merge?'),
+        AbortConfirm(op: FfiOperation_Merge()) => tr('Abort the merge?'),
+        AbortConfirm(op: FfiOperation_CherryPick()) => tr('Abort the cherry-pick?'),
+        AbortConfirm(op: FfiOperation_Revert()) => tr('Abort the revert?'),
+        AbortConfirm() => tr('Abort the rebase?'),
+        ResolveConflictsConfirm(:final files) =>
+          files == 1 ? tr('Conflicts in 1 file') : tr('Conflicts in %lld files', [files]),
         DeleteWorkspaceConfirm(:final name) => tr('Delete workspace “%@”?', [name]),
         DiscardFileConfirm() || DiscardFilesConfirm() => tr('Discard changes?'),
         DiscardHunkConfirm() => tr('Discard this hunk?'),
@@ -1444,8 +1467,13 @@ class _ConfirmHostState extends State<ConfirmHost> {
           tr('The branch is deleted locally. Its commits stay reachable from other refs (or the reflog).'),
         DeleteTagConfirm() => tr('The tag is deleted locally.'),
         DropStashConfirm() => tr("The stashed changes are deleted. This can't be undone."),
-        AbortMergeConfirm() =>
+        AbortConfirm(op: FfiOperation_Merge()) =>
           tr('Your working tree goes back to how it was before the merge, and the prepared message is dropped.'),
+        AbortConfirm(op: FfiOperation_Rebase(:final branch)) =>
+          tr('“%@” goes back to how it was before the rebase, with your local changes.', [branch]),
+        AbortConfirm() =>
+          tr('Your working tree goes back to how it was before, and the prepared message is dropped.'),
+        ResolveConflictsConfirm(:final op) => '${_conflictCause(op)} ${tr('Nothing has changed yet: stop on the conflicts to resolve them, or cancel.')}',
         DeleteWorkspaceConfirm() => tr('The workspace is removed from Squirken. Its repositories stay on disk.'),
         DiscardFileConfirm(:final path) =>
           tr("Your uncommitted changes to “%@” will be lost. This can't be undone.", [path]),
@@ -1465,7 +1493,8 @@ class _ConfirmHostState extends State<ConfirmHost> {
   static String _action(Confirm c) => switch (c) {
         DeleteBranchConfirm() || DeleteTagConfirm() || DeleteWorkspaceConfirm() => tr('Delete'),
         DropStashConfirm() => tr('Drop'),
-        AbortMergeConfirm() => tr('Abort merge'),
+        AbortConfirm(:final op) => abortLabel(op),
+        ResolveConflictsConfirm() => tr('Resolve conflicts'),
         DiscardFileConfirm() || DiscardFilesConfirm() || DiscardHunkConfirm() || DiscardEditsConfirm() => tr('Discard'),
         AutoStashConfirm() => tr('Stash & continue'),
         ForcePushConfirm() => tr('Force push'),
@@ -1476,7 +1505,7 @@ class _ConfirmHostState extends State<ConfirmHost> {
   Widget build(BuildContext context) {
     final model = AppScope.of(context);
     final confirm = widget.confirm;
-    final destructive = confirm is! AutoStashConfirm;
+    final destructive = confirm is! AutoStashConfirm && confirm is! ResolveConflictsConfirm;
     final scheme = Theme.of(context).colorScheme;
     void cancel() => dismissConfirm(model);
     void run() => _run(model, confirm);
@@ -1526,7 +1555,8 @@ class _ConfirmHostState extends State<ConfirmHost> {
         DeleteBranchConfirm() || DeleteTagConfirm() || DeleteWorkspaceConfirm() || DropStashConfirm() =>
           Icons.delete_outline,
         DiscardFileConfirm() || DiscardFilesConfirm() || DiscardHunkConfirm() || DiscardEditsConfirm() => Icons.undo,
-        AbortMergeConfirm() => Icons.merge,
+        AbortConfirm() => Icons.merge,
+        ResolveConflictsConfirm() => Icons.call_merge,
         AutoStashConfirm() => Icons.archive_outlined,
         ForcePushConfirm() => Icons.warning_amber_rounded,
         ClosePullConfirm() => Icons.block,

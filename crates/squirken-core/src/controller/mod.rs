@@ -29,7 +29,8 @@ use std::pin::Pin;
 use futures::{Stream, stream};
 
 pub use command::{
-    AutoStashTarget, Command, Completion, ComposerEdit, CoreMsg, Event, IconChoice, NoticeKind, Prompt, PromptKind,
+    AutoStashTarget, Command, Completion, ComposerEdit, ConflictOp, CoreMsg, Event, IconChoice, NoticeKind, Prompt,
+    PromptKind,
 };
 pub use load::{LoadedDiff, RepoData};
 pub use state::{
@@ -186,7 +187,7 @@ impl Core {
             graph_limit: PAGE,
             tags: Vec::new(),
             stashes: Vec::new(),
-            merge: None,
+            ongoing: None,
             conflict: None,
             selection: Selection::None,
             commit_details: None,

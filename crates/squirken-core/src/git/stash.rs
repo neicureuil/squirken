@@ -8,6 +8,7 @@ use git2::{
     build::CheckoutBuilder,
 };
 
+use super::merge::{self, Applied};
 use super::{GitError, Result, short_oid};
 
 /// What the auto-stash switch ended up doing.
@@ -285,15 +286,43 @@ fn remove_quietly(index: &mut Index, path: &str) {
 }
 
 /// Re-apply stash `index` (guarded by its `oid`) with its staged part; `pop` then drops it.
-pub fn apply(repo_path: &Path, index: usize, oid: &str, pop: bool) -> Result<()> {
+/// On conflicts, `stop` writes them to resolve (keeping the stash), otherwise nothing changes.
+pub fn apply(repo_path: &Path, index: usize, oid: &str, pop: bool, stop: bool) -> Result<Applied> {
     let mut repo = Repository::open(repo_path)?;
     check_entry(&mut repo, index, oid)?;
-    apply_index(&mut repo, index, oid, pop)
+    let conflicts = conflicts_with_head(&repo, oid)?;
+    if conflicts == 0 {
+        apply_index(&mut repo, index, oid, pop)?;
+        return Ok(Applied::Done);
+    }
+    // libgit2 would write the markers over local edits.
+    if super::repo::has_tracked_changes(&repo)? {
+        return Err(GitError::Message(
+            "the stash conflicts with the current commit — commit or stash your changes to resolve it".into(),
+        ));
+    }
+    if !stop {
+        return Ok(Applied::WouldConflict(conflicts));
+    }
+    // Like `git stash apply`: the staged part is merged in too, and a conflicted pop keeps the stash.
+    let mut opts = StashApplyOptions::new();
+    opts.checkout_options(merge::conflict_checkout());
+    repo.stash_apply(index, Some(&mut opts)).map_err(overwrite_error)?;
+    merge::stopped(&repo)
+}
+
+fn overwrite_error(e: git2::Error) -> GitError {
+    match e.code() {
+        git2::ErrorCode::Conflict | git2::ErrorCode::MergeConflict | git2::ErrorCode::Exists => GitError::Message(
+            "the stash would overwrite your local changes — commit or stash them first".into(),
+        ),
+        _ => e.into(),
+    }
 }
 
 fn apply_index(repo: &mut Repository, index: usize, oid: &str, pop: bool) -> Result<()> {
     // libgit2 would write conflict markers (and a pop drop the stash): refuse conflicts up front.
-    if conflicts_with_head(repo, oid)? {
+    if conflicts_with_head(repo, oid)? > 0 {
         return Err(GitError::Message(
             "the stash conflicts with the current commit — nothing changed".into(),
         ));
@@ -302,14 +331,7 @@ fn apply_index(repo: &mut Repository, index: usize, oid: &str, pop: bool) -> Res
     checkout.safe();
     let mut opts = StashApplyOptions::new();
     opts.reinstantiate_index().checkout_options(checkout);
-    repo.stash_apply(index, Some(&mut opts)).map_err(|e| match e.code() {
-        git2::ErrorCode::Conflict | git2::ErrorCode::MergeConflict | git2::ErrorCode::Exists => {
-            GitError::Message(
-                "the stash would overwrite your local changes — commit or stash them first".into(),
-            )
-        }
-        _ => e.into(),
-    })?;
+    repo.stash_apply(index, Some(&mut opts)).map_err(overwrite_error)?;
     // Dropped only once applied, so a failure above always keeps the stash.
     if pop {
         repo.stash_drop(index)?;
@@ -317,15 +339,15 @@ fn apply_index(repo: &mut Repository, index: usize, oid: &str, pop: bool) -> Res
     Ok(())
 }
 
-/// Whether the stash's tracked changes clash with HEAD (three-way merge from its base).
-fn conflicts_with_head(repo: &Repository, oid: &str) -> Result<bool> {
+/// How many files the stash's tracked changes clash with HEAD on (three-way merge from its base).
+fn conflicts_with_head(repo: &Repository, oid: &str) -> Result<usize> {
     let stash = repo.find_commit(Oid::from_str(oid)?)?;
     let base = stash.parent(0)?.tree()?;
     let Ok(head) = repo.head().and_then(|h| h.peel_to_tree()) else {
-        return Ok(false);
+        return Ok(0);
     };
     let merged = repo.merge_trees(&base, &head, &stash.tree()?, None)?;
-    Ok(merged.has_conflicts())
+    merge::conflict_count(&merged)
 }
 
 /// Delete stash `index` (see `apply` for `oid`).
@@ -336,12 +358,6 @@ pub fn drop(repo_path: &Path, index: usize, oid: &str) -> Result<()> {
     Ok(())
 }
 
-/// Pop the newest stash, with `apply`'s refusal to conflict.
-fn pop_top(repo: &mut Repository) -> Result<()> {
-    let top = list(repo)?.into_iter().next().map(|e| e.oid).unwrap_or_default();
-    apply_index(repo, 0, &top, true)
-}
-
 fn check_entry(repo: &mut Repository, index: usize, oid: &str) -> Result<()> {
     let current = list(repo)?;
     if current.get(index).map(|e| e.oid.as_str()) != Some(oid) {
@@ -350,37 +366,37 @@ fn check_entry(repo: &mut Repository, index: usize, oid: &str) -> Result<()> {
     Ok(())
 }
 
-/// A failed operation puts the auto-stashed changes back rather than leave them hidden in the stash.
-fn unstash_on_error(repo: &mut Repository, stashed: bool, switched: Result<()>) -> Result<()> {
-    if switched.is_err() && stashed {
-        let _ = pop_top(repo);
+/// Stash local changes (untracked included) out of the way; the stash's oid, `None` with nothing to stash.
+pub(crate) fn save_auto(repo: &mut Repository) -> Result<Option<String>> {
+    let sig = stasher(repo)?;
+    match repo.stash_save2(&sig, Some("Squirken auto-stash"), Some(StashFlags::INCLUDE_UNTRACKED)) {
+        Ok(oid) => Ok(Some(oid.to_string())),
+        Err(e) if e.code() == git2::ErrorCode::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
     }
-    switched
+}
+
+/// Restore the auto-stash `oid` and drop it; one that conflicts (or went missing) stays in the list.
+pub(crate) fn pop_auto(repo: &mut Repository, oid: &str) -> AutoStashOutcome {
+    let index = list(repo).ok().and_then(|l| l.into_iter().position(|e| e.oid == oid));
+    match index.map(|i| apply_index(repo, i, oid, true)) {
+        Some(Ok(())) => AutoStashOutcome::Restored,
+        _ => AutoStashOutcome::SwitchedStashKept,
+    }
 }
 
 /// Stash local changes (untracked included), run `op`, then restore them on top of its result.
 pub(crate) fn around(repo: &mut Repository, op: impl FnOnce(&Repository) -> Result<()>) -> Result<AutoStashOutcome> {
-    let sig = stasher(repo)?;
-    let stashed = match repo.stash_save2(
-        &sig,
-        Some("Squirken auto-stash"),
-        Some(StashFlags::INCLUDE_UNTRACKED),
-    ) {
-        Ok(_) => true,
-        // Nothing to stash — `op` runs on its own.
-        Err(e) if e.code() == git2::ErrorCode::NotFound => false,
-        Err(e) => return Err(e.into()),
-    };
+    let stashed = save_auto(repo)?;
     let done = op(repo);
-    unstash_on_error(repo, stashed, done)?;
-
-    if !stashed {
-        return Ok(AutoStashOutcome::NothingToStash);
-    }
-    match pop_top(repo) {
-        Ok(()) => Ok(AutoStashOutcome::Restored),
-        // Pop conflicted: `op` stuck, but the changes stay safely stashed.
-        Err(_) => Ok(AutoStashOutcome::SwitchedStashKept),
+    match (stashed, done) {
+        (None, done) => done.map(|()| AutoStashOutcome::NothingToStash),
+        // A failed `op` puts the changes back rather than leave them hidden in the stash.
+        (Some(oid), Err(e)) => {
+            pop_auto(repo, &oid);
+            Err(e)
+        }
+        (Some(oid), Ok(())) => Ok(pop_auto(repo, &oid)),
     }
 }
 
@@ -500,13 +516,13 @@ mod tests {
         assert_eq!(entries[0].index, 0);
 
         // Wrong oid for the index: refused.
-        assert!(apply(t.path(), 0, &entries[1].oid, true).is_err());
+        assert!(apply(t.path(), 0, &entries[1].oid, true, false).is_err());
 
         drop(t.path(), 0, &entries[0].oid).unwrap();
         let entries = list(&mut t.repo).unwrap();
         assert_eq!(entries.len(), 1);
 
-        apply(t.path(), 0, &entries[0].oid, true).unwrap();
+        apply(t.path(), 0, &entries[0].oid, true, false).unwrap();
         assert_eq!(read(&t, "a.txt").as_deref(), Some("2\n"));
         assert_eq!(read(&t, "new.txt").as_deref(), Some("n"));
         assert!(list(&mut t.repo).unwrap().is_empty());
@@ -524,16 +540,32 @@ mod tests {
         t.commit_file("a.txt", "committed\n", "diverge");
 
         let e = list(&mut t.repo).unwrap().remove(0);
-        let r = apply(t.path(), 0, &e.oid, true);
-        assert!(r.is_err());
+        assert_eq!(apply(t.path(), 0, &e.oid, true, false).unwrap(), Applied::WouldConflict(1));
         assert_eq!(read(&t, "a.txt").as_deref(), Some("committed\n"));
         assert_eq!(list(&mut t.repo).unwrap().len(), 1, "stash kept");
 
-        // Same with a local edit in the way.
+        // With a local edit in the way, resolving is refused.
         write(&t, "a.txt", "local\n");
-        let r = apply(t.path(), 0, &e.oid, false);
-        assert!(r.is_err());
+        assert!(apply(t.path(), 0, &e.oid, false, false).is_err());
+        assert!(apply(t.path(), 0, &e.oid, false, true).is_err());
         assert_eq!(read(&t, "a.txt").as_deref(), Some("local\n"));
+    }
+
+    #[test]
+    fn a_conflicted_pop_stops_and_keeps_the_stash() {
+        let mut t = TestRepo::new();
+        t.commit_file("a.txt", "1\n", "init");
+        write(&t, "a.txt", "stashed\n");
+        save(t.path(), "s", None).unwrap();
+        t.commit_file("a.txt", "committed\n", "diverge");
+
+        let e = list(&mut t.repo).unwrap().remove(0);
+        assert_eq!(apply(t.path(), 0, &e.oid, true, true).unwrap(), Applied::Stopped(1));
+        assert!(read(&t, "a.txt").unwrap().contains("<<<<<<<"));
+        assert_eq!(list(&mut t.repo).unwrap().len(), 1, "stash kept");
+        let ongoing = merge::ongoing(&t.repo).unwrap().unwrap();
+        assert_eq!(ongoing.op, merge::Operation::Conflicts);
+        assert_eq!(ongoing.conflicts, ["a.txt"]);
     }
 
     #[test]
@@ -544,7 +576,7 @@ mod tests {
         save(t.path(), "s", None).unwrap();
         write(&t, "a.txt", "local\n");
         let e = list(&mut t.repo).unwrap().remove(0);
-        let r = apply(t.path(), 0, &e.oid, true);
+        let r = apply(t.path(), 0, &e.oid, true, false);
         assert!(r.is_err());
         assert_eq!(read(&t, "a.txt").as_deref(), Some("local\n"));
         assert_eq!(list(&mut t.repo).unwrap().len(), 1, "stash kept");
@@ -572,7 +604,7 @@ mod tests {
         assert_eq!(e.message, "picked");
         assert!(e.branch.is_some());
 
-        apply(t.path(), 0, &e.oid, true).unwrap();
+        apply(t.path(), 0, &e.oid, true, false).unwrap();
         assert_eq!(read(&t, "a.txt").as_deref(), Some("a2\n"));
         assert_eq!(read(&t, "new.txt").as_deref(), Some("n"));
         assert!(t.repo.status_file(std::path::Path::new("a.txt")).unwrap().is_index_modified());
@@ -603,7 +635,7 @@ mod tests {
 
         let e = list(&mut t.repo).unwrap().remove(0);
         assert!(e.message.starts_with(&short_oid(&t.repo.head().unwrap().target().unwrap())));
-        apply(t.path(), 0, &e.oid, true).unwrap();
+        apply(t.path(), 0, &e.oid, true, false).unwrap();
         assert_eq!(read(&t, "a.txt").as_deref(), Some("a3\n"));
         assert_eq!(read(&t, "added.txt").as_deref(), Some("x"));
         let mut idx = t.repo.index().unwrap();

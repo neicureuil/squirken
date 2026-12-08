@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use squirken_core::controller::{
-    AutoStashTarget, Command, ComposerEdit, Event, IconChoice, NoticeKind, Prompt, PromptKind,
+    AutoStashTarget, Command, ComposerEdit, ConflictOp, Event, IconChoice, NoticeKind, Prompt, PromptKind,
 };
 use squirken_core::git::diff::HunkOp;
 use squirken_core::git::merge::Pick;
@@ -67,6 +67,42 @@ pub enum FfiResetMode {
 pub enum FfiAutoStashTarget {
     Branch { name: String },
     Commit { oid: String },
+}
+
+/// An operation that would conflict (`ConflictsFound`), to run again with `ResolveConflicts`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+
+#[cfg_attr(frb_expand, flutter_rust_bridge::frb(non_opaque))]
+pub enum FfiConflictOp {
+    Merge { rev: String },
+    CherryPick { oid: String },
+    Revert { oid: String },
+    Rebase { autostash: bool },
+    ApplyStash { index: u32, oid: String, pop: bool },
+}
+
+impl From<FfiConflictOp> for ConflictOp {
+    fn from(op: FfiConflictOp) -> Self {
+        match op {
+            FfiConflictOp::Merge { rev } => ConflictOp::Merge(rev),
+            FfiConflictOp::CherryPick { oid } => ConflictOp::CherryPick(oid),
+            FfiConflictOp::Revert { oid } => ConflictOp::Revert(oid),
+            FfiConflictOp::Rebase { autostash } => ConflictOp::Rebase { autostash },
+            FfiConflictOp::ApplyStash { index, oid, pop } => ConflictOp::ApplyStash { index: index as usize, oid, pop },
+        }
+    }
+}
+
+impl From<ConflictOp> for FfiConflictOp {
+    fn from(op: ConflictOp) -> Self {
+        match op {
+            ConflictOp::Merge(rev) => FfiConflictOp::Merge { rev },
+            ConflictOp::CherryPick(oid) => FfiConflictOp::CherryPick { oid },
+            ConflictOp::Revert(oid) => FfiConflictOp::Revert { oid },
+            ConflictOp::Rebase { autostash } => FfiConflictOp::Rebase { autostash },
+            ConflictOp::ApplyStash { index, oid, pop } => FfiConflictOp::ApplyStash { index: index as u32, oid, pop },
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -136,7 +172,10 @@ pub enum FfiCommand {
     DropStash { index: u32, oid: String },
 
     MergeInto { rev: String },
-    AbortMerge,
+    /// Answers `ConflictsFound`: run `op` again, stopping on its conflicts to resolve them.
+    ResolveConflicts { op: FfiConflictOp },
+    /// Abandon the operation in progress (`snapshot().ongoing`).
+    Abort,
     ShowConflict { path: String },
     ResolveBlock { path: String, block: u32, pick: FfiPick },
     ResolveFile { path: String, pick: FfiPick },
@@ -283,7 +322,8 @@ impl FfiCommand {
             F::ApplyStash { index, oid, pop } => Command::ApplyStash { index: index as usize, oid, pop },
             F::DropStash { index, oid } => Command::DropStash { index: index as usize, oid },
             F::MergeInto { rev } => Command::MergeInto(rev),
-            F::AbortMerge => Command::AbortMerge,
+            F::ResolveConflicts { op } => Command::ResolveConflicts(op.into()),
+            F::Abort => Command::Abort,
             F::ShowConflict { path } => Command::ShowConflict(path),
             F::ResolveBlock { path, block, pick } => {
                 Command::ResolveBlock { path, n: block as usize, pick: pick.into() }
@@ -416,6 +456,8 @@ pub enum FfiEvent {
     /// `snapshot().rebase` holds a plan to edit → `RunRebase` / `CancelRebase`.
     RebaseEditorOpened,
     RebaseEditorClosed,
+    /// `op` would conflict in `files` files, nothing changed yet → `ResolveConflicts { op }`.
+    ConflictsFound { op: FfiConflictOp, files: u32 },
     /// A hosting account was added; carries its id.
     ForgeConnected { account: String },
     /// A newer release was found (`snapshot().update.release`).
@@ -460,6 +502,7 @@ pub(crate) fn ffi_event(event: Event) -> FfiEvent {
             },
         },
         Event::Prompt(Prompt::RebaseEditor) => FfiEvent::RebaseEditorOpened,
+        Event::Prompt(Prompt::Conflicts { op, files }) => FfiEvent::ConflictsFound { op: op.into(), files: files as u32 },
         Event::PromptClosed(PromptKind::RebaseEditor) => FfiEvent::RebaseEditorClosed,
         Event::PromptClosed(PromptKind::Credentials) => FfiEvent::CredentialsClosed,
         Event::ForgeConnected(account) => FfiEvent::ForgeConnected { account },

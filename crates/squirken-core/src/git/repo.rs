@@ -115,6 +115,20 @@ pub fn ensure_idle(repo: &Repository) -> Result<()> {
     Ok(())
 }
 
+/// Whether tracked files have changes (untracked files don't count — a safe checkout guards them).
+pub fn has_tracked_changes(repo: &Repository) -> Result<bool> {
+    let mut opts = git2::StatusOptions::new();
+    opts.include_untracked(false).include_ignored(false);
+    Ok(!repo.statuses(Some(&mut opts))?.is_empty())
+}
+
+pub fn ensure_clean(repo: &Repository, doing: &str) -> Result<()> {
+    if has_tracked_changes(repo)? {
+        return Err(GitError::Message(format!("commit or stash your changes before {doing}")));
+    }
+    Ok(())
+}
+
 pub fn workdir(repo: &Repository) -> Result<PathBuf> {
     repo.workdir()
         .map(Path::to_path_buf)

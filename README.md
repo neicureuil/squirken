@@ -43,7 +43,7 @@
 | **Remotes** | Fetch / Pull / Push with streamed progress, force-push on rejection, SSH & HTTPS auth |
 | **Working tree** | One checkbox list of changes (staged, partly staged, unstaged), stage · unstage · discard |
 | **Diffs** | Side-by-side or unified, per-hunk stage / unstage / discard, in-place editing |
-| **History ops** | Merge (with a conflict view), interactive rebase, cherry-pick, revert, stash |
+| **History ops** | Merge, interactive rebase, cherry-pick, revert, stash — on a conflict, cancel or stop to resolve it in the conflict view |
 | **Commit** | Composer, amend, git-config or per-workspace identity, commit details (author, parents, files +/−) |
 | **Hosting accounts** | Several GitHub accounts plus Gitea / Forgejo / Codeberg servers and Azure DevOps organizations. Browse and search their repos, clone with progress |
 | **Pull requests** | The open repository's pull requests on its account (GitHub, Gitea, Azure DevOps): list open / closed, detail with checks, reviews, conversation, commits and file diffs; create, merge (merge · squash · rebase), close, review, comment, check out |

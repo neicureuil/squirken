@@ -339,18 +339,57 @@ fn a_merge_conflict_lands_on_the_first_conflict_and_abort_clears_it() {
     let main = main.unwrap().name.clone();
     d.send(Command::SwitchBranch(main));
 
+    // Asked first: nothing changes until the user picks "resolve".
     let events = d.send(Command::MergeInto("other".into()));
+    let op = events.iter().find_map(|e| match e {
+        Event::Prompt(Prompt::Conflicts { op, files: 1 }) => Some(op.clone()),
+        _ => None,
+    });
+    assert_eq!(op, Some(ConflictOp::Merge("other".into())));
+    assert!(d.core.ongoing.is_none());
+
+    let events = d.send(Command::ResolveConflicts(op.unwrap()));
     assert!(events.iter().any(|e| matches!(e, Event::Navigate(View::Changes))));
     assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::Prefill(_)))));
     assert_eq!(d.core.selection, Selection::WorkingTree);
-    assert!(d.core.merge.is_some());
+    assert_eq!(d.core.ongoing.as_ref().unwrap().op, crate::git::merge::Operation::Merge);
     assert_eq!(d.core.diff_request, Some(DiffRequest::Unstaged("a".into())));
     assert_eq!(d.core.conflict.as_ref().unwrap().path, "a");
 
-    let events = d.send(Command::AbortMerge);
+    let events = d.send(Command::Abort);
     assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::ClearIf(_)))));
-    assert!(d.core.merge.is_none());
+    assert!(d.core.ongoing.is_none());
     assert!(d.core.conflict.is_none());
+}
+
+#[test]
+fn a_rebase_stopped_on_conflicts_goes_on_from_the_composer() {
+    let t = TestRepo::new();
+    let base = t.commit_file("f", "one\n", "base");
+    t.commit_file("f", "two\n", "to two");
+    t.commit_file("f", "three\n", "to three");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    no_errors(&d.send(Command::PlanRebase(base.to_string())));
+    d.send(Command::RebaseSetAction(0, crate::git::rebase::RebaseAction::Drop));
+
+    let events = d.send(Command::RunRebase { autostash: false });
+    assert!(events.iter().any(|e| matches!(e, Event::Prompt(Prompt::Conflicts { .. }))));
+    assert!(d.core.rebase.is_some(), "the editor stays open");
+
+    let events = d.send(Command::ResolveConflicts(ConflictOp::Rebase { autostash: false }));
+    assert!(events.iter().any(|e| matches!(e, Event::PromptClosed(PromptKind::RebaseEditor))));
+    assert!(matches!(d.core.ongoing.as_ref().unwrap().op, crate::git::merge::Operation::Rebase { .. }));
+    assert_eq!(d.core.conflict.as_ref().unwrap().path, "f");
+
+    no_errors(&d.send(Command::ResolveFile { path: "f".into(), pick: crate::git::merge::Pick::Theirs }));
+    assert!(d.core.ongoing.as_ref().unwrap().conflicts.is_empty());
+    let events = d.send(Command::Commit("to three".into()));
+    no_errors(&events);
+    assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::Clear))));
+    assert!(d.core.ongoing.is_none());
+    assert_eq!(std::fs::read_to_string(t.path().join("f")).unwrap(), "three\n");
+    assert!(!t.repo.head_detached().unwrap());
 }
 
 #[test]
