@@ -610,9 +610,9 @@ mod tests {
     #[test]
     fn actions_commands_and_records_mirror_the_core() {
         let input = FfiInputValue { name: "env".into(), value: "staging".into() };
-        let dispatch = FfiCommand::DispatchWorkflow { workflow: "deploy.yml".into(), branch: "main".into(), inputs: vec![input] };
-        let Command::DispatchWorkflow { workflow, branch, inputs } = dispatch.into_command(None) else { panic!("not a dispatch") };
-        assert_eq!((workflow.as_str(), branch.as_str()), ("deploy.yml", "main"));
+        let dispatch = FfiCommand::DispatchWorkflow { workflow: "deploy.yml".into(), reference: "main".into(), inputs: vec![input] };
+        let Command::DispatchWorkflow { workflow, reference, inputs } = dispatch.into_command(None) else { panic!("not a dispatch") };
+        assert_eq!((workflow.as_str(), reference.as_str()), ("deploy.yml", "main"));
         assert_eq!(inputs, [("env".to_string(), "staging".to_string())]);
         // Run ids pass 32 bits on GitHub.
         let rerun = FfiCommand::RerunRun { id: 12_345_678_901, failed_only: true };

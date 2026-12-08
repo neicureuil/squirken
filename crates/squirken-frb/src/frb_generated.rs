@@ -1488,11 +1488,11 @@ const _: fn() = || {
         }
         squirken_ffi::command::FfiCommand::DispatchWorkflow {
             workflow,
-            branch,
+            reference,
             inputs,
         } => {
             let _: String = workflow;
-            let _: String = branch;
+            let _: String = reference;
             let _: Vec<squirken_ffi::model::FfiInputValue> = inputs;
         }
         squirken_ffi::command::FfiCommand::RerunRun { id, failed_only } => {
@@ -2874,12 +2874,12 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
             }
             84 => {
                 let mut var_workflow = <String>::sse_decode(deserializer);
-                let mut var_branch = <String>::sse_decode(deserializer);
+                let mut var_reference = <String>::sse_decode(deserializer);
                 let mut var_inputs =
                     <Vec<squirken_ffi::model::FfiInputValue>>::sse_decode(deserializer);
                 return squirken_ffi::command::FfiCommand::DispatchWorkflow {
                     workflow: var_workflow,
-                    branch: var_branch,
+                    reference: var_reference,
                     inputs: var_inputs,
                 };
             }
@@ -6166,12 +6166,12 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
             }
             squirken_ffi::command::FfiCommand::DispatchWorkflow {
                 workflow,
-                branch,
+                reference,
                 inputs,
             } => [
                 84.into_dart(),
                 workflow.into_into_dart().into_dart(),
-                branch.into_into_dart().into_dart(),
+                reference.into_into_dart().into_dart(),
                 inputs.into_into_dart().into_dart(),
             ]
             .into_dart(),
@@ -8879,12 +8879,12 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
             }
             squirken_ffi::command::FfiCommand::DispatchWorkflow {
                 workflow,
-                branch,
+                reference,
                 inputs,
             } => {
                 <i32>::sse_encode(84, serializer);
                 <String>::sse_encode(workflow, serializer);
-                <String>::sse_encode(branch, serializer);
+                <String>::sse_encode(reference, serializer);
                 <Vec<squirken_ffi::model::FfiInputValue>>::sse_encode(inputs, serializer);
             }
             squirken_ffi::command::FfiCommand::RerunRun { id, failed_only } => {

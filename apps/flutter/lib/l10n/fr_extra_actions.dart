@@ -18,6 +18,8 @@ const Map<String, String> frExtraActions = {
   'Re-run failed jobs': 'Relancer les jobs en échec',
   'Re-run all jobs': 'Relancer tous les jobs',
   'Workflow': 'Workflow',
+  'Ref': 'Réf.',
+  '%@ (tag)': '%@ (tag)',
   'No workflow of this repository can be run by hand.': 'Aucun workflow de ce dépôt ne peut être lancé à la main.',
   // Core notices (core_text.dart)
   "Couldn't load the workflows: %@": 'Impossible de charger les workflows : %@',
@@ -25,7 +27,7 @@ const Map<String, String> frExtraActions = {
   "Couldn't load run %@: %@": 'Impossible de charger le run %@ : %@',
   "%@ can't be run by hand.": '%@ ne peut pas être lancé à la main.',
   'Fill in %@ first.': "Renseignez d'abord %@.",
-  'Choose a branch to run the workflow on.': 'Choisissez la branche sur laquelle lancer le workflow.',
+  'Choose a branch or tag to run the workflow on.': 'Choisissez la branche ou le tag sur lequel lancer le workflow.',
   'Started %@ on %@': '%@ lancé sur %@',
   "Couldn't start %@: %@": 'Impossible de lancer %@ : %@',
   'Re-running %@': '%@ relancé',

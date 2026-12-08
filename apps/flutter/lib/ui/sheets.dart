@@ -1256,7 +1256,9 @@ class RunWorkflowForm extends StatefulWidget {
 
 class _RunWorkflowFormState extends State<RunWorkflowForm> with _Texts {
   late String? _workflow = widget.workflow;
-  String? _branch;
+  String? _reference;
+
+  static const _tagPrefix = 'refs/tags/';
 
   /// Each input's value by `workflow/input`: the typed ones in controllers, the picked ones as text.
   final Map<String, TextEditingController> _typed = {};
@@ -1312,8 +1314,9 @@ class _RunWorkflowFormState extends State<RunWorkflowForm> with _Texts {
     final runnable = model.workflows.where((w) => w.dispatchable).toList();
     final workflow = runnable.where((w) => w.id == _workflow).firstOrNull ?? runnable.firstOrNull;
     final branches = forgeBranches(model);
+    final refs = [...branches, for (final t in model.snap.tags) '$_tagPrefix${t.name}'];
     final head = model.snap.repo?.headBranch;
-    final branch = _branch ?? (branches.contains(head) ? head : branches.firstOrNull);
+    final reference = refs.contains(_reference) ? _reference : (branches.contains(head) ? head : branches.firstOrNull);
     final inputs = workflow?.inputs ?? const <FfiWorkflowInput>[];
     final missing = inputs.any((i) => i.required_ && _value(workflow!.id, i).trim().isEmpty);
     return SheetForm(
@@ -1322,10 +1325,10 @@ class _RunWorkflowFormState extends State<RunWorkflowForm> with _Texts {
       subtitle: model.snap.pulls?.repo,
       width: 500,
       primary: tr('Run workflow'),
-      primaryEnabled: workflow != null && branch != null && !missing,
+      primaryEnabled: workflow != null && reference != null && !missing,
       onPrimary: () {
         model.openSheet(null);
-        model.dispatchWorkflow(workflow!.id, branch!, [
+        model.dispatchWorkflow(workflow!.id, reference!, [
           for (final i in inputs) FfiInputValue(name: i.name, value: _value(workflow.id, i)),
         ]);
       },
@@ -1337,7 +1340,13 @@ class _RunWorkflowFormState extends State<RunWorkflowForm> with _Texts {
           labelOf: (id) => runnable.firstWhere((w) => w.id == id).name,
           onChanged: (v) => setState(() => _workflow = v),
         ),
-        SheetPicker(label: tr('Branch'), value: branch, options: branches, onChanged: (v) => setState(() => _branch = v)),
+        SheetPicker(
+          label: tr('Ref'),
+          value: reference,
+          options: refs,
+          labelOf: (r) => r.startsWith(_tagPrefix) ? tr('%@ (tag)', [r.substring(_tagPrefix.length)]) : r,
+          onChanged: (v) => setState(() => _reference = v),
+        ),
         if (workflow != null)
           for (final input in inputs) _input(workflow.id, input),
         if (runnable.isEmpty)

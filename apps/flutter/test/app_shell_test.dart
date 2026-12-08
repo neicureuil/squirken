@@ -372,7 +372,7 @@ void main() {
     expect(
       core.sent.last,
       const FfiCommand.dispatchWorkflow(
-          workflow: '161335', branch: 'main', inputs: [FfiInputValue(name: 'target', value: 'staging')]),
+          workflow: '161335', reference: 'main', inputs: [FfiInputValue(name: 'target', value: 'staging')]),
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

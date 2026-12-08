@@ -237,10 +237,10 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.selectRun({PlatformInt64? id}) =
       FfiCommand_SelectRun;
 
-  /// Run a workflow by hand on a branch of the remote.
+  /// Run a workflow by hand on a ref of the remote (a branch's name or `refs/tags/<tag>`).
   const factory FfiCommand.dispatchWorkflow({
     required String workflow,
-    required String branch,
+    required String reference,
     required List<FfiInputValue> inputs,
   }) = FfiCommand_DispatchWorkflow;
 

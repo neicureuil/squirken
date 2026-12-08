@@ -88,7 +88,7 @@ impl Build {
             workflow,
             key,
             number: self.build_number,
-            branch: self.source_branch.strip_prefix("refs/heads/").unwrap_or(&self.source_branch).to_string(),
+            branch: super::ref_label(&self.source_branch).to_string(),
             event: self.reason,
             actor: self.requested_for.map(|p| p.display_name).unwrap_or_default(),
             state: state_of(&self.status, self.result.as_deref()),
@@ -186,9 +186,9 @@ pub(super) async fn run_detail(target: &Target, id: u64) -> Result<RunDetail, St
     Ok(RunDetail { run, jobs })
 }
 
-pub(super) async fn dispatch(target: &Target, definition: &str, branch: &str) -> Result<(), String> {
+pub(super) async fn dispatch(target: &Target, definition: &str, reference: &str) -> Result<(), String> {
     let id: u64 = definition.parse().map_err(|_| format!("unknown pipeline {definition}"))?;
-    let body = json!({ "definition": { "id": id }, "sourceBranch": format!("refs/heads/{branch}") });
+    let body = json!({ "definition": { "id": id }, "sourceBranch": super::full_ref(reference) });
     let request = with_auth(client()?.post(format!("{}/builds", build_url(target)?)), target).json(&body);
     send(request).await.map(drop)
 }

@@ -1636,7 +1636,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 84:
         return FfiCommand_DispatchWorkflow(
           workflow: dco_decode_String(raw[1]),
-          branch: dco_decode_String(raw[2]),
+          reference: dco_decode_String(raw[2]),
           inputs: dco_decode_list_ffi_input_value(raw[3]),
         );
       case 85:
@@ -4120,11 +4120,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return FfiCommand_SelectRun(id: var_id);
       case 84:
         var var_workflow = sse_decode_String(deserializer);
-        var var_branch = sse_decode_String(deserializer);
+        var var_reference = sse_decode_String(deserializer);
         var var_inputs = sse_decode_list_ffi_input_value(deserializer);
         return FfiCommand_DispatchWorkflow(
           workflow: var_workflow,
-          branch: var_branch,
+          reference: var_reference,
           inputs: var_inputs,
         );
       case 85:
@@ -7227,12 +7227,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_opt_box_autoadd_i_64(id, serializer);
       case FfiCommand_DispatchWorkflow(
         workflow: final workflow,
-        branch: final branch,
+        reference: final reference,
         inputs: final inputs,
       ):
         sse_encode_i_32(84, serializer);
         sse_encode_String(workflow, serializer);
-        sse_encode_String(branch, serializer);
+        sse_encode_String(reference, serializer);
         sse_encode_list_ffi_input_value(inputs, serializer);
       case FfiCommand_RerunRun(id: final id, failedOnly: final failedOnly):
         sse_encode_i_32(85, serializer);

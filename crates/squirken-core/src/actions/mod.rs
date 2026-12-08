@@ -131,17 +131,27 @@ pub async fn run_detail(target: Target, id: u64) -> Result<RunDetail, String> {
     }
 }
 
-/// Run `workflow` by hand on `branch` with these inputs.
+/// Run `workflow` by hand on `reference` (a branch's name or `refs/tags/<tag>`) with these inputs.
 pub async fn dispatch(
     target: Target,
     workflow: String,
-    branch: String,
+    reference: String,
     inputs: Vec<(String, String)>,
 ) -> Result<(), String> {
     match target.account.kind {
-        ForgeKind::GitHub | ForgeKind::Gitea => github::dispatch(&target, &workflow, &branch, inputs).await,
-        ForgeKind::AzureDevOps => azure::dispatch(&target, &workflow, &branch).await,
+        ForgeKind::GitHub | ForgeKind::Gitea => github::dispatch(&target, &workflow, &reference, inputs).await,
+        ForgeKind::AzureDevOps => azure::dispatch(&target, &workflow, &reference).await,
     }
+}
+
+/// The full ref of a dispatch target: a branch's name becomes `refs/heads/<name>`, a full ref stays.
+fn full_ref(reference: &str) -> String {
+    if reference.starts_with("refs/") { reference.to_string() } else { format!("refs/heads/{reference}") }
+}
+
+/// A ref as shown to the user: the branch's or the tag's name.
+pub fn ref_label(reference: &str) -> &str {
+    reference.strip_prefix("refs/tags/").or_else(|| reference.strip_prefix("refs/heads/")).unwrap_or(reference)
 }
 
 /// Run `id` again: every job, or only the failed ones.
@@ -164,4 +174,16 @@ pub async fn cancel(target: Target, id: u64) -> Result<(), String> {
 fn file_name(path: &str) -> &str {
     let path = path.split_once('@').map_or(path, |(file, _)| file);
     path.rsplit_once('/').map_or(path, |(_, name)| name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dispatch_target_is_a_branch_or_a_tag() {
+        assert_eq!(full_ref("main"), "refs/heads/main");
+        assert_eq!(full_ref("refs/tags/v1.0"), "refs/tags/v1.0");
+        assert_eq!((ref_label("main"), ref_label("refs/tags/v1.0")), ("main", "v1.0"));
+    }
 }
