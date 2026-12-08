@@ -1340,7 +1340,9 @@ const _: fn() = || {
             let _: u32 = index;
             let _: i32 = delta;
         }
-        squirken_ffi::command::FfiCommand::RunRebase => {}
+        squirken_ffi::command::FfiCommand::RunRebase { autostash } => {
+            let _: bool = autostash;
+        }
         squirken_ffi::command::FfiCommand::CancelRebase => {}
         squirken_ffi::command::FfiCommand::SaveStash { message, paths } => {
             let _: String = message;
@@ -2636,7 +2638,10 @@ impl SseDecode for squirken_ffi::command::FfiCommand {
                 };
             }
             38 => {
-                return squirken_ffi::command::FfiCommand::RunRebase;
+                let mut var_autostash = <bool>::sse_decode(deserializer);
+                return squirken_ffi::command::FfiCommand::RunRebase {
+                    autostash: var_autostash,
+                };
             }
             39 => {
                 return squirken_ffi::command::FfiCommand::CancelRebase;
@@ -5998,7 +6003,9 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::command::FfiComm
                 delta.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            squirken_ffi::command::FfiCommand::RunRebase => [38.into_dart()].into_dart(),
+            squirken_ffi::command::FfiCommand::RunRebase { autostash } => {
+                [38.into_dart(), autostash.into_into_dart().into_dart()].into_dart()
+            }
             squirken_ffi::command::FfiCommand::CancelRebase => [39.into_dart()].into_dart(),
             squirken_ffi::command::FfiCommand::SaveStash { message, paths } => [
                 40.into_dart(),
@@ -8671,8 +8678,9 @@ impl SseEncode for squirken_ffi::command::FfiCommand {
                 <u32>::sse_encode(index, serializer);
                 <i32>::sse_encode(delta, serializer);
             }
-            squirken_ffi::command::FfiCommand::RunRebase => {
+            squirken_ffi::command::FfiCommand::RunRebase { autostash } => {
                 <i32>::sse_encode(38, serializer);
+                <bool>::sse_encode(autostash, serializer);
             }
             squirken_ffi::command::FfiCommand::CancelRebase => {
                 <i32>::sse_encode(39, serializer);

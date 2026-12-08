@@ -1494,7 +1494,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           delta: dco_decode_i_32(raw[2]),
         );
       case 38:
-        return FfiCommand_RunRebase();
+        return FfiCommand_RunRebase(autostash: dco_decode_bool(raw[1]));
       case 39:
         return FfiCommand_CancelRebase();
       case 40:
@@ -3945,7 +3945,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_delta = sse_decode_i_32(deserializer);
         return FfiCommand_RebaseMove(index: var_index, delta: var_delta);
       case 38:
-        return FfiCommand_RunRebase();
+        var var_autostash = sse_decode_bool(deserializer);
+        return FfiCommand_RunRebase(autostash: var_autostash);
       case 39:
         return FfiCommand_CancelRebase();
       case 40:
@@ -7055,8 +7056,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(37, serializer);
         sse_encode_u_32(index, serializer);
         sse_encode_i_32(delta, serializer);
-      case FfiCommand_RunRebase():
+      case FfiCommand_RunRebase(autostash: final autostash):
         sse_encode_i_32(38, serializer);
+        sse_encode_bool(autostash, serializer);
       case FfiCommand_CancelRebase():
         sse_encode_i_32(39, serializer);
       case FfiCommand_SaveStash(message: final message, paths: final paths):

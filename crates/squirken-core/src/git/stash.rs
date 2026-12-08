@@ -350,7 +350,7 @@ fn check_entry(repo: &mut Repository, index: usize, oid: &str) -> Result<()> {
     Ok(())
 }
 
-/// A failed switch puts the auto-stashed changes back rather than leave them hidden in the stash.
+/// A failed operation puts the auto-stashed changes back rather than leave them hidden in the stash.
 fn unstash_on_error(repo: &mut Repository, stashed: bool, switched: Result<()>) -> Result<()> {
     if switched.is_err() && stashed {
         let _ = pop_top(repo);
@@ -358,44 +358,45 @@ fn unstash_on_error(repo: &mut Repository, stashed: bool, switched: Result<()>) 
     switched
 }
 
-/// Stash local changes (including untracked) out of the way, check out `name`,
-/// then restore the stash onto the new branch.
-pub fn switch_autostash(repo_path: &Path, name: &str) -> Result<AutoStashOutcome> {
-    let mut repo = Repository::open(repo_path)?;
-    let sig = stasher(&repo)?;
-
+/// Stash local changes (untracked included), run `op`, then restore them on top of its result.
+pub(crate) fn around(repo: &mut Repository, op: impl FnOnce(&Repository) -> Result<()>) -> Result<AutoStashOutcome> {
+    let sig = stasher(repo)?;
     let stashed = match repo.stash_save2(
         &sig,
         Some("Squirken auto-stash"),
         Some(StashFlags::INCLUDE_UNTRACKED),
     ) {
         Ok(_) => true,
-        // Nothing to stash — proceed with a plain checkout.
+        // Nothing to stash — `op` runs on its own.
         Err(e) if e.code() == git2::ErrorCode::NotFound => false,
         Err(e) => return Err(e.into()),
     };
+    let done = op(repo);
+    unstash_on_error(repo, stashed, done)?;
 
+    if !stashed {
+        return Ok(AutoStashOutcome::NothingToStash);
+    }
+    match pop_top(repo) {
+        Ok(()) => Ok(AutoStashOutcome::Restored),
+        // Pop conflicted: `op` stuck, but the changes stay safely stashed.
+        Err(_) => Ok(AutoStashOutcome::SwitchedStashKept),
+    }
+}
+
+/// Stash local changes (including untracked) out of the way, check out `name`,
+/// then restore the stash onto the new branch.
+pub fn switch_autostash(repo_path: &Path, name: &str) -> Result<AutoStashOutcome> {
+    let mut repo = Repository::open(repo_path)?;
     let refname = format!("refs/heads/{name}");
-    let switched = (|| -> Result<()> {
+    around(&mut repo, |repo| {
         let obj = repo.revparse_single(&refname)?;
         let mut checkout = CheckoutBuilder::new();
         checkout.safe();
         repo.checkout_tree(&obj, Some(&mut checkout))?;
         repo.set_head(&refname)?;
         Ok(())
-    })();
-    unstash_on_error(&mut repo, stashed, switched)?;
-
-    if !stashed {
-        return Ok(AutoStashOutcome::NothingToStash);
-    }
-
-    // Restore the stashed changes onto the freshly checked-out branch.
-    match pop_top(&mut repo) {
-        Ok(()) => Ok(AutoStashOutcome::Restored),
-        // Pop conflicted: the switch stuck, but the changes stay safely stashed.
-        Err(_) => Ok(AutoStashOutcome::SwitchedStashKept),
-    }
+    })
 }
 
 /// Stash local changes, check out the commit `rev` (detached HEAD), then restore
@@ -403,36 +404,14 @@ pub fn switch_autostash(repo_path: &Path, name: &str) -> Result<AutoStashOutcome
 /// dirty working tree.
 pub fn checkout_commit_autostash(repo_path: &Path, rev: &str) -> Result<AutoStashOutcome> {
     let mut repo = Repository::open(repo_path)?;
-    let sig = stasher(&repo)?;
-
-    let stashed = match repo.stash_save2(
-        &sig,
-        Some("Squirken auto-stash"),
-        Some(StashFlags::INCLUDE_UNTRACKED),
-    ) {
-        Ok(_) => true,
-        Err(e) if e.code() == git2::ErrorCode::NotFound => false,
-        Err(e) => return Err(e.into()),
-    };
-
-    let switched = (|| -> Result<()> {
+    around(&mut repo, |repo| {
         let commit = repo.revparse_single(rev)?.peel_to_commit()?;
         let mut checkout = CheckoutBuilder::new();
         checkout.safe();
         repo.checkout_tree(commit.as_object(), Some(&mut checkout))?;
         repo.set_head_detached(commit.id())?;
         Ok(())
-    })();
-    unstash_on_error(&mut repo, stashed, switched)?;
-
-    if !stashed {
-        return Ok(AutoStashOutcome::NothingToStash);
-    }
-
-    match pop_top(&mut repo) {
-        Ok(()) => Ok(AutoStashOutcome::Restored),
-        Err(_) => Ok(AutoStashOutcome::SwitchedStashKept),
-    }
+    })
 }
 
 #[cfg(test)]

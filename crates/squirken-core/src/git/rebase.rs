@@ -24,6 +24,7 @@ use std::path::Path;
 use git2::{Oid, Repository, Sort, StatusOptions};
 
 use super::repo::Identity;
+use super::stash::{self, AutoStashOutcome};
 use super::{GitError, Result};
 
 /// What to do with one commit of the todo list.
@@ -110,6 +111,8 @@ pub struct RebaseOutcome {
     /// Picks that applied as no change at all and were left out.
     pub skipped_empty: usize,
     pub new_tip: String,
+    /// What happened to the local changes, when they were auto-stashed.
+    pub stash: Option<AutoStashOutcome>,
 }
 
 /// Plan rebasing the checked-out branch onto `base` (a commit hex oid): every
@@ -215,14 +218,14 @@ fn patch_id(repo: &Repository, commit: &git2::Commit) -> Result<Oid> {
 }
 
 /// Run `plan` against the repository at `repo_path`. Fails without changing
-/// anything if the tree is dirty, the branch moved since planning, or a step
-/// conflicts.
-pub fn run(repo_path: &Path, plan: &RebasePlan, identity: &Identity) -> Result<RebaseOutcome> {
+/// anything if the tree is dirty (unless `autostash` sets the changes aside
+/// meanwhile), the branch moved since planning, or a step conflicts.
+pub fn run(repo_path: &Path, plan: &RebasePlan, identity: &Identity, autostash: bool) -> Result<RebaseOutcome> {
     if let Some(problem) = plan.problem() {
         return Err(GitError::Message(problem));
     }
-    let repo = super::repo::open(repo_path)?;
-    preflight(&repo, plan)?;
+    let mut repo = super::repo::open(repo_path)?;
+    preflight(&repo, plan, !autostash)?;
 
     let committer = super::repo::signature(&repo, identity)?;
 
@@ -277,28 +280,42 @@ pub fn run(repo_path: &Path, plan: &RebasePlan, identity: &Identity) -> Result<R
     }
 
     // Everything applied: move the working tree, then the branch.
-    let old_tip = Oid::from_str(&plan.tip)?;
-    let mut checkout = git2::build::CheckoutBuilder::new();
-    checkout.safe();
-    repo.checkout_tree(tip.as_object(), Some(&mut checkout))?;
-    let refname = format!("refs/heads/{}", plan.branch);
-    repo.find_reference(&refname)?.set_target(
-        tip.id(),
-        &format!("rebase -i (finish): {} onto {}", plan.branch, plan.base_short),
-    )?;
-    repo.reference("ORIG_HEAD", old_tip, true, "rebase -i: previous tip")?;
+    let new_tip = tip.id();
+    drop(tip); // releases its borrow of `repo`, which the auto-stash needs mutably
+    let stash = if autostash {
+        Some(stash::around(&mut repo, |repo| finish(repo, plan, new_tip))?)
+    } else {
+        finish(&repo, plan, new_tip)?;
+        None
+    };
 
     Ok(RebaseOutcome {
         branch: plan.branch.clone(),
         commits: built,
         skipped_empty,
-        new_tip: super::short_oid(&tip.id()),
+        new_tip: super::short_oid(&new_tip),
+        stash,
     })
 }
 
-/// The repo must be idle, on the planned branch at the planned tip, with no
-/// tracked changes (untracked files are fine — the safe checkout guards them).
-fn preflight(repo: &Repository, plan: &RebasePlan) -> Result<()> {
+/// Check out the rebased tip, move the branch there and keep the old tip in `ORIG_HEAD`.
+fn finish(repo: &Repository, plan: &RebasePlan, tip: Oid) -> Result<()> {
+    let old_tip = Oid::from_str(&plan.tip)?;
+    let mut checkout = git2::build::CheckoutBuilder::new();
+    checkout.safe();
+    repo.checkout_tree(repo.find_commit(tip)?.as_object(), Some(&mut checkout))?;
+    let refname = format!("refs/heads/{}", plan.branch);
+    repo.find_reference(&refname)?.set_target(
+        tip,
+        &format!("rebase -i (finish): {} onto {}", plan.branch, plan.base_short),
+    )?;
+    repo.reference("ORIG_HEAD", old_tip, true, "rebase -i: previous tip")?;
+    Ok(())
+}
+
+/// The repo must be idle, on the planned branch at the planned tip, and with
+/// `clean`, have no tracked changes (untracked files are fine — the safe checkout guards them).
+fn preflight(repo: &Repository, plan: &RebasePlan, clean: bool) -> Result<()> {
     super::repo::ensure_idle(repo)?;
     let head = repo.head()?;
     let on_branch = head.shorthand().ok() == Some(plan.branch.as_str());
@@ -307,6 +324,9 @@ fn preflight(repo: &Repository, plan: &RebasePlan) -> Result<()> {
             "'{}' changed since the rebase was planned — start it again",
             plan.branch
         )));
+    }
+    if !clean {
+        return Ok(());
     }
     let mut opts = StatusOptions::new();
     opts.include_untracked(false).include_ignored(false);
@@ -401,7 +421,7 @@ mod tests {
         let p = plan(&t.repo, &m1.to_string()).unwrap();
         let names: Vec<_> = p.steps.iter().map(|s| s.summary.as_str()).collect();
         assert_eq!(names, ["add f1", "add f2"]);
-        run(t.path(), &p, &identity()).unwrap();
+        run(t.path(), &p, &identity(), false).unwrap();
         assert_eq!(subjects(&t), ["base", "add m", "add f1", "add f2"]);
         assert!(t.path().join("m.txt").exists());
         assert_eq!(t.repo.head().unwrap().shorthand().unwrap(), "feature");
@@ -421,7 +441,7 @@ mod tests {
         assert_eq!(p.already_upstream, 1);
         let names: Vec<_> = p.steps.iter().map(|s| s.summary.as_str()).collect();
         assert_eq!(names, ["add f2"]);
-        run(t.path(), &p, &identity()).unwrap();
+        run(t.path(), &p, &identity(), false).unwrap();
         assert_eq!(subjects(&t), ["base", "add f1 (picked)", "add m", "add f2"]);
     }
 
@@ -466,7 +486,7 @@ mod tests {
         p.steps.swap(0, 2);
         p.steps[1].action = RebaseAction::Reword("better b".into());
         p.steps[2].action = RebaseAction::Drop;
-        let out = run(t.path(), &p, &identity()).unwrap();
+        let out = run(t.path(), &p, &identity(), false).unwrap();
         assert_eq!(out.commits, 2);
         assert_eq!(subjects(&t), ["base", "add c", "better b"]);
         // The body survives the reword; the dropped file is gone from disk.
@@ -485,7 +505,7 @@ mod tests {
         p.steps[1].action = RebaseAction::Squash;
         p.steps[2].action = RebaseAction::Fixup;
         assert_eq!(p.resulting_commits(), 1);
-        let out = run(t.path(), &p, &identity()).unwrap();
+        let out = run(t.path(), &p, &identity(), false).unwrap();
         assert_eq!(out.commits, 1);
         assert_eq!(subjects(&t), ["base", "add a"]);
         // Squash appends b's message; fixup discards c's.
@@ -507,7 +527,7 @@ mod tests {
         // Without "to two", "back to one" changes nothing on the base: skipped as empty.
         p.steps[0].action = RebaseAction::Drop;
         p.steps[2].action = RebaseAction::Fixup;
-        let out = run(t.path(), &p, &identity()).unwrap();
+        let out = run(t.path(), &p, &identity(), false).unwrap();
         assert_eq!(out.skipped_empty, 1);
         assert_eq!(subjects(&t), ["base", "add g"]);
         let head = t.repo.head().unwrap().peel_to_commit().unwrap();
@@ -521,7 +541,7 @@ mod tests {
         p.steps[0].action = RebaseAction::Drop;
         p.steps[1].action = RebaseAction::Fixup;
         assert!(p.problem().is_some());
-        assert!(run(t.path(), &p, &identity()).is_err());
+        assert!(run(t.path(), &p, &identity(), false).is_err());
     }
 
     #[test]
@@ -534,7 +554,7 @@ mod tests {
         // Applying "to three" straight onto base conflicts (base has "one").
         p.steps[0].action = RebaseAction::Drop;
         let before = t.repo.head().unwrap().target().unwrap();
-        let err = run(t.path(), &p, &identity()).unwrap_err();
+        let err = run(t.path(), &p, &identity(), false).unwrap_err();
         assert!(err.to_string().contains("conflicts"));
         assert_eq!(t.repo.head().unwrap().target().unwrap(), before);
         assert_eq!(std::fs::read_to_string(t.path().join("f.txt")).unwrap(), "three\n");
@@ -571,7 +591,7 @@ mod tests {
         names.sort();
         assert_eq!(names, ["add a", "add s"]);
 
-        run(t.path(), &p, &identity()).unwrap();
+        run(t.path(), &p, &identity(), false).unwrap();
         // Linear now: every commit has one parent, and all changes survive.
         let mut walk = t.repo.revwalk().unwrap();
         walk.push_head().unwrap();
@@ -588,7 +608,34 @@ mod tests {
         let (t, base) = linear();
         let p = plan(&t.repo, &base.to_string()).unwrap();
         std::fs::write(t.path().join("a.txt"), "edited").unwrap();
-        let err = run(t.path(), &p, &identity()).unwrap_err();
+        let err = run(t.path(), &p, &identity(), false).unwrap_err();
         assert!(err.to_string().contains("commit or stash"));
+    }
+
+    #[test]
+    fn autostash_carries_local_changes_across() {
+        let (mut t, base) = linear();
+        let mut p = plan(&t.repo, &base.to_string()).unwrap();
+        p.steps[0].action = RebaseAction::Drop;
+        std::fs::write(t.path().join("b.txt"), "edited").unwrap();
+        std::fs::write(t.path().join("new.txt"), "untracked").unwrap();
+        let out = run(t.path(), &p, &identity(), true).unwrap();
+        assert_eq!(out.stash, Some(AutoStashOutcome::Restored));
+        assert_eq!(subjects(&t), ["base", "add b", "add c"]);
+        assert_eq!(std::fs::read_to_string(t.path().join("b.txt")).unwrap(), "edited");
+        assert!(t.path().join("new.txt").exists());
+        assert!(stash::list(&mut t.repo).unwrap().is_empty(), "nothing left in the stash");
+    }
+
+    #[test]
+    fn autostash_keeps_conflicting_changes_stashed() {
+        let (mut t, base) = linear();
+        let mut p = plan(&t.repo, &base.to_string()).unwrap();
+        p.steps[0].action = RebaseAction::Drop;
+        std::fs::write(t.path().join("a.txt"), "edited").unwrap();
+        let out = run(t.path(), &p, &identity(), true).unwrap();
+        assert_eq!(out.stash, Some(AutoStashOutcome::SwitchedStashKept));
+        assert!(!t.path().join("a.txt").exists(), "a.txt dropped with its commit");
+        assert_eq!(stash::list(&mut t.repo).unwrap().len(), 1, "the edit waits in the stash");
     }
 }

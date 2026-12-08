@@ -128,7 +128,7 @@ pub enum FfiCommand {
     PlanRebase { onto: String },
     RebaseSetAction { index: u32, action: FfiRebaseAction },
     RebaseMove { index: u32, delta: i32 },
-    RunRebase,
+    RunRebase { autostash: bool },
     CancelRebase,
 
     SaveStash { message: String, paths: Vec<String> },
@@ -277,7 +277,7 @@ impl FfiCommand {
             F::PlanRebase { onto } => Command::PlanRebase(onto),
             F::RebaseSetAction { index, action } => Command::RebaseSetAction(index as usize, action.into()),
             F::RebaseMove { index, delta } => Command::RebaseMove(index as usize, delta),
-            F::RunRebase => Command::RunRebase,
+            F::RunRebase { autostash } => Command::RunRebase { autostash },
             F::CancelRebase => Command::CancelRebase,
             F::SaveStash { message, paths } => Command::SaveStash { message, picked: paths.into_iter().collect() },
             F::ApplyStash { index, oid, pop } => Command::ApplyStash { index: index as usize, oid, pop },
