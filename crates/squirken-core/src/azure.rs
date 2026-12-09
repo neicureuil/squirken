@@ -29,7 +29,8 @@ pub fn normalize_org(input: &str) -> String {
     }
 }
 
-pub(crate) fn client() -> Result<reqwest::Client, String> {
+/// The shared client, asking for JSON (the token goes per request, `with_auth`).
+pub(crate) fn client() -> Result<crate::forge::Http, String> {
     use reqwest::header::{ACCEPT, HeaderMap, HeaderValue};
     let mut headers = HeaderMap::new();
     headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
@@ -70,7 +71,7 @@ async fn get_json<T: serde::de::DeserializeOwned>(url: &str, token: &str) -> Res
         .map_err(|e| e.to_string())?;
     let status = resp.status();
     if crate::forge::token_rejected(status) {
-        return Err("the token was not accepted".into());
+        return Err(crate::forge::TOKEN_REJECTED.into());
     }
     if !status.is_success() {
         return Err(format!("Azure DevOps returned {status}"));
@@ -118,7 +119,7 @@ fn login_of(data: ConnectionData) -> Result<String, String> {
         .unwrap_or(user.display_name);
     // An anonymous connection (no valid token) has no name.
     if login.trim().is_empty() || login == "Anonymous" {
-        return Err("the token was not accepted".into());
+        return Err(crate::forge::TOKEN_REJECTED.into());
     }
     Ok(login)
 }
@@ -135,7 +136,7 @@ async fn connection_data(org: &str, token: &str) -> Result<ConnectionData, Strin
 /// The id of the token's user (what a pull request's reviewer is addressed by).
 pub(crate) async fn current_user_id(org: &str, token: &str) -> Result<String, String> {
     let id = connection_data(org, token).await?.authenticated_user.id;
-    if id.is_empty() { Err("the token was not accepted".into()) } else { Ok(id) }
+    if id.is_empty() { Err(crate::forge::TOKEN_REJECTED.into()) } else { Ok(id) }
 }
 
 #[derive(Deserialize)]

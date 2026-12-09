@@ -21,7 +21,7 @@
 //! Not supported: edit / exec stops, preserving merges.
 
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use git2::{CherrypickOptions, Oid, Repository, ResetType, Signature, Sort, build::CheckoutBuilder};
 use serde::{Deserialize, Serialize};
@@ -184,19 +184,7 @@ const SAVED: &str = "squirken.json";
 /// commit of the branch not in `base` (from their merge base up to HEAD),
 /// oldest first, all set to pick.
 pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
-    let head = repo.head()?;
-    if repo.head_detached().unwrap_or(false) || !head.is_branch() {
-        return Err(GitError::Message(
-            "check out a branch first — interactive rebase rewrites the current branch".into(),
-        ));
-    }
-    let branch = head
-        .shorthand()
-        .map_err(|_| GitError::Message("invalid branch name".into()))?
-        .to_string();
-    let tip = head
-        .target()
-        .ok_or_else(|| GitError::Message("the branch has no commits".into()))?;
+    let (branch, tip) = checked_out_branch(repo)?;
     let base_oid = Oid::from_str(base)?;
     if base_oid == tip {
         return Err(GitError::Message(
@@ -257,29 +245,90 @@ pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
     })
 }
 
-/// Patch ids of the base's own commits (those the branch doesn't have).
+/// Like `git rebase`, move the checked-out branch up to `base` when it has no commits of its own past it: the short oid reached, `None` when it has some.
+pub fn fast_forward(repo: &Repository, base: &str) -> Result<Option<String>> {
+    let (branch, tip) = checked_out_branch(repo)?;
+    let base_oid = Oid::from_str(base)?;
+    if !repo.graph_descendant_of(base_oid, tip)? {
+        return Ok(None);
+    }
+    super::repo::ensure_idle(repo)?;
+    super::repo::advance_head(repo, base_oid, &format!("rebase: fast-forward {branch}"))?;
+    Ok(Some(super::short_oid(&base_oid)))
+}
+
+/// The checked-out branch's name and tip; rebasing rewrites it, so a detached HEAD is refused.
+fn checked_out_branch(repo: &Repository) -> Result<(String, Oid)> {
+    let head = repo.head()?;
+    if repo.head_detached().unwrap_or(false) || !head.is_branch() {
+        return Err(GitError::Message(
+            "check out a branch first — interactive rebase rewrites the current branch".into(),
+        ));
+    }
+    let branch = head
+        .shorthand()
+        .map_err(|_| GitError::Message("invalid branch name".into()))?
+        .to_string();
+    let tip = head
+        .target()
+        .ok_or_else(|| GitError::Message("the branch has no commits".into()))?;
+    Ok((branch, tip))
+}
+
+/// Patch ids of the base's own commits (those the branch doesn't have), skipping any touching a path the branch doesn't.
 fn upstream_patch_ids(repo: &Repository, base: Oid, tip: Oid) -> Result<HashSet<Oid>> {
+    let touched = branch_paths(repo, tip, base)?;
+    let mut ids = HashSet::new();
+    if touched.is_empty() {
+        return Ok(ids);
+    }
     let mut walk = repo.revwalk()?;
     walk.push(base)?;
     walk.hide(tip)?;
-    let mut ids = HashSet::new();
     for oid in walk {
         let commit = repo.find_commit(oid?)?;
-        if commit.parent_count() == 1 {
-            ids.insert(patch_id(repo, &commit)?);
+        if commit.parent_count() != 1 {
+            continue;
+        }
+        let diff = commit_diff(repo, &commit)?;
+        if diff_paths(&diff).all(|p| touched.contains(p)) {
+            ids.insert(diff.patchid(None)?);
         }
     }
     Ok(ids)
 }
 
+/// Every path the single-parent commits of `from` not in `hide` change.
+fn branch_paths(repo: &Repository, from: Oid, hide: Oid) -> Result<HashSet<PathBuf>> {
+    let mut walk = repo.revwalk()?;
+    walk.push(from)?;
+    walk.hide(hide)?;
+    let mut paths = HashSet::new();
+    for oid in walk {
+        let commit = repo.find_commit(oid?)?;
+        if commit.parent_count() == 1 {
+            paths.extend(diff_paths(&commit_diff(repo, &commit)?).map(Path::to_path_buf));
+        }
+    }
+    Ok(paths)
+}
+
+pub(super) fn diff_paths<'d>(diff: &'d git2::Diff<'_>) -> impl Iterator<Item = &'d Path> {
+    diff.deltas().flat_map(|d| [d.old_file().path(), d.new_file().path()]).flatten()
+}
+
 /// The change a single-parent commit makes, independent of where it sits.
 fn patch_id(repo: &Repository, commit: &git2::Commit) -> Result<Oid> {
+    Ok(commit_diff(repo, commit)?.patchid(None)?)
+}
+
+/// A single-parent commit's diff, set up for a patch id.
+fn commit_diff<'r>(repo: &'r Repository, commit: &git2::Commit) -> Result<git2::Diff<'r>> {
     let parent = commit.parent(0)?.tree()?;
     // Without binary content, two different edits of one binary file would share a patch id.
     let mut opts = git2::DiffOptions::new();
     opts.show_binary(true);
-    let diff = repo.diff_tree_to_tree(Some(&parent), Some(&commit.tree()?), Some(&mut opts))?;
-    Ok(diff.patchid(None)?)
+    Ok(repo.diff_tree_to_tree(Some(&parent), Some(&commit.tree()?), Some(&mut opts))?)
 }
 
 /// Run `plan` (`autostash` setting local changes aside meanwhile); on a conflicting step `stop` leaves it to resolve, else nothing changes.
@@ -761,6 +810,26 @@ mod tests {
         t.checkout("behind");
         let err = plan(&t.repo, &m1.to_string()).unwrap_err();
         assert!(err.to_string().contains("no commits of its own"));
+    }
+
+    #[test]
+    fn branch_behind_the_base_fast_forwards() {
+        let (t, base, m1) = diverged();
+        t.repo.branch("behind", &t.repo.find_commit(base).unwrap(), false).unwrap();
+        t.checkout("behind");
+        std::fs::write(t.path().join("local.txt"), "untracked edit").unwrap();
+        let to = fast_forward(&t.repo, &m1.to_string()).unwrap();
+        assert_eq!(to, Some(crate::git::short_oid(&m1)));
+        let head = t.repo.head().unwrap();
+        assert_eq!((head.shorthand().unwrap(), head.target()), ("behind", Some(m1)));
+        assert!(t.path().join("m.txt").exists());
+        assert!(t.path().join("local.txt").exists());
+    }
+
+    #[test]
+    fn diverged_branch_does_not_fast_forward() {
+        let (t, _, m1) = diverged();
+        assert_eq!(fast_forward(&t.repo, &m1.to_string()).unwrap(), None);
     }
 
     #[test]

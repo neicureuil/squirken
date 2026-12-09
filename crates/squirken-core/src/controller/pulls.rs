@@ -100,21 +100,26 @@ impl Core {
     }
 
     pub(super) fn pull_done(&mut self, done: Finished) {
+        self.forget_refused_token(&done);
         match done {
             Finished::PullsListed { generation, .. }
             | Finished::PullLoaded { generation, .. }
             | Finished::PullUpstream { generation, .. }
             | Finished::PullActed { generation, .. }
                 if generation != self.internal.forge_gen => {}
-            Finished::PullsListed { closed, result, .. } => {
+            Finished::PullsListed { closed, seq, result, .. } => {
                 let Some(pulls) = self.state.pulls.as_mut() else { return };
                 pulls.listings = pulls.listings.saturating_sub(1);
+                self.state.pulls_rev += 1;
+                // Overtaken by a listing asked since: it alone counts.
+                if seq != self.internal.pulls_seq[usize::from(closed)] {
+                    return;
+                }
                 match result {
                     Ok(list) if closed => pulls.closed = Some(Arc::new(list)),
                     Ok(list) => pulls.open = Arc::new(list),
                     Err(e) => self.notify_error(format!("Couldn't load the pull requests: {e}")),
                 }
-                self.state.pulls_rev += 1;
             }
             Finished::PullLoaded { number, result, .. } => {
                 let Some(pulls) = self.state.pulls.as_mut().filter(|p| p.selected == Some(number)) else { return };
@@ -168,6 +173,16 @@ impl Core {
         if link == current {
             return;
         }
+        // Read the account's token off the UI thread now rather than on the first listing.
+        if let Some((account, ..)) = &link
+            && !self.internal.forge_tokens.contains_key(&account.id())
+        {
+            let account = account.clone();
+            self.blocking(move || {
+                let token = crate::auth::load_forge_token(&account);
+                Finished::ForgeTokenLoaded { account: account.id(), token }
+            });
+        }
         self.internal.forge_gen += 1;
         self.state.pulls_rev += 1;
         self.state.pull_rev += 1;
@@ -210,6 +225,36 @@ impl Core {
         });
     }
 
+    /// `account`'s token: remembered, else read from the keychain once.
+    pub(super) fn forge_token(&mut self, account: &ForgeAccount) -> Option<String> {
+        let id = account.id();
+        if let Some(token) = self.internal.forge_tokens.get(&id) {
+            return Some(token.clone());
+        }
+        let token = crate::auth::load_forge_token(account)?;
+        self.internal.forge_tokens.insert(id, token.clone());
+        Some(token)
+    }
+
+    /// A forge refused the linked account's token: read it again next time (it may have been replaced meanwhile).
+    pub(super) fn forget_refused_token(&mut self, done: &Finished) {
+        let error = match done {
+            Finished::PullsListed { result: Err(e), .. }
+            | Finished::PullLoaded { result: Err(e), .. }
+            | Finished::PullActed { result: Err(e), .. }
+            | Finished::WorkflowsListed { result: Err(e), .. }
+            | Finished::RunsListed { result: Err(e), .. }
+            | Finished::RunLoaded { result: Err(e), .. }
+            | Finished::ActionsActed { result: Err(e), .. } => e,
+            _ => return,
+        };
+        if error == crate::forge::TOKEN_REJECTED
+            && let Some(pulls) = &self.state.pulls
+        {
+            self.internal.forge_tokens.remove(&pulls.account.id());
+        }
+    }
+
     /// Where the pull requests and actions are read, with the account's token; says why when it can't.
     pub(super) fn forge_target(&mut self) -> Option<Target> {
         let Some(pulls) = &self.state.pulls else {
@@ -217,7 +262,7 @@ impl Core {
             return None;
         };
         let (account, slug) = (pulls.account.clone(), pulls.slug.clone());
-        let Some(token) = crate::auth::load_forge_token(&account) else {
+        let Some(token) = self.forge_token(&account) else {
             self.notify_error(format!("No token for {} — reconnect it in Settings.", account.label()));
             return None;
         };
@@ -236,10 +281,13 @@ impl Core {
         }
         self.state.pulls_rev += 1;
         let generation = self.internal.forge_gen;
+        let seq = &mut self.internal.pulls_seq[usize::from(closed)];
+        *seq += 1;
+        let seq = *seq;
         let filter = if closed { pulls::PullFilter::Closed } else { pulls::PullFilter::Open };
         self.spawn(Effect::future(async move {
             let result = pulls::list(target, filter).await;
-            Finished::PullsListed { generation, closed, result }.into()
+            Finished::PullsListed { generation, closed, seq, result }.into()
         }));
     }
 

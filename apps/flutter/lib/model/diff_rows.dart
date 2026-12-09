@@ -1,6 +1,7 @@
 /// Per-diff derived data, built once per diff rather than on every frame.
 library;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../bridge.dart';
@@ -36,16 +37,34 @@ class UnifiedLine extends UnifiedRow {
 /// An image diff's two versions, ready to draw (raster as `MemoryImage`s,
 /// which the image cache decodes once; SVG kept as bytes for `flutter_svg`).
 class DecodedImages {
-  DecodedImages([FfiImageDiff? image])
-      : kind = image?.kind,
-        old = _provider(image?.kind, image?.old),
-        neu = _provider(image?.kind, image?.new_);
+  const DecodedImages.empty() : this._(null, null, null);
+
+  const DecodedImages._(this.kind, this.old, this.neu);
 
   final FfiImageKind? kind;
-  final ImageProvider? old;
-  final ImageProvider? neu;
+  final MemoryImage? old;
+  final MemoryImage? neu;
 
-  static ImageProvider? _provider(FfiImageKind? kind, FfiImageVersion? v) =>
+  /// The images of `image`: unchanged bytes keep their decoded image, the others leave the image cache.
+  DecodedImages next(FfiImageDiff? image) {
+    MemoryImage? keep(MemoryImage? held, FfiImageVersion? version) {
+      if (held != null && image?.kind == FfiImageKind.raster && version != null && listEquals(held.bytes, version.data)) {
+        return held;
+      }
+      held?.evict();
+      return _provider(image?.kind, version);
+    }
+
+    return DecodedImages._(image?.kind, keep(old, image?.old), keep(neu, image?.new_));
+  }
+
+  /// Drop both images from the image cache.
+  void evict() {
+    old?.evict();
+    neu?.evict();
+  }
+
+  static MemoryImage? _provider(FfiImageKind? kind, FfiImageVersion? v) =>
       v == null || kind != FfiImageKind.raster ? null : MemoryImage(v.data);
 }
 

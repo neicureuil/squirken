@@ -124,6 +124,37 @@ pub fn stored_prompt() -> CredentialPrompt {
     })
 }
 
+/// Lets progress reports through at most every `PROGRESS_EVERY`, and always the first of a newly finished phase.
+#[derive(Default)]
+struct Throttle {
+    sent_at: Option<Instant>,
+    phases: u8,
+}
+
+impl Throttle {
+    fn admit(&mut self, p: &RemoteProgress, now: Instant) -> bool {
+        let phases = finished_phases(p).unwrap_or(self.phases);
+        if phases == self.phases && self.sent_at.is_some_and(|t| now.duration_since(t) < PROGRESS_EVERY) {
+            return false;
+        }
+        self.sent_at = Some(now);
+        self.phases = phases;
+        true
+    }
+}
+
+/// The phases `p` reports finished (bit 0: all received or pushed, bit 1: all indexed); `None` for sideband text.
+fn finished_phases(p: &RemoteProgress) -> Option<u8> {
+    Some(match *p {
+        RemoteProgress::Sideband(_) => return None,
+        RemoteProgress::Transfer { received_objects, indexed_objects, total_objects, .. } if total_objects > 0 => {
+            u8::from(received_objects == total_objects) | (u8::from(indexed_objects == total_objects) << 1)
+        }
+        RemoteProgress::Push { current, total, .. } if total > 0 => u8::from(current == total),
+        _ => 0,
+    })
+}
+
 /// Bridge a blocking transport into an async event stream.
 fn transfer<W>(work: W) -> impl Stream<Item = TransferEvent>
 where
@@ -135,26 +166,12 @@ where
         let (tx, mut rx) = unbounded_channel::<TransferEvent>();
 
         std::thread::spawn(move || {
-            // libgit2 reports progress per object (thousands a second); each
-            // report makes front ends re-read the state, so pass at most
-            // ~15 a second — always the last ones (all objects received /
-            // indexed), so the final figures show.
+            // libgit2 reports per object and each report makes front ends re-read the state: see Throttle.
             let tx_progress = tx.clone();
-            let last_sent = Mutex::new(None::<Instant>);
+            let throttle = Mutex::new(Throttle::default());
             let sink = move |p: RemoteProgress| {
-                let finished = match p {
-                    RemoteProgress::Transfer { received_objects, indexed_objects, total_objects, .. } => {
-                        total_objects > 0 && (received_objects == total_objects || indexed_objects == total_objects)
-                    }
-                    RemoteProgress::Push { current, total, .. } => total > 0 && current == total,
-                    RemoteProgress::Sideband(_) => false,
-                };
-                if let Ok(mut last) = last_sent.lock() {
-                    let now = Instant::now();
-                    if !finished && last.is_some_and(|t| now.duration_since(t) < PROGRESS_EVERY) {
-                        return;
-                    }
-                    *last = Some(now);
+                if throttle.lock().is_ok_and(|mut t| !t.admit(&p, Instant::now())) {
+                    return;
                 }
                 let _ = tx_progress.send(TransferEvent::Progress(p));
             };
@@ -257,4 +274,28 @@ pub fn push_tag_op(path: PathBuf, remote: Option<String>, tag: String) -> impl S
         remote::push_tag(&path, remote.as_deref(), &tag, sink, prompt)
             .map(|remote| TransferDone::PushedTag { tag, remote })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn transfer(received: usize, indexed: usize) -> RemoteProgress {
+        RemoteProgress::Transfer { received_objects: received, total_objects: 10, indexed_objects: indexed, received_bytes: 0 }
+    }
+
+    #[test]
+    fn only_the_first_report_of_a_finished_phase_skips_the_throttle() {
+        let mut throttle = Throttle::default();
+        let now = Instant::now();
+        assert!(throttle.admit(&transfer(1, 0), now));
+        assert!(!throttle.admit(&transfer(2, 0), now));
+        // Everything received: shown at once, then indexing is throttled again.
+        assert!(throttle.admit(&transfer(10, 0), now));
+        assert!(!throttle.admit(&transfer(10, 3), now));
+        assert!(!throttle.admit(&RemoteProgress::Sideband("remote: hi".into()), now));
+        assert!(!throttle.admit(&transfer(10, 4), now));
+        assert!(throttle.admit(&transfer(10, 10), now));
+        assert!(throttle.admit(&transfer(10, 10), now + PROGRESS_EVERY));
+    }
 }

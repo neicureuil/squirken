@@ -69,31 +69,28 @@ void main() {
     report('opened (${open.elapsedMilliseconds} ms)');
     await shot('perf-opened');
 
-    // snapshot(): pulled on every change.
-    final snap = model.snap;
-    debugPrint('PERF snapshot payload: branches=${snap.branches.length} tags=${snap.tags.length} '
-        'staged=${snap.status.staged.length} unstaged=${snap.status.unstaged.length} overview=${snap.overview.length}');
-    final s = Stopwatch()..start();
-    for (var i = 0; i < 100; i++) {
-      model.core.snapshot();
+    // snapshot(): pulled on every change; the long lists only when they move.
+    debugPrint('PERF long lists: branches=${model.refs.branches.length} tags=${model.refs.tags.length} '
+        'staged=${model.status.staged.length} unstaged=${model.status.unstaged.length} overview=${model.snap.overview.length}');
+    void time(String label, void Function() read) {
+      final s = Stopwatch()..start();
+      for (var i = 0; i < 100; i++) {
+        read();
+      }
+      s.stop();
+      debugPrint('PERF $label: ${(s.elapsedMicroseconds / 100 / 1000).toStringAsFixed(3)} ms each');
     }
-    s.stop();
-    debugPrint('PERF snapshot() (full): ${(s.elapsedMicroseconds / 100 / 1000).toStringAsFixed(2)} ms each');
-    // What a pull costs when the long lists didn't move (transfer progress,
-    // most watcher events): the light read.
-    final l = Stopwatch()..start();
-    for (var i = 0; i < 100; i++) {
-      model.core.snapshotParts(refs: false, status: false, details: false);
-    }
-    l.stop();
-    debugPrint('PERF snapshotParts() (light): ${(l.elapsedMicroseconds / 100 / 1000).toStringAsFixed(3)} ms each');
 
-    // graph(): one page, then load more pages (each re-sends the whole graph).
+    time('snapshot()', model.core.snapshot);
+    time('refs()', model.core.refs);
+    time('status()', model.core.status);
+
+    // graphSince(0): the whole graph, one page, then after loading more pages.
     Future<void> timeGraph(String label) async {
       final g = Stopwatch()..start();
-      await t.runAsync(() => model.core.graph());
+      await t.runAsync(() => model.core.graphSince(knownRev: BigInt.zero));
       g.stop();
-      debugPrint('PERF graph() $label: ${g.elapsedMilliseconds} ms');
+      debugPrint('PERF graphSince(0) $label: ${g.elapsedMilliseconds} ms');
     }
 
     await timeGraph('${model.graph.nodes.length} nodes');

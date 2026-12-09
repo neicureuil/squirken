@@ -4,15 +4,15 @@
 use std::path::Path;
 
 use crate::git::branch::BranchInfo;
-use crate::git::diff::FileDiff;
-use crate::git::graph::{CommitGraph, RefFilter};
+use crate::git::diff::{DiffRow, FileDiff};
+use crate::git::graph::RefFilter;
 use crate::git::RefLabel;
 use crate::git::repo::{Identity, RepoInfo};
 use crate::git::status::WorkingStatus;
 use crate::git::{self, GitError};
 use crate::syntax::DiffHighlight;
 
-use super::state::{DiffRequest, ImageDiff, ImageVersion, OpenFile};
+use super::state::{DiffRequest, GraphBase, ImageDiff, ImageVersion, NewGraph, OpenFile};
 
 /// Bundle of everything loaded for a repository in one blocking pass.
 #[derive(Debug, Clone)]
@@ -21,7 +21,7 @@ pub struct RepoData {
     pub identity: Identity,
     pub branches: Vec<BranchInfo>,
     pub status: WorkingStatus,
-    pub graph: CommitGraph,
+    pub graph: NewGraph,
     /// Every tag (name → commit oid), from the full decorations — not just the
     /// loaded graph page, so tags on older commits still list in the sidebar.
     pub tags: Vec<(String, String)>,
@@ -35,8 +35,8 @@ pub struct RepoData {
 /// The ref labels (branches, tags, HEAD) of each decorated commit.
 pub type Decorations = std::collections::HashMap<git2::Oid, Vec<RefLabel>>;
 
-/// Load everything a front end needs for a repository in a single blocking pass.
-pub fn repo_data(path: &Path, limit: usize, filter: &RefFilter) -> Result<RepoData, GitError> {
+/// Load everything a front end needs for a repository in a single blocking pass, its graph compared with `base`.
+pub fn repo_data(path: &Path, limit: usize, filter: &RefFilter, base: &GraphBase) -> Result<RepoData, GitError> {
     let mut repo = git::repo::open(path)?;
     let info = git::repo::info(&repo)?;
     let identity = git::repo::read_identity(&repo)?;
@@ -63,7 +63,7 @@ pub fn repo_data(path: &Path, limit: usize, filter: &RefFilter) -> Result<RepoDa
         identity,
         branches,
         status,
-        graph,
+        graph: NewGraph::compare(graph, base),
         tags,
         stashes,
         ongoing,
@@ -72,20 +72,30 @@ pub fn repo_data(path: &Path, limit: usize, filter: &RefFilter) -> Result<RepoDa
 }
 
 /// Only the graph, `limit` commits deep, with the labels of the last full
-/// load: what a "load more" needs — no status, branches, tags or stashes.
+/// load, compared with `base`: what a "load more" needs — no status, branches, tags or stashes.
 pub fn graph_page(
     path: &Path,
     decorations: &Decorations,
     limit: usize,
     include_uncommitted: bool,
     filter: &RefFilter,
-) -> Result<CommitGraph, GitError> {
+    base: &GraphBase,
+) -> Result<NewGraph, GitError> {
     let repo = git::repo::open(path)?;
-    git::graph::build(&repo, decorations, limit, include_uncommitted, filter)
+    let graph = git::graph::build(&repo, decorations, limit, include_uncommitted, filter)?;
+    Ok(NewGraph::compare(graph, base))
 }
 
-/// The request a loaded diff answers, the file, its image previews and highlighting.
-pub type LoadedDiff = (DiffRequest, FileDiff, Option<ImageDiff>, Option<DiffHighlight>);
+/// A loaded diff, ready to show: built off the UI thread, side-by-side rows included.
+#[derive(Debug, Clone)]
+pub struct LoadedDiff {
+    /// The request it answers (its side may have moved, see `diff`).
+    pub request: DiffRequest,
+    pub file: FileDiff,
+    pub rows: Vec<DiffRow>,
+    pub image: Option<ImageDiff>,
+    pub highlight: Option<DiffHighlight>,
+}
 
 /// Load `request`'s diff from the repository at `path`. A working-tree file
 /// that just moved between the index and the worktree (staged / unstaged)
@@ -107,12 +117,13 @@ pub fn diff(path: &Path, request: DiffRequest) -> Result<Option<LoadedDiff>, Git
     match found {
         Some((request, file)) => {
             let image = image_diff(&repo, &request, &file)?;
-            let highlight = if image.is_none() && !file.binary {
+            let highlight = if image.is_none() && !file.binary && !file.too_large {
                 highlight_diff(&repo, &request, &file)
             } else {
                 None
             };
-            Ok(Some((request, file, image, highlight)))
+            let rows = git::diff::to_side_by_side(&file);
+            Ok(Some(LoadedDiff { request, file, rows, image, highlight }))
         }
         None => Ok(None),
     }
@@ -138,10 +149,14 @@ fn side(request: &DiffRequest) -> git::diff::DiffSide<'_> {
     }
 }
 
-/// Best effort: a side that can't be read or highlighted just stays uncolored.
+/// Best effort: a side that can't be read or highlighted just stays uncolored, a big file entirely.
 fn highlight_diff(repo: &git2::Repository, request: &DiffRequest, file: &FileDiff) -> Option<DiffHighlight> {
     let (old, new) =
         git::diff::file_versions(repo, side(request), file.old_path.as_deref(), file.new_path.as_deref()).ok()?;
+    let too_big = |bytes: &Option<Vec<u8>>| bytes.as_ref().is_some_and(|b| b.len() as u64 > git::changes::MAX_PREVIEW_BYTES);
+    if too_big(&old) || too_big(&new) {
+        return None;
+    }
     let path = file.display_path();
     let side_spans = |bytes: Option<Vec<u8>>| {
         bytes.and_then(|b| crate::syntax::highlight_file(path, &b)).unwrap_or_default()

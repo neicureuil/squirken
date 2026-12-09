@@ -57,9 +57,31 @@ impl TestRepo {
             std::fs::create_dir_all(parent).unwrap();
         }
         std::fs::write(&full, contents).unwrap();
+        self.commit_paths(&[rel_path], message)
+    }
 
+    /// Commit a submodule at `rel`: a nested repository with one commit, recorded in `.gitmodules`.
+    pub fn commit_submodule(&self, rel: &str) {
+        let full = self.dir.path().join(rel);
+        let inner = Repository::init(&full).unwrap();
+        std::fs::write(full.join("f.txt"), "inner").unwrap();
+        let mut index = inner.index().unwrap();
+        index.add_path(Path::new("f.txt")).unwrap();
+        index.write().unwrap();
+        let tree = inner.find_tree(index.write_tree().unwrap()).unwrap();
+        let sig = self.signature();
+        inner.commit(Some("HEAD"), &sig, &sig, "inner", &tree, &[]).unwrap();
+        let modules = format!("[submodule \"{rel}\"]\n\tpath = {rel}\n\turl = ./{rel}\n");
+        std::fs::write(self.dir.path().join(".gitmodules"), modules).unwrap();
+        self.commit_paths(&[".gitmodules", rel], "add submodule");
+    }
+
+    /// Stage `paths` as on disk and commit them onto HEAD.
+    fn commit_paths(&self, paths: &[&str], message: &str) -> git2::Oid {
         let mut index = self.repo.index().unwrap();
-        index.add_path(Path::new(rel_path)).unwrap();
+        for path in paths {
+            index.add_path(Path::new(path)).unwrap();
+        }
         index.write().unwrap();
         let tree_oid = index.write_tree().unwrap();
         let tree = self.repo.find_tree(tree_oid).unwrap();

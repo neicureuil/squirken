@@ -14,6 +14,7 @@ FfiDiff diffOf({List<FfiHunk> hunks = const [], List<FfiSideRow> rows = const []
       binary: false,
       additions: 0,
       deletions: 0,
+      tooLarge: false,
       hunks: hunks,
       rows: rows,
       empty: false,

@@ -18,6 +18,12 @@ String localNameForRemote({required String remote}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>>
 abstract class CoreHandle implements RustOpaqueInterface {
+  /// The selected commit's details — pulled when `details_rev` moves.
+  FfiCommitDetails? commitDetails();
+
+  /// The conflicted file on screen — pulled when `diff_rev` moves.
+  FfiConflictFile? conflict();
+
   /// The diff on screen in `layout`, if one is loaded.
   Future<FfiDiff?> diff({required FfiDiffLayout layout});
 
@@ -35,9 +41,6 @@ abstract class CoreHandle implements RustOpaqueInterface {
 
   /// The file browser's file paths — pulled when `files_rev` moves.
   Future<List<String>> filesList();
-
-  /// The whole commit graph.
-  Future<FfiGraph> graph();
 
   /// `[row height, lane width]` of the graph layout, in points.
   Float32List graphMetrics();
@@ -64,6 +67,9 @@ abstract class CoreHandle implements RustOpaqueInterface {
   /// The open pull requests, or the merged and closed ones — pulled when `pulls_rev` moves.
   Future<List<FfiPullRequest>> pullRequests({required bool closed});
 
+  /// The branches, tags and stashes — pulled when `refs_rev` moves.
+  FfiRefs refs();
+
   /// The jobs of the run shown — pulled when `run_rev` moves.
   Future<FfiRunDetail?> runDetail();
 
@@ -75,17 +81,11 @@ abstract class CoreHandle implements RustOpaqueInterface {
   /// the previous stream).
   Stream<CoreSignal> signals();
 
-  /// Everything but the graph and the diff body (cheap: pulled on every change).
+  /// Everything cheap — pulled on every change; the long lists come from their own getters.
   FfiSnapshot snapshot();
 
-  /// Everything but the graph and the diff body, the long lists (refs,
-  /// status, commit details) only when asked for — pulled on every change;
-  /// see `SquirkenCore::snapshot_parts`.
-  FfiSnapshot snapshotParts({
-    required bool refs,
-    required bool status,
-    required bool details,
-  });
+  /// The working tree's status — pulled when `status_rev` moves.
+  FfiStatus status();
 
   /// The latest runs — pulled when `actions_rev` moves.
   Future<List<FfiWorkflowRun>> workflowRuns();
@@ -93,17 +93,15 @@ abstract class CoreHandle implements RustOpaqueInterface {
   /// The active workflows — pulled when `actions_rev` moves.
   Future<List<FfiWorkflow>> workflows();
 
-  /// Every workspace repository's changes in progress (while shown) —
-  /// pulled when `changes_rev` moves, built off the UI isolate.
-  Future<List<FfiRepoChanges>> workspaceChanges();
+  /// The workspace's changes that moved since `known_rev`, built off the UI isolate.
+  Future<FfiChangesUpdate> workspaceChangesSince({required BigInt knownRev});
 }
 
 @freezed
 sealed class CoreSignal with _$CoreSignal {
   const CoreSignal._();
 
-  /// The state changed: pull `snapshot()`; also `graph()` when `graph_rev`
-  /// moved and `diff()` when `diff_rev` moved.
+  /// The state changed: pull `snapshot()`, and what its revisions say moved.
   const factory CoreSignal.change({
     required BigInt revision,
     required BigInt graphRev,

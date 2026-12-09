@@ -78,7 +78,7 @@ impl DiffRequest {
 }
 
 /// One side of an image diff: the raw file plus what a caption shows.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ImageVersion {
     pub data: Arc<[u8]>,
     /// Pixel size, when the format can report it (raster images).
@@ -87,7 +87,7 @@ pub struct ImageVersion {
 
 /// Both sides of a diffed image; `None` where the file doesn't exist (added /
 /// deleted).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ImageDiff {
     pub kind: ImageKind,
     pub old: Option<ImageVersion>,
@@ -187,6 +187,43 @@ impl Actions {
     }
 }
 
+/// The graph a load compares its new one with, and its `graph_rev`.
+pub(crate) type GraphBase = (Arc<CommitGraph>, u64);
+
+/// A graph built off the UI thread, already compared with the one it replaces (see `State::set_graph`).
+#[derive(Debug, Clone)]
+pub struct NewGraph {
+    pub graph: CommitGraph,
+    /// The `graph_rev` of the graph it was compared with.
+    pub base_rev: u64,
+    /// Leading rows unchanged from that graph; `None`: identical (same nodes, lanes and `has_more`).
+    pub prefix: Option<usize>,
+}
+
+impl NewGraph {
+    /// Compare `graph` with `base`; a row whose parent appeared, vanished or moved (a parent link carries its row) ends the prefix.
+    pub(crate) fn compare(graph: CommitGraph, (base, base_rev): &GraphBase) -> Self {
+        let old = &**base;
+        if old.nodes == graph.nodes && old.lane_count == graph.lane_count && old.has_more == graph.has_more {
+            return NewGraph { graph, base_rev: *base_rev, prefix: None };
+        }
+        let same = old.nodes.iter().zip(&graph.nodes).take_while(|(a, b)| a == b).count();
+        let prefix = if same == 0 {
+            0
+        } else {
+            fn rows(g: &CommitGraph) -> HashMap<&str, usize> {
+                g.nodes.iter().map(|n| (n.oid.as_str(), n.row)).collect()
+            }
+            let (old_rows, new_rows) = (rows(old), rows(&graph));
+            old.nodes[..same]
+                .iter()
+                .take_while(|n| n.parents.iter().all(|p| old_rows.get(p.oid.as_str()) == new_rows.get(p.oid.as_str())))
+                .count()
+        };
+        NewGraph { graph, base_rev: *base_rev, prefix: Some(prefix) }
+    }
+}
+
 /// Live transfer progress for the status line.
 #[derive(Debug, Clone, Default)]
 pub struct Transfer {
@@ -232,6 +269,10 @@ pub struct State {
     /// contents out of the lock cheaply and build its records outside it.
     pub changes: HashMap<PathBuf, Arc<Result<git::changes::RepoChanges, String>>>,
     pub changes_shown: bool,
+    /// Per repository, the `changes_rev` its entry of `changes` last changed at (see `changes_since`).
+    pub(crate) changes_revs: HashMap<PathBuf, u64>,
+    /// The `changes_rev` an entry last left `changes` at.
+    pub(crate) changes_dropped: u64,
 
     // Open repository.
     pub repo_path: Option<PathBuf>,
@@ -261,10 +302,11 @@ pub struct State {
 
     // Diff (shown in the history drawer or the changes view).
     pub diff_request: Option<DiffRequest>,
-    pub diff_file: Option<FileDiff>,
-    pub diff_rows: Vec<DiffRow>,
+    /// The diff's parts are shared (`Arc`, image bytes included) so a front end builds its records outside the lock.
+    pub diff_file: Option<Arc<FileDiff>>,
+    pub diff_rows: Arc<Vec<DiffRow>>,
     pub diff_image: Option<ImageDiff>,
-    pub diff_highlight: Option<crate::syntax::DiffHighlight>,
+    pub diff_highlight: Option<Arc<crate::syntax::DiffHighlight>>,
     pub edit: Option<EditSession>,
 
     /// The file browser, while it is shown (`BrowseFiles(Some)` → `BrowseFiles(None)`).
@@ -345,39 +387,29 @@ pub struct State {
 }
 
 impl State {
-    /// Replace the graph and bump `graph_rev`, remembering how many leading
-    /// rows are unchanged from the previous graph (`graph_prefix`) — a load
-    /// of one more page, or a reload where little moved, keeps most of them,
-    /// so a front end holding the previous graph re-reads only the rest.
-    /// An identical graph (same nodes, lanes and `has_more`) changes nothing
-    /// and bumps nothing; returns whether the graph changed.
-    ///
-    /// A row only counts as unchanged if what a front end derives from it
-    /// is too: each parent link carries the parent's row (`None` past the
-    /// page), so a node whose parent appeared, vanished or moved ends the
-    /// prefix even when the node itself is identical (a "load more" brings
-    /// the last row's parent into the page).
-    pub(crate) fn set_graph(&mut self, graph: CommitGraph) -> bool {
-        let old = &self.graph;
-        if old.nodes == graph.nodes && old.lane_count == graph.lane_count && old.has_more == graph.has_more {
-            return false;
-        }
-        fn rows(g: &CommitGraph) -> HashMap<&str, usize> {
-            g.nodes.iter().map(|n| (n.oid.as_str(), n.row)).collect()
-        }
-        let (old_rows, new_rows) = (rows(old), rows(&graph));
-        let prefix = old
-            .nodes
-            .iter()
-            .zip(&graph.nodes)
-            .take_while(|(a, b)| {
-                a == b && a.parents.iter().all(|p| old_rows.get(p.oid.as_str()) == new_rows.get(p.oid.as_str()))
-            })
-            .count();
-        self.graph = Arc::new(graph);
+    /// The graph as it stands, for a load to compare its new one with off the UI thread (`NewGraph::compare`).
+    pub(crate) fn graph_base(&self) -> GraphBase {
+        (self.graph.clone(), self.graph_rev)
+    }
+
+    /// Replace the graph (bumping `graph_rev`, keeping its unchanged prefix in `graph_prefix`) unless identical; returns whether it changed.
+    pub(crate) fn set_graph(&mut self, new: NewGraph) -> bool {
+        let prefix = match new.prefix {
+            // Compared with a graph replaced since: keep no row.
+            _ if new.base_rev != self.graph_rev => 0,
+            None => return false,
+            Some(prefix) => prefix,
+        };
+        self.graph = Arc::new(new.graph);
         self.graph_rev += 1;
         self.graph_prefix = (self.graph_rev, prefix);
         true
+    }
+
+    /// Drop the graph (a closed repository).
+    pub(crate) fn clear_graph(&mut self) {
+        let empty = NewGraph { graph: CommitGraph::default(), base_rev: self.graph_rev, prefix: Some(0) };
+        self.set_graph(empty);
     }
 
     /// The rows of the graph a front end holding revision `known_rev` must
@@ -400,9 +432,44 @@ impl State {
         self.status_rev += 1;
     }
 
-    /// `changes` was edited (see `changes_rev`).
-    pub(crate) fn touch_changes(&mut self) {
+    /// Set one repository's changes (see `changes_rev`); the same ones change nothing.
+    pub(crate) fn set_changes(&mut self, path: PathBuf, changes: Result<git::changes::RepoChanges, String>) {
+        if self.changes.get(&path).map(|c| &**c) == Some(&changes) {
+            return;
+        }
         self.changes_rev += 1;
+        self.changes_revs.insert(path.clone(), self.changes_rev);
+        self.changes.insert(path, Arc::new(changes));
+    }
+
+    /// Re-send one repository's changes: its column shows the summary's branch too.
+    pub(crate) fn touch_changes(&mut self, path: &Path) {
+        if self.changes.contains_key(path) {
+            self.changes_rev += 1;
+            self.changes_revs.insert(path.to_path_buf(), self.changes_rev);
+        }
+    }
+
+    /// Bumps `changes_dropped`: a front end then re-reads them all.
+    pub(crate) fn remove_changes(&mut self, path: &Path) {
+        if self.changes.remove(path).is_some() {
+            self.changes_revs.remove(path);
+            self.changes_rev += 1;
+            self.changes_dropped = self.changes_rev;
+        }
+    }
+
+    pub(crate) fn clear_changes(&mut self) {
+        self.changes.clear();
+        self.changes_revs.clear();
+        self.changes_rev += 1;
+        self.changes_dropped = self.changes_rev;
+    }
+
+    /// The repositories whose changes a front end holding `changes_rev` `known_rev` must re-read; `None`: all of them, some having left `changes` since.
+    pub fn changes_since(&self, known_rev: u64) -> Option<Vec<&Path>> {
+        let changed = self.changes_revs.iter().filter(|(_, rev)| **rev > known_rev).map(|(path, _)| path.as_path());
+        (known_rev >= self.changes_dropped).then(|| changed.collect())
     }
 
     /// Replace the selected commit's details (see `details_rev`).

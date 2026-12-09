@@ -1,6 +1,7 @@
 //! Stash operations, plus the "auto-stash → switch → pop" convenience used when
 //! a branch switch is blocked by local changes.
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use git2::{
@@ -207,40 +208,37 @@ pub(crate) fn store(repo: &Repository, oid: Oid, message: &str) -> Result<()> {
     Ok(())
 }
 
-/// Add both sides of any selected rename (half a rename can't be stashed); also list untracked paths.
-fn expand_selection(repo: &Repository, selected: &[String]) -> Result<(Vec<String>, Vec<String>)> {
+/// Add both sides of any selected staged rename (half a rename can't be stashed); also list untracked paths.
+fn expand_selection(repo: &Repository, selected: &[String]) -> Result<(Vec<String>, HashSet<String>)> {
     let mut out: Vec<String> = selected.to_vec();
-    let mut untracked = Vec::new();
+    let chosen: HashSet<&str> = selected.iter().map(String::as_str).collect();
+    let mut seen: HashSet<String> = selected.iter().cloned().collect();
+    // Staged renames: HEAD → index only, no working-tree walk.
     let mut opts = git2::StatusOptions::new();
-    opts.include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .renames_head_to_index(true)
-        .renames_index_to_workdir(true);
+    opts.show(git2::StatusShow::Index).renames_head_to_index(true);
     for entry in repo.statuses(Some(&mut opts))?.iter() {
-        let mut sides: Vec<String> = [entry.head_to_index(), entry.index_to_workdir()]
+        let Some(delta) = entry.head_to_index() else { continue };
+        let sides: Vec<String> = [delta.old_file().path(), delta.new_file().path()]
             .into_iter()
-            .flatten()
-            .flat_map(|d| [d.old_file().path(), d.new_file().path()])
             .flatten()
             .map(|p| p.to_string_lossy().replace('\\', "/"))
             .collect();
-        if let Ok(p) = entry.path() {
-            sides.push(p.to_string());
-        }
-        if !sides.iter().any(|p| selected.contains(p)) {
-            continue;
-        }
-        if entry.status() == git2::Status::WT_NEW
-            && let Ok(p) = entry.path()
-        {
-            untracked.push(p.to_string());
-        }
-        for p in sides {
-            if !out.contains(&p) {
-                out.push(p);
-            }
+        if sides.iter().any(|p| chosen.contains(p.as_str())) {
+            out.extend(sides.into_iter().filter(|p| seen.insert(p.clone())));
         }
     }
+    // Untracked files: only the selected paths are looked at.
+    let mut opts = git2::StatusOptions::new();
+    opts.include_untracked(true).recurse_untracked_dirs(true).disable_pathspec_match(true);
+    for path in selected {
+        opts.pathspec(path);
+    }
+    let untracked = repo
+        .statuses(Some(&mut opts))?
+        .iter()
+        .filter(|e| e.status() == git2::Status::WT_NEW)
+        .filter_map(|e| e.path().ok().map(str::to_string))
+        .collect();
     Ok((out, untracked))
 }
 
@@ -643,6 +641,24 @@ mod tests {
         let staged_a = idx.get_path(std::path::Path::new("a.txt"), 0).unwrap();
         assert_eq!(t.repo.find_blob(staged_a.id).unwrap().content(), b"a2\n");
         assert!(idx.get_path(std::path::Path::new("added.txt"), 0).is_some());
+    }
+
+    #[test]
+    fn partial_stash_takes_both_sides_of_a_staged_rename() {
+        let mut t = TestRepo::new();
+        t.commit_file("old.txt", "same content\n", "init");
+        std::fs::rename(t.path().join("old.txt"), t.path().join("new.txt")).unwrap();
+        crate::git::status::stage(&t.repo, "old.txt").unwrap();
+        crate::git::status::stage(&t.repo, "new.txt").unwrap();
+        write(&t, "keep.txt", "k");
+
+        save(t.path(), "", Some(&["new.txt".to_string()])).unwrap();
+        assert_eq!(read(&t, "old.txt").as_deref(), Some("same content\n"));
+        assert_eq!(read(&t, "new.txt"), None);
+        assert_eq!(read(&t, "keep.txt").as_deref(), Some("k"));
+        let st = crate::git::status::working_status(&t.repo).unwrap();
+        assert!(st.staged.is_empty(), "{st:?}");
+        assert_eq!(list(&mut t.repo).unwrap().len(), 1);
     }
 
     #[test]

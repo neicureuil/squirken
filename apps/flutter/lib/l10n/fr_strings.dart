@@ -155,6 +155,7 @@ const Map<String, String> frStrings = {
   "Stage hunk": "Indexer le bloc",
   "Unstage hunk": "Désindexer le bloc",
   "Binary file — no text diff": "Fichier binaire — pas de diff texte",
+  "Diff too large to show": "Diff trop volumineux pour être affiché",
   "Old": "Ancien",
   "New": "Nouveau",
   "New file — no previous version": "Nouveau fichier — pas de version précédente",
@@ -332,6 +333,13 @@ const Map<String, String> frStrings = {
   "Pulled %@ of %@ repositories — %@": "Pull effectué : %1\$@ dépôts sur %2\$@ — %3\$@",
   "Already up to date": "Déjà à jour",
   "Couldn't open repository: %@": "Impossible d'ouvrir le dépôt : %@",
+  "Couldn't read the working tree: %@": "Impossible de lire le répertoire de travail : %@",
+  "Couldn't save the settings: %@": "Impossible d'enregistrer les réglages : %@",
+  "Fetched — merging %@ is left to do": "Fetch terminé — le merge de %@ reste à faire",
+  "A question about a repository that is no longer open was skipped.":
+      "Une question sur un dépôt qui n'est plus ouvert a été ignorée.",
+  "That question was about a repository that is no longer open.":
+      "Cette question concernait un dépôt qui n'est plus ouvert.",
   "Checked out %@": "HEAD détachée sur %@",
   "Switched to %@": "Basculé sur %@",
   "Switched, but restoring your changes hit a conflict — they're saved in a stash.": "Branche changée, mais la restauration de vos modifications a provoqué un conflit — elles sont conservées dans un stash.",
@@ -388,6 +396,8 @@ const Map<String, String> frStrings = {
   "Gitea token rejected: %@": "Jeton Gitea refusé : %@",
   "Keychain error: %@": "Erreur du trousseau : %@",
   "Connect an account in Settings first.": "Connectez d'abord un compte dans les Réglages.",
+  "Use an https:// address for %@: the token would travel unencrypted.":
+      "Utilisez une adresse https:// pour %@ : le jeton circulerait en clair.",
   "No token for %@ — reconnect it in Settings.": "Aucun jeton pour %@ — reconnectez-le dans les Réglages.",
   "This Gitea account has no server URL.": "Ce compte Gitea n'a pas d'URL de serveur.",
   "Enter both a Gitea server URL and a token.": "Saisissez l'URL d'un serveur Gitea et un jeton.",

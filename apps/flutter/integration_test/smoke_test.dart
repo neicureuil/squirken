@@ -58,11 +58,11 @@ void main() {
     if (model.snap.repo != null && model.graph.nodes.isNotEmpty) {
       final commit = model.graph.nodes.firstWhere((n) => !n.isWip, orElse: () => model.graph.nodes.first);
       model.select(commit);
-      for (var i = 0; i < 40 && model.snap.commitDetails == null; i++) {
+      for (var i = 0; i < 40 && model.commitDetails == null; i++) {
         await settle(t, 100);
       }
       await shot(t, '02-commit');
-      final file = model.snap.commitDetails?.files.firstOrNull;
+      final file = model.commitDetails?.files.firstOrNull;
       if (file != null) {
         model.showDiff(FfiDiffRequest.commit(oid: commit.oid, path: file.path));
         for (var i = 0; i < 40 && model.diff == null; i++) {

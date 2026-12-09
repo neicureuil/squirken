@@ -48,12 +48,11 @@ pub(crate) fn api_base(base: &str) -> String {
     format!("{}/api/v1", normalize_base(base))
 }
 
-pub(crate) fn client(token: &str) -> Result<reqwest::Client, String> {
-    use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
+/// The shared client, authenticated with `token`.
+pub(crate) fn client(token: &str) -> Result<crate::forge::Http, String> {
+    use reqwest::header::{AUTHORIZATION, HeaderMap};
     let mut headers = HeaderMap::new();
-    let mut auth = HeaderValue::from_str(&format!("token {token}")).map_err(|e| e.to_string())?;
-    auth.set_sensitive(true);
-    headers.insert(AUTHORIZATION, auth);
+    headers.insert(AUTHORIZATION, crate::forge::authorization(&format!("token {token}"))?);
     crate::forge::http_client(headers)
 }
 

@@ -60,7 +60,7 @@ class GraphLayout {
         tiles = const [],
         _firstOffPageRow = null;
 
-  factory GraphLayout(FfiGraph graph) {
+  factory GraphLayout(CommitGraph graph) {
     final n = graph.nodes.length;
     final tiles = List.generate((n + tileRows - 1) ~/ tileRows, (_) => GraphTile());
     int? offPage;
@@ -76,7 +76,7 @@ class GraphLayout {
   /// the tile of `start`, or an earlier one holding an edge that ran off the
   /// old page's bottom (its end moves with the bottom, or meets its parent
   /// now loaded).
-  factory GraphLayout.extend(GraphLayout previous, FfiGraph graph, int start) {
+  factory GraphLayout.extend(GraphLayout previous, CommitGraph graph, int start) {
     if (start <= 0 || start > previous.rowCount) return GraphLayout(graph);
     final n = graph.nodes.length;
     final offRow = previous._firstOffPageRow;
@@ -176,7 +176,17 @@ extension GraphNodeDerived on FfiGraphNode {
   String get shortOid => shortSha(oid);
 }
 
-extension GraphAuthors on FfiGraph {
+/// The graph rows loaded so far: the pages `graphSince` sent, joined.
+class CommitGraph {
+  const CommitGraph({required this.nodes, required this.authors, required this.laneCount, required this.hasMore});
+
+  static const empty = CommitGraph(nodes: [], authors: [], laneCount: 0, hasMore: false);
+
+  final List<FfiGraphNode> nodes;
+  final List<FfiAuthor> authors;
+  final int laneCount;
+  final bool hasMore;
+
   /// The author of `node`, from the graph's shared table.
   FfiAuthor authorOf(FfiGraphNode node) =>
       node.author < authors.length ? authors[node.author] : const FfiAuthor(name: '', email: '');

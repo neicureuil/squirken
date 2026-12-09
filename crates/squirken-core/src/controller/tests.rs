@@ -160,9 +160,12 @@ fn a_dirtier_tree_updates_status_without_touching_the_graph() {
     t.commit_file("b", "1", "c2");
     let mut d = Driver::new(settings(&[("W", &[])]));
     d.open(&t);
+    // Clean → dirty: the graph alone is rebuilt with its WIP row, not the whole repository.
+    let decorations = d.core.internal.decorations.clone().unwrap();
     std::fs::write(t.path().join("a"), "2").unwrap();
     d.send(Command::PollWorkingTree);
     assert!(d.core.graph.nodes.iter().any(|n| n.is_wip));
+    assert!(std::sync::Arc::ptr_eq(&decorations, d.core.internal.decorations.as_ref().unwrap()));
 
     // Still dirty, one more file: only `status` moves, the graph is not resent.
     let (graph_rev, revision) = (d.core.graph_rev, d.core.revision);
@@ -375,6 +378,8 @@ fn stopping_on_conflicts_unticks_amend() {
     d.send(Command::SetAmend(true));
     assert!(d.core.amend);
 
+    // Asked first, then resolved: the answer acts on the repository it was asked about.
+    d.send(Command::CherryPick(theirs.to_string()));
     let events = d.send(Command::ResolveConflicts(ConflictOp::CherryPick(theirs.to_string())));
     assert!(!d.core.amend);
     assert!(events.iter().any(|e| matches!(e, Event::Composer(ComposerEdit::Prefill(m)) if m.starts_with("theirs"))));
@@ -408,6 +413,23 @@ fn a_rebase_stopped_on_conflicts_goes_on_from_the_composer() {
     assert!(d.core.ongoing.is_none());
     assert_eq!(std::fs::read_to_string(t.path().join("f")).unwrap(), "three\n");
     assert!(!t.repo.head_detached().unwrap());
+}
+
+#[test]
+fn rebasing_a_branch_behind_its_base_fast_forwards() {
+    let t = TestRepo::new();
+    t.commit_file("f", "one\n", "base");
+    t.branch("behind");
+    let tip = t.commit_file("f", "two\n", "ahead");
+    t.checkout("behind");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let events = d.send(Command::PlanRebase(tip.to_string()));
+    no_errors(&events);
+    assert!(!events.iter().any(|e| matches!(e, Event::Prompt(Prompt::RebaseEditor))));
+    assert_eq!(notices(&events, NoticeKind::Success), [format!("Fast-forwarded to {}", crate::git::short_oid(&tip))]);
+    assert_eq!(t.repo.head().unwrap().target(), Some(tip));
+    assert_eq!(t.repo.head().unwrap().shorthand().unwrap(), "behind");
 }
 
 #[test]
@@ -466,6 +488,95 @@ fn a_rejected_push_prompts_for_force() {
     no_errors(&events);
     let branch = d.core.head_branch().unwrap().name.clone();
     assert_eq!(bare.refname_to_id(&format!("refs/heads/{branch}")).unwrap(), rewritten);
+}
+
+/// A repository whose `origin/<branch>` is one commit ahead of its HEAD: a merge of it would move HEAD.
+fn repo_behind(branch: &str) -> (TestRepo, git2::Oid) {
+    let u = TestRepo::new();
+    let head = u.commit_file("u", "1", "u1");
+    {
+        let parent = u.repo.find_commit(head).unwrap();
+        let sig = git2::Signature::now("T", "t@example.com").unwrap();
+        let tip = u.repo.commit(None, &sig, &sig, "u2", &parent.tree().unwrap(), &[&parent]).unwrap();
+        u.repo.reference(&format!("refs/remotes/origin/{branch}"), tip, true, "test").unwrap();
+    }
+    (u, head)
+}
+
+#[test]
+fn a_pull_needing_a_merge_never_merges_into_a_repo_opened_meanwhile() {
+    let t = TestRepo::new();
+    let c1 = t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let (_bare, _dir) = with_origin(&mut d, &t);
+    let branch = d.core.head_branch().unwrap().name.clone();
+    // The remote moves on while local history diverges: pulling needs a merge.
+    t.commit_file("b", "remote", "remote");
+    no_errors(&d.send(Command::Push));
+    t.repo.reset(&t.repo.find_object(c1, None).unwrap(), git2::ResetType::Hard, None).unwrap();
+    t.commit_file("c", "local", "local");
+    d.send(Command::Refresh);
+
+    let (u, u_head) = repo_behind(&branch);
+    let pull = d.core.update(Command::Pull);
+    no_errors(&d.send(Command::OpenRepo(u.workdir())));
+    let start = d.events.len();
+    d.settle(pull);
+    let events = d.events[start..].to_vec();
+    no_errors(&events);
+    assert_eq!(u.repo.head().unwrap().target(), Some(u_head), "nothing merged into the repo now open");
+    assert!(d.core.ongoing.is_none());
+    assert_eq!(notices(&events, NoticeKind::Info), [format!("Fetched — merging origin/{branch} is left to do")]);
+}
+
+#[test]
+fn a_question_about_another_repo_is_not_answered_on_this_one() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.commit_file("b", "2", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let (bare, _dir) = with_origin(&mut d, &t);
+    let head = t.repo.head().unwrap().peel_to_commit().unwrap();
+    t.repo.reset(head.parent(0).unwrap().as_object(), git2::ResetType::Hard, None).unwrap();
+    t.commit_file("b", "rewritten", "rewritten");
+    d.send(Command::Refresh);
+    let events = d.send(Command::Push);
+    assert!(events.iter().any(|e| matches!(e, Event::Prompt(Prompt::ForcePush { .. }))));
+
+    // Answered once another repository is open: refused, the remote keeps its history.
+    let other = TestRepo::new();
+    other.commit_file("o", "1", "o1");
+    d.open(&other);
+    let events = d.send(Command::ForcePush(None));
+    assert_eq!(notices(&events, NoticeKind::Info), ["That question was about a repository that is no longer open."]);
+    let branch = t.repo.head().unwrap().shorthand().unwrap().to_string();
+    assert_eq!(bare.refname_to_id(&format!("refs/heads/{branch}")).unwrap(), head.id());
+}
+
+#[test]
+fn a_stale_operation_asks_nothing_about_the_repo_opened_meanwhile() {
+    let t = TestRepo::new();
+    t.commit_file("a", "base\n", "c1");
+    t.branch("other");
+    t.commit_file("a", "ours\n", "ours");
+    let main = t.repo.head().unwrap().shorthand().unwrap().to_string();
+    t.checkout("other");
+    t.commit_file("a", "theirs\n", "theirs");
+    t.checkout(&main);
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+
+    let merge = d.core.update(Command::MergeInto("other".into()));
+    let other = TestRepo::new();
+    other.commit_file("o", "1", "o1");
+    d.open(&other);
+    let start = d.events.len();
+    d.settle(merge);
+    let events = &d.events[start..];
+    assert!(!events.iter().any(|e| matches!(e, Event::Prompt(_))));
+    assert_eq!(notices(events, NoticeKind::Info), ["A question about a repository that is no longer open was skipped."]);
 }
 
 #[test]
@@ -712,7 +823,7 @@ fn pull_requests_follow_the_account_of_the_repository_s_remote() {
 
     // Open and closed ones listed together: still loading until both are back.
     d.core.state.pulls.as_mut().unwrap().listings = 2;
-    let listed = |closed| Finished::PullsListed { generation: d.core.internal.forge_gen, closed, result: Ok(vec![]) };
+    let listed = |closed| Finished::PullsListed { generation: d.core.internal.forge_gen, closed, seq: 0, result: Ok(vec![]) };
     let (open, closed) = (listed(false), listed(true));
     d.core.update(CoreMsg::from(open));
     assert!(d.core.pulls.as_ref().unwrap().is_loading());
@@ -747,10 +858,61 @@ fn a_stale_pull_request_listing_is_dropped() {
         updated: 0,
     };
     let rev = d.core.pulls_rev;
-    let stale = Finished::PullsListed { generation: d.core.internal.forge_gen + 1, closed: false, result: Ok(vec![pull]) };
+    let stale = Finished::PullsListed { generation: d.core.internal.forge_gen + 1, closed: false, seq: 0, result: Ok(vec![pull]) };
     d.core.update(CoreMsg::from(stale));
     assert!(d.core.pulls.is_none());
     assert_eq!(d.core.pulls_rev, rev);
+}
+
+#[test]
+fn a_listing_overtaken_by_a_newer_one_is_dropped() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.repo.remote("origin", "https://github.com/acme/app.git").unwrap();
+    let mut s = settings(&[("W", &[])]);
+    s.add_forge(crate::forge::ForgeAccount { kind: crate::forge::ForgeKind::GitHub, url: None, login: "squirken-test".into() });
+    let mut d = Driver::new(s);
+    d.open(&t);
+    let generation = d.core.internal.forge_gen;
+    d.core.state.pulls.as_mut().unwrap().listings = 2;
+    d.core.internal.pulls_seq = [2, 0];
+    let pull = crate::pulls::PullRequest {
+        number: 1,
+        title: "Old".into(),
+        author: "dana".into(),
+        state: crate::pulls::PullState::Open,
+        source: "a".into(),
+        target: "main".into(),
+        url: String::new(),
+        updated: 0,
+    };
+    // The first one asked lands last: still counted as done, but its list is not shown.
+    d.core.update(CoreMsg::from(Finished::PullsListed { generation, closed: false, seq: 2, result: Ok(vec![]) }));
+    d.core.update(CoreMsg::from(Finished::PullsListed { generation, closed: false, seq: 1, result: Ok(vec![pull]) }));
+    let pulls = d.core.pulls.as_ref().unwrap();
+    assert!(pulls.open.is_empty());
+    assert!(!pulls.is_loading());
+
+    d.core.state.actions.as_mut().unwrap().listings = 1;
+    d.core.internal.runs_seq = 2;
+    let update = d.core.update(CoreMsg::from(Finished::RunsListed { generation, seq: 1, result: Err("boom".into()) }));
+    assert!(notices(&update.events, NoticeKind::Error).is_empty());
+    assert!(!d.core.actions.as_ref().unwrap().is_loading());
+}
+
+#[test]
+fn a_plain_http_server_is_refused_before_its_token_is_sent() {
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    let events = d.send(Command::ConnectForge {
+        kind: crate::forge::ForgeKind::Gitea,
+        url: Some("http://git.example.com".into()),
+        token: "secret".into(),
+    });
+    assert_eq!(
+        notices(&events, NoticeKind::Error),
+        ["Use an https:// address for http://git.example.com: the token would travel unencrypted."]
+    );
+    assert!(!d.core.forge_connecting);
 }
 
 /// A workflow named `name` (run by hand when it has `inputs`).
@@ -794,9 +956,9 @@ fn actions_follow_the_pull_requests_account_and_check_a_run_before_starting_it()
     };
     let workflows = vec![workflow("ci", None), workflow("deploy", Some(vec![env]))];
     let generation = d.core.internal.forge_gen;
-    d.core.update(CoreMsg::from(Finished::WorkflowsListed { generation, result: Ok(workflows) }));
+    d.core.update(CoreMsg::from(Finished::WorkflowsListed { generation, seq: 0, result: Ok(workflows) }));
     assert!(d.core.actions.as_ref().unwrap().is_loading());
-    d.core.update(CoreMsg::from(Finished::RunsListed { generation, result: Ok(vec![]) }));
+    d.core.update(CoreMsg::from(Finished::RunsListed { generation, seq: 0, result: Ok(vec![]) }));
     assert!(!d.core.actions.as_ref().unwrap().is_loading());
 
     let dispatch = |workflow: &str, reference: &str, inputs: &[(&str, &str)]| Command::DispatchWorkflow {
@@ -837,7 +999,7 @@ fn a_stale_workflow_listing_is_dropped() {
     d.open(&t);
     let rev = d.core.actions_rev;
     let generation = d.core.internal.forge_gen + 1;
-    d.core.update(CoreMsg::from(Finished::WorkflowsListed { generation, result: Ok(vec![workflow("ci", None)]) }));
+    d.core.update(CoreMsg::from(Finished::WorkflowsListed { generation, seq: 0, result: Ok(vec![workflow("ci", None)]) }));
     assert!(d.core.actions.as_ref().unwrap().workflows.is_empty());
     assert_eq!(d.core.actions_rev, rev);
 }
@@ -851,7 +1013,7 @@ fn dropping_the_core_cancels_a_pending_credential_question() {
         tx,
     );
     let mut core = core;
-    core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Credentials(ask))));
+    core.update(CoreMsg::from(Finished::Transfer(0, crate::transfer::TransferEvent::Credentials(ask))));
     drop(core);
     assert!(rx.recv().unwrap().is_none());
 }
@@ -928,6 +1090,25 @@ fn a_reload_reports_the_unchanged_graph_prefix() {
 }
 
 #[test]
+fn a_graph_compared_with_a_replaced_one_keeps_no_row() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1\n", "c1");
+    t.commit_file("a", "1\n2\n", "c2");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let (graph, rev) = d.core.graph_base();
+
+    // Identical to the graph it was compared with: nothing moves.
+    assert!(!d.core.state.set_graph(NewGraph::compare((*graph).clone(), &(graph.clone(), rev))));
+    assert_eq!(d.core.graph_rev, rev);
+
+    // Compared with an older revision (another page landed since): replaced, no row kept.
+    assert!(d.core.state.set_graph(NewGraph::compare((*graph).clone(), &(graph.clone(), rev - 1))));
+    assert_eq!(d.core.graph_rev, rev + 1);
+    assert_eq!(d.core.graph_changed_from(rev), 0);
+}
+
+#[test]
 fn load_more_rebuilds_the_graph_alone_and_keeps_the_loaded_rows() {
     let t = TestRepo::new();
     t.commit_file("a", "0", "c0");
@@ -993,6 +1174,61 @@ fn workspace_changes_are_read_only_while_shown() {
     assert!(d.core.changes.is_empty());
     d.send(Command::RefreshSummaries);
     assert!(d.core.changes.is_empty());
+}
+
+#[test]
+fn only_the_repos_whose_changes_moved_are_reread() {
+    let a = TestRepo::new();
+    a.commit_file("a.txt", "one\n", "first");
+    let b = TestRepo::new();
+    b.commit_file("b.txt", "one\n", "first");
+    let mut d = Driver::new(settings(&[("ws", &[a.path(), b.path()])]));
+    d.send(Command::ShowWorkspaceChanges(true));
+    let rev = d.core.changes_rev;
+    assert_eq!(d.core.changes_since(0).map(|p| p.len()), Some(2));
+
+    std::fs::write(a.path().join("a.txt"), "two\n").unwrap();
+    d.send(Command::RefreshSummaries);
+    assert_eq!(d.core.changes_since(rev), Some(vec![canonical(a.path()).as_path()]));
+
+    // A repository leaving the view: a front end that held it re-reads them all.
+    let rev = d.core.changes_rev;
+    d.send(Command::RemoveRepoFromWorkspace(canonical(b.path())));
+    assert_eq!(d.core.changes_since(rev), None);
+    assert_eq!(d.core.changes_since(d.core.changes_rev), Some(vec![]));
+}
+
+#[test]
+fn an_unchanged_image_diff_is_not_resent() {
+    let t = TestRepo::new();
+    t.commit_file("i.png", "one", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    std::fs::write(t.path().join("i.png"), "two").unwrap();
+    d.send(Command::PollWorkingTree);
+    d.send(Command::ShowDiff(DiffRequest::Unstaged("i.png".into())));
+    assert!(d.core.diff_image.is_some());
+    let rev = d.core.diff_rev;
+    d.send(Command::PollWorkingTree);
+    assert_eq!(d.core.diff_rev, rev);
+}
+
+#[test]
+fn a_failed_status_read_is_said_unless_it_was_a_poll() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let failed = |d: &Driver, poll| Finished::WorkingTreePolled {
+        generation: d.core.internal.repo_gen,
+        seq: d.core.internal.status_seq,
+        poll,
+        result: Err(crate::git::GitError::Message("index locked".into())),
+    };
+    let update = d.core.update(CoreMsg::from(failed(&d, true)));
+    assert!(notices(&update.events, NoticeKind::Error).is_empty());
+    let update = d.core.update(CoreMsg::from(failed(&d, false)));
+    assert_eq!(notices(&update.events, NoticeKind::Error), ["Couldn't read the working tree: index locked"]);
 }
 
 #[test]
@@ -1166,7 +1402,7 @@ fn busy_lines_belong_to_their_own_op() {
     assert!(d.core.busy.is_none());
 
     // A cloned repo's open, overtaken by another open: its line goes with it.
-    let cloned = d.core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Done(Ok(
+    let cloned = d.core.update(CoreMsg::from(Finished::Transfer(0, crate::transfer::TransferEvent::Done(Ok(
         crate::transfer::TransferDone::Cloned(a.workdir()),
     )))));
     assert_eq!(d.core.busy.as_deref(), Some("Opening cloned repository…"));
@@ -1187,16 +1423,16 @@ fn a_transfer_ending_closes_its_unanswered_credentials_prompt() {
     };
     let closed = |u: &Update| u.events.iter().any(|e| matches!(e, Event::PromptClosed(PromptKind::Credentials)));
     let (tx1, rx1) = std::sync::mpsc::channel();
-    let first = core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Credentials(ask(tx1)))));
+    let first = core.update(CoreMsg::from(Finished::Transfer(0, crate::transfer::TransferEvent::Credentials(ask(tx1)))));
     assert!(!closed(&first));
     // Asked again: the first question is cancelled and its prompt closed.
     let (tx2, _rx2) = std::sync::mpsc::channel();
-    let second = core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Credentials(ask(tx2)))));
+    let second = core.update(CoreMsg::from(Finished::Transfer(0, crate::transfer::TransferEvent::Credentials(ask(tx2)))));
     assert!(rx1.recv().unwrap().is_none());
     assert!(closed(&second));
     assert!(second.events.iter().any(|e| matches!(e, Event::Prompt(Prompt::Credentials(_)))));
     // The transport gave up: the open prompt closes.
-    let done = core.update(CoreMsg::from(Finished::Transfer(crate::transfer::TransferEvent::Done(Err(
+    let done = core.update(CoreMsg::from(Finished::Transfer(0, crate::transfer::TransferEvent::Done(Err(
         crate::git::GitError::Message("nope".into()),
     )))));
     assert!(closed(&done));

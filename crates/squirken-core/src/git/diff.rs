@@ -36,6 +36,8 @@ pub struct FileDiff {
     pub binary: bool,
     pub additions: usize,
     pub deletions: usize,
+    /// Cut short: past the line cap only the counts are kept, past the byte cap not even those.
+    pub too_large: bool,
 }
 
 impl FileDiff {
@@ -47,6 +49,11 @@ impl FileDiff {
             .unwrap_or("(unknown)")
     }
 }
+
+/// Diff lines kept per displayed file; a bigger patch shows only its +/- counts.
+const MAX_DIFF_LINES: usize = 100_000;
+/// A file bigger than this (either side) isn't diffed, nor read whole for previews.
+const MAX_DIFF_BYTES: u64 = 16 << 20;
 
 fn default_options() -> DiffOptions {
     let mut opts = DiffOptions::new();
@@ -100,26 +107,33 @@ fn options_for(path: Option<&str>) -> DiffOptions {
 }
 
 fn unstaged_in(repo: &Repository, path: Option<&str>) -> Result<Vec<FileDiff>> {
-    let mut opts = options_for(path);
-    opts.include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .show_untracked_content(true);
-    let diff = repo.diff_index_to_workdir(None, Some(&mut opts))?;
-    collect(&diff)
+    collect(&unstaged_diff(repo, options_for(path))?)
 }
 
 fn staged_in(repo: &Repository, path: Option<&str>) -> Result<Vec<FileDiff>> {
-    let mut opts = options_for(path);
-    let head_tree = repo.head().ok().and_then(|h| h.peel_to_tree().ok());
-    let diff = repo.diff_tree_to_index(head_tree.as_ref(), None, Some(&mut opts))?;
-    collect(&diff)
+    collect(&staged_diff(repo, options_for(path))?)
+}
+
+/// Index → working tree with `opts`, untracked files shown as all-additions patches.
+fn unstaged_diff(repo: &Repository, mut opts: DiffOptions) -> Result<Diff<'_>> {
+    opts.include_untracked(true).recurse_untracked_dirs(true).show_untracked_content(true);
+    Ok(repo.diff_index_to_workdir(None, Some(&mut opts))?)
+}
+
+/// HEAD's tree (none when unborn) → index with `opts`.
+fn staged_diff(repo: &Repository, mut opts: DiffOptions) -> Result<Diff<'_>> {
+    Ok(repo.diff_tree_to_index(head_tree(repo).as_ref(), None, Some(&mut opts))?)
+}
+
+fn head_tree(repo: &Repository) -> Option<git2::Tree<'_>> {
+    repo.head().ok().and_then(|h| h.peel_to_tree().ok())
 }
 
 fn commit_in(repo: &Repository, oid: &str, path: Option<&str>) -> Result<Vec<FileDiff>> {
     collect(&commit_diff(repo, oid, path)?)
 }
 
-/// [`commit`] with the +/- counts only: every `hunks` is empty.
+/// [`commit`] with the +/- counts only: every `hunks` is empty, no line is copied out.
 pub fn commit_stats(repo: &Repository, oid: &str) -> Result<Vec<FileDiff>> {
     collect_lines(&commit_diff(repo, oid, None)?, 0)
 }
@@ -149,7 +163,7 @@ pub type Versions = (Option<Vec<u8>>, Option<Vec<u8>>);
 
 /// Raw bytes of a file before and after a diff — for previews of binary
 /// content such as images. Either side is `None` when the file doesn't exist
-/// there (added / deleted).
+/// there (added / deleted) or is bigger than [`MAX_DIFF_BYTES`] (never read whole).
 pub fn file_versions(
     repo: &Repository,
     side: DiffSide<'_>,
@@ -158,33 +172,41 @@ pub fn file_versions(
 ) -> Result<Versions> {
     use std::path::Path;
 
+    let odb = repo.odb()?;
+    // The size from the object header first: a huge blob is never loaded.
+    let blob = |id: Oid| -> Result<Option<Vec<u8>>> {
+        if odb.read_header(id)?.0 as u64 > MAX_DIFF_BYTES {
+            return Ok(None);
+        }
+        Ok(Some(repo.find_blob(id)?.content().to_vec()))
+    };
     let from_tree = |tree: Option<git2::Tree<'_>>, path: Option<&str>| -> Result<Option<Vec<u8>>> {
         let (Some(tree), Some(path)) = (tree, path) else {
             return Ok(None);
         };
         match tree.get_path(Path::new(path)) {
-            Ok(entry) => Ok(Some(repo.find_blob(entry.id())?.content().to_vec())),
+            Ok(entry) => blob(entry.id()),
             Err(_) => Ok(None),
         }
     };
     let from_index = |path: Option<&str>| -> Result<Option<Vec<u8>>> {
         let Some(path) = path else { return Ok(None) };
         match repo.index()?.get_path(Path::new(path), 0) {
-            Some(entry) => Ok(Some(repo.find_blob(entry.id)?.content().to_vec())),
+            Some(entry) => blob(entry.id),
             None => Ok(None),
         }
     };
-    let head_tree = || repo.head().ok().and_then(|h| h.peel_to_tree().ok());
+    let from_disk = |path: Option<&str>| -> Option<Vec<u8>> {
+        let full = repo.workdir()?.join(path?);
+        if std::fs::metadata(&full).ok()?.len() > MAX_DIFF_BYTES {
+            return None;
+        }
+        std::fs::read(full).ok()
+    };
 
     Ok(match side {
-        DiffSide::Unstaged => {
-            let new = match (new_path, repo.workdir()) {
-                (Some(p), Some(root)) => std::fs::read(root.join(p)).ok(),
-                _ => None,
-            };
-            (from_index(old_path)?, new)
-        }
-        DiffSide::Staged => (from_tree(head_tree(), old_path)?, from_index(new_path)?),
+        DiffSide::Unstaged => (from_index(old_path)?, from_disk(new_path)),
+        DiffSide::Staged => (from_tree(head_tree(repo), old_path)?, from_index(new_path)?),
         DiffSide::Commit(oid) => {
             let commit = repo.find_commit(Oid::from_str(oid)?)?;
             let parent = commit.parent(0).ok().and_then(|c| c.tree().ok());
@@ -232,17 +254,9 @@ impl HunkOp {
 /// The diff `op` acts on, limited to `path`, built with the same options as
 /// the displayed one so hunk boundaries line up. `reverse` flips its direction.
 fn hunk_diff<'r>(repo: &'r Repository, path: &str, op: HunkOp, reverse: bool) -> Result<Diff<'r>> {
-    let mut opts = default_options();
-    opts.pathspec(path).disable_pathspec_match(true).reverse(reverse);
-    if op.on_staged() {
-        let head_tree = repo.head().ok().and_then(|h| h.peel_to_tree().ok());
-        Ok(repo.diff_tree_to_index(head_tree.as_ref(), None, Some(&mut opts))?)
-    } else {
-        opts.include_untracked(true)
-            .recurse_untracked_dirs(true)
-            .show_untracked_content(true);
-        Ok(repo.diff_index_to_workdir(None, Some(&mut opts))?)
-    }
+    let mut opts = options_for(Some(path));
+    opts.reverse(reverse);
+    if op.on_staged() { staged_diff(repo, opts) } else { unstaged_diff(repo, opts) }
 }
 
 /// Stage, unstage or discard hunk `index` of `path`'s unstaged / staged diff,
@@ -297,43 +311,25 @@ pub fn apply_hunk(repo: &Repository, path: &str, index: usize, header: &str, op:
     Ok(())
 }
 
-/// Convert a `git2::Diff` into owned `FileDiff`s with hunk/line detail.
+/// Convert a `git2::Diff` into owned `FileDiff`s with hunk/line detail, within [`MAX_DIFF_LINES`] / [`MAX_DIFF_BYTES`].
 fn collect(diff: &Diff) -> Result<Vec<FileDiff>> {
-    collect_lines(diff, usize::MAX)
+    collect_lines(diff, MAX_DIFF_LINES)
 }
 
 /// `collect` keeping the lines of files with at most `max_lines` of them (0: counts only).
 fn collect_lines(diff: &Diff, max_lines: usize) -> Result<Vec<FileDiff>> {
-    Ok(collect_capped(diff, max_lines, u64::MAX)?.into_iter().map(|(f, _)| f).collect())
+    Ok(collect_capped(diff, max_lines, MAX_DIFF_BYTES)?.into_iter().map(|(f, _)| f).collect())
 }
 
-/// A file's diff, and whether it was cut short (see [`changes_capped`]).
-pub type CappedDiff = (FileDiff, bool);
+/// A file's diff and its delta's status.
+pub type CappedDiff = (FileDiff, git2::Delta);
 
-/// [`staged`] then [`unstaged`] for previews, each file flagged when it was cut short:
+/// [`staged`] then [`unstaged`] for previews, each file flagged (`too_large`) when it was cut short:
 /// past `max_lines` diff lines only the counts are kept, past `max_bytes` (either side)
 /// not even those — the patch isn't built at all.
-pub fn changes_capped(
-    repo: &Repository,
-    staged: bool,
-    unstaged: bool,
-    max_lines: usize,
-    max_bytes: u64,
-) -> Result<(Vec<CappedDiff>, Vec<CappedDiff>)> {
-    let staged = if staged {
-        let mut opts = options_for(None);
-        let head_tree = repo.head().ok().and_then(|h| h.peel_to_tree().ok());
-        collect_capped(&repo.diff_tree_to_index(head_tree.as_ref(), None, Some(&mut opts))?, max_lines, max_bytes)?
-    } else {
-        Vec::new()
-    };
-    let unstaged = if unstaged {
-        let mut opts = options_for(None);
-        opts.include_untracked(true).recurse_untracked_dirs(true).show_untracked_content(true);
-        collect_capped(&repo.diff_index_to_workdir(None, Some(&mut opts))?, max_lines, max_bytes)?
-    } else {
-        Vec::new()
-    };
+pub fn changes_capped(repo: &Repository, max_lines: usize, max_bytes: u64) -> Result<(Vec<CappedDiff>, Vec<CappedDiff>)> {
+    let staged = collect_capped(&staged_diff(repo, default_options())?, max_lines, max_bytes)?;
+    let unstaged = collect_capped(&unstaged_diff(repo, default_options())?, max_lines, max_bytes)?;
     Ok((staged, unstaged))
 }
 
@@ -359,10 +355,13 @@ fn collect_capped(diff: &Diff, max_lines: usize, max_bytes: u64) -> Result<Vec<C
         let mut additions = 0;
         let mut deletions = 0;
         let mut binary = delta.flags().is_binary();
+        let status = delta.status();
         let huge = delta.old_file().size().max(delta.new_file().size()) > max_bytes;
         let patch = if huge { None } else { git2::Patch::from_diff(diff, idx)? };
         let mut too_large = huge;
         if let Some(patch) = &patch {
+            // Binary content is only detected once the patch has loaded it.
+            binary = patch.delta().flags().is_binary();
             let (context, added, removed) = patch.line_stats()?;
             additions = added;
             deletions = removed;
@@ -403,7 +402,7 @@ fn collect_capped(diff: &Diff, max_lines: usize, max_bytes: u64) -> Result<Vec<C
             binary = true;
         }
 
-        files.push((FileDiff { old_path, new_path, hunks, binary, additions, deletions }, too_large));
+        files.push((FileDiff { old_path, new_path, hunks, binary, additions, deletions, too_large }, status));
     }
     Ok(files)
 }
@@ -668,6 +667,34 @@ mod tests {
         // The root commit has no old side.
         let f = first.to_string();
         assert_eq!(file_versions(&t.repo, DiffSide::Commit(&f), None, p).unwrap(), (None, bytes("v1")));
+    }
+
+    #[test]
+    fn content_with_nul_bytes_is_binary_on_both_sides() {
+        let t = TestRepo::new();
+        t.commit_file("base.txt", "x\n", "init");
+        std::fs::write(t.workdir().join("blob.dat"), b"a\0b\0c").unwrap();
+        crate::git::status::stage(&t.repo, "blob.dat").unwrap();
+        std::fs::write(t.workdir().join("blob.dat"), b"a\0b\0d").unwrap();
+
+        for file in [staged_file(&t.repo, "blob.dat"), unstaged_file(&t.repo, "blob.dat")] {
+            let file = file.unwrap().expect("changed");
+            assert!(file.binary, "{file:?}");
+            assert!(file.hunks.is_empty());
+        }
+    }
+
+    #[test]
+    fn file_versions_skip_sides_past_the_byte_cap() {
+        let t = TestRepo::new();
+        let big = "x".repeat(MAX_DIFF_BYTES as usize + 1);
+        t.commit_file("big.txt", &big, "big");
+        std::fs::write(t.workdir().join("big.txt"), &big[1..]).unwrap();
+        let p = Some("big.txt");
+        let (old, new) = file_versions(&t.repo, DiffSide::Unstaged, p, p).unwrap();
+        assert_eq!((old, new.map(|n| n.len())), (None, Some(MAX_DIFF_BYTES as usize)));
+        let file = unstaged_file(&t.repo, "big.txt").unwrap().unwrap();
+        assert!(file.hunks.is_empty() && file.additions == 0, "not diffed");
     }
 
     #[test]

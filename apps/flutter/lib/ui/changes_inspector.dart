@@ -29,7 +29,7 @@ class ChangesInspector extends StatelessWidget {
     final model = AppScope.read(context);
     // The lists follow the status and the folded sections (each row follows
     // its own state).
-    AppScope.select(context, (m) => (m.snap.status, m.foldersRev));
+    AppScope.select(context, (m) => (m.status, m.foldersRev));
     final (unstaged, staged) = model.changeSides();
     final empty = unstaged.isEmpty && staged.isEmpty;
 
@@ -432,7 +432,7 @@ class Composer extends StatelessWidget {
         m.snap.amend,
         m.snap.amendBase,
         m.snap.identity,
-        m.snap.status,
+        m.status,
         m.snap.repo?.headBranch,
       ),
     );
@@ -442,12 +442,12 @@ class Composer extends StatelessWidget {
     final tertiary = faintText(context);
     final warn = warnText(context);
     final identityOk = _identityComplete(snap);
-    final canCommit = _canCommit(snap);
+    final canCommit = _canCommit(snap, model.status);
     final mac = Theme.of(context).platform == TargetPlatform.macOS;
 
     void commit() {
       final m = AppScope.read(context);
-      if (!_canCommit(m.snap)) return;
+      if (!_canCommit(m.snap, m.status)) return;
       m.send(FfiCommand.commit(message: m.commitMessage.text));
     }
 
@@ -597,7 +597,7 @@ class Composer extends StatelessWidget {
             ),
             onPressed: canCommit ? commit : null,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(child: Text(_commitTitle(snap), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(_commitTitle(snap, model.status), maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 8),
               Opacity(
                 opacity: 0.7,
@@ -611,7 +611,7 @@ class Composer extends StatelessWidget {
   }
 
   /// What the button does: amend, conclude (or go on with) the operation in progress, or commit the staged files.
-  static String _commitTitle(FfiSnapshot snap) {
+  static String _commitTitle(FfiSnapshot snap, FfiStatus status) {
     if (snap.amend) return tr('Amend');
     switch (snap.ongoing?.op) {
       case FfiOperation_Merge():
@@ -625,7 +625,7 @@ class Composer extends StatelessWidget {
       case FfiOperation_Rebase() || FfiOperation_Conflicts() || null:
     }
     final branch = snap.repo?.headBranch;
-    final files = snap.status.staged.length;
+    final files = status.staged.length;
     if (branch != null) {
       return switch (files) {
         0 => tr('Commit to %@', [branch]),
@@ -644,10 +644,10 @@ class Composer extends StatelessWidget {
       snap.identity.name.trim().isNotEmpty && snap.identity.email.trim().isNotEmpty;
 
   /// Amends and operations in progress may have nothing staged; an empty message is reported by the core.
-  static bool _canCommit(FfiSnapshot snap) {
+  static bool _canCommit(FfiSnapshot snap, FfiStatus status) {
     final ongoing = snap.ongoing;
     final hasContent = switch (ongoing?.op) {
-      null => snap.amend ? snap.amendBase != null : snap.status.staged.isNotEmpty,
+      null => snap.amend ? snap.amendBase != null : status.staged.isNotEmpty,
       // A rebase started with git goes on with git.
       FfiOperation_Rebase(ours: false) => false,
       _ => ongoing!.conflicts.isEmpty,

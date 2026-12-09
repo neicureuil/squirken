@@ -205,6 +205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiChangedFile dco_decode_ffi_changed_file(dynamic raw);
 
   @protected
+  FfiChangesUpdate dco_decode_ffi_changes_update(dynamic raw);
+
+  @protected
   FfiCheckState dco_decode_ffi_check_state(dynamic raw);
 
   @protected
@@ -260,9 +263,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiForgeRepo dco_decode_ffi_forge_repo(dynamic raw);
-
-  @protected
-  FfiGraph dco_decode_ffi_graph(dynamic raw);
 
   @protected
   FfiGraphNode dco_decode_ffi_graph_node(dynamic raw);
@@ -368,6 +368,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiRefLabel dco_decode_ffi_ref_label(dynamic raw);
+
+  @protected
+  FfiRefs dco_decode_ffi_refs(dynamic raw);
 
   @protected
   FfiRegion dco_decode_ffi_region(dynamic raw);
@@ -912,6 +915,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiChangedFile sse_decode_ffi_changed_file(SseDeserializer deserializer);
 
   @protected
+  FfiChangesUpdate sse_decode_ffi_changes_update(SseDeserializer deserializer);
+
+  @protected
   FfiCheckState sse_decode_ffi_check_state(SseDeserializer deserializer);
 
   @protected
@@ -969,9 +975,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiForgeRepo sse_decode_ffi_forge_repo(SseDeserializer deserializer);
-
-  @protected
-  FfiGraph sse_decode_ffi_graph(SseDeserializer deserializer);
 
   @protected
   FfiGraphNode sse_decode_ffi_graph_node(SseDeserializer deserializer);
@@ -1077,6 +1080,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FfiRefLabel sse_decode_ffi_ref_label(SseDeserializer deserializer);
+
+  @protected
+  FfiRefs sse_decode_ffi_refs(SseDeserializer deserializer);
 
   @protected
   FfiRegion sse_decode_ffi_region(SseDeserializer deserializer);
@@ -1763,6 +1769,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_ffi_changes_update(
+    FfiChangesUpdate self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_ffi_check_state(FfiCheckState self, SseSerializer serializer);
 
   @protected
@@ -1839,9 +1851,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ffi_forge_repo(FfiForgeRepo self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_ffi_graph(FfiGraph self, SseSerializer serializer);
 
   @protected
   void sse_encode_ffi_graph_node(FfiGraphNode self, SseSerializer serializer);
@@ -1965,6 +1974,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ffi_ref_label(FfiRefLabel self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ffi_refs(FfiRefs self, SseSerializer serializer);
 
   @protected
   void sse_encode_ffi_region(FfiRegion self, SseSerializer serializer);

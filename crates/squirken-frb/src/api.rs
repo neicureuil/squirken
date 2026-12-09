@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
 pub use squirken_ffi::{
-    FfiCommand, FfiDiff, FfiDiffLayout, FfiEvent, FfiGraph, FfiGraphPage, FfiSnapshot, SquirkenCore,
+    FfiCommand, FfiCommitDetails, FfiConflictFile, FfiDiff, FfiDiffLayout, FfiEvent, FfiGraphPage, FfiRefs, FfiSnapshot,
+    FfiStatus, SquirkenCore,
 };
 
 use crate::Forward;
@@ -13,8 +14,7 @@ use crate::frb_generated::StreamSink;
 
 /// What the core tells the front end, in order.
 pub enum CoreSignal {
-    /// The state changed: pull `snapshot()`; also `graph()` when `graph_rev`
-    /// moved and `diff()` when `diff_rev` moved.
+    /// The state changed: pull `snapshot()`, and what its revisions say moved.
     Change { revision: u64, graph_rev: u64, diff_rev: u64 },
     Event(FfiEvent),
 }
@@ -65,23 +65,34 @@ impl CoreHandle {
         self.core.send(command);
     }
 
-    /// Everything but the graph and the diff body (cheap: pulled on every change).
+    /// Everything cheap — pulled on every change; the long lists come from their own getters.
     #[frb(sync)]
     pub fn snapshot(&self) -> FfiSnapshot {
         self.core.snapshot()
     }
 
-    /// Everything but the graph and the diff body, the long lists (refs,
-    /// status, commit details) only when asked for — pulled on every change;
-    /// see `SquirkenCore::snapshot_parts`.
+    /// The branches, tags and stashes — pulled when `refs_rev` moves.
     #[frb(sync)]
-    pub fn snapshot_parts(&self, refs: bool, status: bool, details: bool) -> FfiSnapshot {
-        self.core.snapshot_parts(refs, status, details)
+    pub fn refs(&self) -> FfiRefs {
+        self.core.refs()
     }
 
-    /// The whole commit graph.
-    pub fn graph(&self) -> FfiGraph {
-        self.core.graph()
+    /// The working tree's status — pulled when `status_rev` moves.
+    #[frb(sync)]
+    pub fn status(&self) -> FfiStatus {
+        self.core.status()
+    }
+
+    /// The selected commit's details — pulled when `details_rev` moves.
+    #[frb(sync)]
+    pub fn commit_details(&self) -> Option<FfiCommitDetails> {
+        self.core.commit_details()
+    }
+
+    /// The conflicted file on screen — pulled when `diff_rev` moves.
+    #[frb(sync)]
+    pub fn conflict(&self) -> Option<FfiConflictFile> {
+        self.core.conflict()
     }
 
     /// The graph rows that changed since revision `known_rev` (all of them
@@ -96,10 +107,9 @@ impl CoreHandle {
         self.core.diff(layout)
     }
 
-    /// Every workspace repository's changes in progress (while shown) —
-    /// pulled when `changes_rev` moves, built off the UI isolate.
-    pub fn workspace_changes(&self) -> Vec<squirken_ffi::FfiRepoChanges> {
-        self.core.workspace_changes()
+    /// The workspace's changes that moved since `known_rev`, built off the UI isolate.
+    pub fn workspace_changes_since(&self, known_rev: u64) -> squirken_ffi::FfiChangesUpdate {
+        self.core.workspace_changes_since(known_rev)
     }
 
     /// The file browser's file paths — pulled when `files_rev` moves.

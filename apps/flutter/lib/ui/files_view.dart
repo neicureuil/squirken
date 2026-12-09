@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -119,8 +120,7 @@ class _FileContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final model = AppScope.read(context);
-    final (file, openPath, _) = AppScope.select(context, (m) => (m.browsedFile, m.snap.files?.openPath, m.filePagesRev));
+    final (file, openPath) = AppScope.select(context, (m) => (m.browsedFile, m.snap.files?.openPath));
     if (openPath == null) {
       return Unavailable(icon: Icons.description_outlined, title: tr('Select a file to see its content'));
     }
@@ -128,31 +128,65 @@ class _FileContent extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       HeaderBar(children: [Expanded(child: PathLabel(file.path))]),
       const Divider(height: 1),
-      Expanded(child: _body(model, file)),
+      Expanded(child: _body(file)),
     ]);
   }
 
-  Widget _body(AppModel model, FfiFileView file) => switch (file.content) {
+  Widget _body(FfiFileView file) => switch (file.content) {
         FfiFileContent_Binary() => Unavailable(icon: Icons.memory_outlined, title: tr('Binary file — not shown')),
         FfiFileContent_TooLarge(:final size) => Unavailable(
             icon: Icons.description_outlined,
             title: tr('File too large to show (%@ MiB)', [(size.toDouble() / (1024 * 1024)).toStringAsFixed(1)]),
           ),
         FfiFileContent_Text(lineCount: 0) => Unavailable(icon: Icons.description_outlined, title: tr('Empty file')),
-        FfiFileContent_Text(:final lineCount) => SelectionArea(
-            child: ListView.builder(
-              itemCount: lineCount,
-              itemBuilder: (context, i) {
-                final line = model.browsedLine(i);
-                return CodeLine(
-                  number: i + 1,
-                  text: line?.text ?? '',
-                  spans: line?.spans ?? const [],
-                  kind: FfiLineKind.context,
-                  marker: false,
-                );
-              },
-            ),
-          ),
+        FfiFileContent_Text(:final lineCount) => _FileLines(count: lineCount),
       };
+}
+
+/// The open file's lines, lazily: the pages of the rows built are fetched after the frame, not from the builder.
+class _FileLines extends StatefulWidget {
+  const _FileLines({required this.count});
+  final int count;
+
+  @override
+  State<_FileLines> createState() => _FileLinesState();
+}
+
+class _FileLinesState extends State<_FileLines> {
+  /// The rows built since the last fetch (`null`: none).
+  (int, int)? _built;
+
+  void _noteBuilt(int i) {
+    final built = _built;
+    if (built == null) WidgetsBinding.instance.addPostFrameCallback((_) => _fetch());
+    _built = built == null ? (i, i) : (min(built.$1, i), max(built.$2, i));
+  }
+
+  void _fetch() {
+    final built = _built;
+    _built = null;
+    if (mounted && built != null) AppScope.read(context).loadBrowsedLines(built.$1, built.$2);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.read(context);
+    AppScope.select(context, (m) => m.filePagesRev);
+    return SelectionArea(
+      child: ListView.builder(
+        itemCount: widget.count,
+        itemBuilder: (context, i) {
+          _noteBuilt(i);
+          final line = model.browsedLine(i);
+          return CodeLine(
+            number: i + 1,
+            text: line?.text ?? '',
+            spans: line?.spans ?? const [],
+            kind: FfiLineKind.context,
+            marker: false,
+          );
+        },
+      ),
+    );
+  }
 }

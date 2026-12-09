@@ -1,28 +1,22 @@
-//! `Core::update`'s handlers: commands from the front end, then completions of
-//! background work, then the helpers both share.
+//! `Core::update`'s handlers: commands from the front end, then completions of background work.
 
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::forge::{ForgeAccount, ForgeKind, RepoEntry};
 use crate::git::branch::SwitchOutcome;
 use crate::git::merge::{Applied, MergeOutcome, Operation};
 use crate::git::rebase::RebaseRun;
-use crate::git::remote::{PullOutcome, PushOutcome, RemoteProgress};
-use crate::git::repo::Identity;
 use crate::git::stash::AutoStashOutcome;
-use crate::git::tree::TreeSource;
-use crate::git::{self, GitError};
+use crate::git;
 use crate::settings::{Workspace, WorkspaceIcon};
-use crate::transfer::{self, TransferDone, TransferEvent};
+use crate::transfer;
 use crate::update::{self, InstallEvent};
 use crate::watcher::{RepoChange, WatchEvent};
 
-use super::command::{
-    AfterOp, AutoStashTarget, Command, ComposerEdit, ConflictOp, Finished, Event, IconChoice, Prompt, PromptKind,
-};
+use super::command::{AfterOp, AutoStashTarget, Command, ComposerEdit, ConflictOp, Finished, Event, IconChoice, Prompt};
+use super::ops::{create_branch, write_guard};
 use super::state::{
-    BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, Selection, Transfer, UpdateState, View,
+    BulkKind, DiffRequest, EditSession, FileBrowser, ForgeConn, Selection, UpdateState, View,
     repo_display_name,
 };
 use super::{Core, Effect, PAGE, load};
@@ -77,10 +71,9 @@ impl Core {
                 let changed = index != self.state.settings.active_workspace;
                 if changed {
                     self.state.settings.active_workspace = index;
-                    self.state.settings.save();
+                    self.save_settings();
                     self.state.summaries.clear();
-                    self.state.changes.clear();
-                    self.state.touch_changes();
+                    self.state.clear_changes();
                     let keep = self
                         .state
                         .repo_path
@@ -131,7 +124,7 @@ impl Core {
                     a if to <= a && a < from => a + 1,
                     a => a,
                 };
-                self.state.settings.save();
+                self.save_settings();
             }
             Command::UpdateWorkspace { index, name, identity, color, icon } => {
                 let name = name.trim().to_string();
@@ -152,7 +145,7 @@ impl Core {
                 ws.identity = identity;
                 ws.color = color;
                 ws.icon = icon;
-                self.state.settings.save();
+                self.save_settings();
                 self.state.settings.prune_icons();
                 if index == self.state.settings.active_workspace {
                     self.refresh_identity();
@@ -172,7 +165,7 @@ impl Core {
                     if index < settings.active_workspace {
                         settings.active_workspace -= 1;
                     }
-                    settings.save();
+                    self.save_settings();
                 }
                 self.state.settings.prune_icons();
             }
@@ -180,11 +173,9 @@ impl Core {
                 if let Some(ws) = self.state.settings.active_mut() {
                     ws.repos.retain(|p| p != &path);
                 }
-                self.state.settings.save();
+                self.save_settings();
                 self.state.summaries.remove(&path);
-                if self.state.changes.remove(&path).is_some() {
-                    self.state.touch_changes();
-                }
+                self.state.remove_changes(&path);
                 if self.state.repo_path.as_deref() == Some(path.as_path()) {
                     self.close_repo();
                 }
@@ -200,8 +191,7 @@ impl Core {
                 if shown {
                     self.refresh_summaries();
                 } else if was {
-                    self.state.changes.clear();
-                    self.state.touch_changes();
+                    self.state.clear_changes();
                 }
             }
             Command::FetchAll => self.start_bulk(BulkKind::Fetch),
@@ -244,10 +234,11 @@ impl Core {
             Command::CheckoutCommit(oid) => {
                 let Some(path) = self.open_path() else { return };
                 self.state.busy = Some("Checking out commit…".into());
+                let generation = self.internal.repo_gen;
                 self.blocking(move || {
                     let result =
                         git::repo::open(&path).and_then(|repo| git::branch::checkout_commit(&repo, &oid));
-                    Finished::CheckoutCommitAttempted(result, oid)
+                    Finished::CheckoutCommitAttempted(generation, result, oid)
                 });
             }
             Command::SetBranchesHidden { refs, hidden } => self.update_ref_filter(|f| {
@@ -270,26 +261,31 @@ impl Core {
             Command::SwitchBranch(name) => {
                 let Some(path) = self.open_path() else { return };
                 self.state.busy = Some(format!("Switching to {name}…"));
+                let generation = self.internal.repo_gen;
                 self.blocking(move || {
                     let result = git::repo::open(&path).and_then(|repo| git::branch::switch(&repo, &name));
-                    Finished::SwitchAttempted(name, result)
+                    Finished::SwitchAttempted(generation, name, result)
                 });
             }
             Command::CheckoutRemote(name) => {
                 let Some(path) = self.open_path() else { return };
                 self.state.busy = Some(format!("Checking out {name}…"));
+                let generation = self.internal.repo_gen;
                 self.blocking(move || {
                     let result = git::repo::open(&path).and_then(|repo| git::branch::checkout_remote(&repo, &name));
                     // Thread the *local* branch name through SwitchAttempted so
                     // the auto-stash flow targets the branch we actually created.
                     match result {
-                        Ok((local, outcome)) => Finished::SwitchAttempted(local, Ok(outcome)),
-                        Err(e) => Finished::SwitchAttempted(name, Err(e)),
+                        Ok((local, outcome)) => Finished::SwitchAttempted(generation, local, Ok(outcome)),
+                        Err(e) => Finished::SwitchAttempted(generation, name, Err(e)),
                     }
                 });
             }
             Command::AutoStash(target) => {
                 let Some(path) = self.open_path() else { return };
+                if !self.answers_open_repo() {
+                    return;
+                }
                 match target {
                     AutoStashTarget::Branch(branch) => {
                         self.state.busy = Some(format!("Stashing & switching to {branch}…"));
@@ -311,12 +307,13 @@ impl Core {
                 let Some(path) = self.open_path() else { return };
                 let name = name.trim().to_string();
                 self.state.busy = Some(format!("Switching to {name}…"));
+                let generation = self.internal.repo_gen;
                 self.blocking(move || {
                     let result = git::repo::open(&path).and_then(|repo| {
                         create_branch(&repo, &name, target.as_deref())?;
                         git::branch::switch(&repo, &name)
                     });
-                    Finished::BranchCreated(name, result)
+                    Finished::BranchCreated(generation, name, result)
                 });
             }
             Command::DeleteBranch(name) => {
@@ -342,9 +339,21 @@ impl Core {
             }
             Command::PlanRebase(oid) => {
                 let Some(path) = self.open_path() else { return };
+                let generation = self.internal.repo_gen;
                 self.blocking(move || {
-                    let result = git::repo::open(&path).and_then(|repo| git::rebase::plan(&repo, &oid));
-                    Finished::RebasePlanned(result)
+                    let repo = match git::repo::open(&path) {
+                        Ok(repo) => repo,
+                        Err(e) => return Finished::RebasePlanned(generation, Err(e)),
+                    };
+                    let fast_forward = {
+                        let _writing = write_guard();
+                        git::rebase::fast_forward(&repo, &oid)
+                    };
+                    match fast_forward {
+                        Ok(None) => Finished::RebasePlanned(generation, git::rebase::plan(&repo, &oid)),
+                        Ok(Some(to)) => Finished::GitOpDone(Some(format!("Fast-forwarded to {to}")), AfterOp::Reload, Ok(())),
+                        Err(e) => Finished::RebasePlanned(generation, Err(e)),
+                    }
                 });
             }
             Command::RebaseSetAction(i, action) => {
@@ -360,7 +369,11 @@ impl Core {
                     }
                 }
             }
-            Command::RunRebase { autostash } => self.conflict_op(ConflictOp::Rebase { autostash }, false),
+            Command::RunRebase { autostash } => {
+                if self.answers_open_repo() {
+                    self.conflict_op(ConflictOp::Rebase { autostash }, false);
+                }
+            }
             Command::CancelRebase => {
                 if !self.state.rebase_running {
                     self.state.rebase = None;
@@ -393,7 +406,11 @@ impl Core {
 
             // --- merging & conflicts --------------------------------------
             Command::MergeInto(rev) => self.conflict_op(ConflictOp::Merge(rev), false),
-            Command::ResolveConflicts(op) => self.conflict_op(op, true),
+            Command::ResolveConflicts(op) => {
+                if self.answers_open_repo() {
+                    self.conflict_op(op, true);
+                }
+            }
             Command::Abort => {
                 let done = match self.state.ongoing.as_ref().map(|o| &o.op) {
                     Some(Operation::Merge) => "Merge aborted",
@@ -462,6 +479,9 @@ impl Core {
             }
             Command::ForcePush(branch) => {
                 let Some(path) = self.open_path() else { return };
+                if !self.answers_open_repo() {
+                    return;
+                }
                 self.start_transfer("Force pushing");
                 self.transport(transfer::push_op(path, None, branch, true));
             }
@@ -619,7 +639,10 @@ impl Core {
                     }
                     self.state.rebase_running = true;
                     self.state.busy = Some("Continuing the rebase…".into());
-                    self.blocking(move || Finished::RebaseResumed(git::rebase::resume(&path, &message, &identity)));
+                    let generation = self.internal.repo_gen;
+                    self.blocking(move || {
+                        Finished::RebaseResumed(generation, git::rebase::resume(&path, &message, &identity))
+                    });
                     return;
                 }
                 let amend = self.state.amend;
@@ -652,7 +675,7 @@ impl Core {
                 self.internal.git_identity = identity.clone();
                 self.state.settings.author_name = identity.name.clone();
                 self.state.settings.author_email = identity.email.clone();
-                self.state.settings.save();
+                self.save_settings();
                 self.refresh_identity();
                 if self.state.repo_path.is_some() {
                     self.git_op(None, move |repo| git::repo::write_identity(repo, &identity));
@@ -660,7 +683,7 @@ impl Core {
             }
             Command::SetFetchPrune(on) => {
                 self.state.settings.fetch.prune = on;
-                self.state.settings.save();
+                self.save_settings();
             }
             Command::ConnectForge { kind, url, token } => {
                 let token = token.trim().to_string();
@@ -681,6 +704,10 @@ impl Core {
                 if token.is_empty() {
                     return;
                 }
+                if let Some(refused) = url.as_deref().and_then(crate::forge::insecure_server) {
+                    self.notify_error(refused);
+                    return;
+                }
                 self.state.forge_connecting = true;
                 self.spawn(Effect::future(async move {
                     let result = match (kind, url.clone()) {
@@ -692,17 +719,17 @@ impl Core {
                 }));
             }
             Command::ForgeSearch { account, query } => {
-                let Some(conn) = self.state.forges.iter_mut().find(|f| f.account.id() == account) else {
+                let Some(target) = self.state.forge(&account).map(|f| f.account.clone()) else {
                     self.notify_error("Connect an account in Settings first.".into());
                     return;
                 };
-                let Some(token) = crate::auth::load_forge_token(&conn.account) else {
-                    let label = conn.account.label();
-                    self.notify_error(format!("No token for {label} — reconnect it in Settings."));
+                let Some(token) = self.forge_token(&target) else {
+                    self.notify_error(format!("No token for {} — reconnect it in Settings.", target.label()));
                     return;
                 };
-                conn.busy = true;
-                let target = conn.account.clone();
+                if let Some(conn) = self.state.forges.iter_mut().find(|f| f.account.id() == account) {
+                    conn.busy = true;
+                }
                 self.spawn(Effect::future(async move {
                     let result = list_or_search(target, token, query.trim().to_string()).await;
                     Finished::ForgeReposLoaded { account, result }.into()
@@ -714,8 +741,9 @@ impl Core {
                 };
                 let conn = self.state.forges.remove(pos);
                 let _ = crate::auth::delete_forge_token(&conn.account);
+                self.internal.forge_tokens.remove(&id);
                 self.state.settings.forge_accounts.retain(|a| a.id() != id);
-                self.state.settings.save();
+                self.save_settings();
                 self.sync_forge_link();
             }
             Command::CheckForUpdates { interactive } => {
@@ -779,11 +807,16 @@ impl Core {
                 if poll {
                     self.internal.polling = false;
                 }
-                let Ok(status) = result else { return };
                 // Another repo's, or older than a status already applied.
                 if generation != self.internal.repo_gen || seq < self.internal.status_applied {
                     return;
                 }
+                let status = match result {
+                    Ok(status) => status,
+                    // A poll failing (a repo mid-rewrite) stays quiet: the next one will tell.
+                    Err(_) if poll => return,
+                    Err(e) => return self.notify_error(format!("Couldn't read the working tree: {e}")),
+                };
                 self.internal.status_applied = seq;
                 // The open repo's column of the side-by-side changes follows its edits.
                 if let Some(path) = self.open_path().filter(|p| self.state.changes.contains_key(p)) {
@@ -800,17 +833,17 @@ impl Core {
                     // Same files: only the open one may have changed.
                     self.refresh_working_files(false);
                 } else {
-                    // Clean ↔ dirty adds or removes the graph's WIP row: rebuild.
-                    if status.is_clean() != self.state.status.is_clean() {
-                        self.reload();
-                        return;
-                    }
+                    // Clean ↔ dirty adds or removes the graph's WIP row.
+                    let wip_moved = status.is_clean() != self.state.status.is_clean();
                     // The WIP row's file count rides on `status`, not the
                     // graph: front ends drawing it watch `status_rev`.
                     let count_moved = status.total_changes() != self.state.status.total_changes();
                     self.state.status = status;
                     self.state.touch_status();
-                    // After the status: the file list is built from it.
+                    // After the status: the graph page and the file list are built from it.
+                    if wip_moved {
+                        self.load_graph_page();
+                    }
                     self.refresh_working_files(true);
                     // The overview row counts the changes.
                     if count_moved && let Some(path) = self.open_path() {
@@ -837,17 +870,20 @@ impl Core {
             Finished::ChangesLoaded(path, result) => {
                 // Dropped if the view closed or the repo left the workspace meanwhile.
                 if self.state.changes_shown && self.state.workspace().is_some_and(|ws| ws.contains(&path)) {
-                    let result = result.map_err(|e| e.to_string());
-                    if self.state.changes.get(&path).map(|r| &**r) != Some(&result) {
-                        self.state.changes.insert(path, std::sync::Arc::new(result));
-                        self.state.touch_changes();
-                    }
+                    self.state.set_changes(path, result.map_err(|e| e.to_string()));
                 }
             }
             Finished::SummaryLoaded(path, result) => {
                 // Ignore rows for repos that left the workspace meanwhile.
                 if self.state.workspace().is_some_and(|ws| ws.contains(&path)) {
-                    self.state.summaries.insert(path, result.map_err(|e| e.to_string()));
+                    let branch = |s: Option<&Result<git::summary::RepoSummary, String>>| {
+                        s.and_then(|s| s.as_ref().ok()).map(|s| s.head_branch.clone())
+                    };
+                    let result = result.map_err(|e| e.to_string());
+                    if branch(self.state.summaries.get(&path)) != branch(Some(&result)) {
+                        self.state.touch_changes(&path);
+                    }
+                    self.state.summaries.insert(path, result);
                 }
             }
             Finished::BulkDone(path, result) => {
@@ -896,41 +932,43 @@ impl Core {
                 }
             }
             Finished::CommitDetailsLoaded(_, Err(e)) => self.notify_error(e.to_string()),
-            Finished::CheckoutCommitAttempted(Ok(SwitchOutcome::Switched), oid) => {
+            Finished::CheckoutCommitAttempted(_, Ok(SwitchOutcome::Switched), oid) => {
                 self.state.busy = None;
                 self.notify_success(format!("Checked out {}", git::short_hex(&oid)));
                 self.reload();
             }
-            Finished::CheckoutCommitAttempted(Ok(SwitchOutcome::WouldConflict), oid) => {
+            Finished::CheckoutCommitAttempted(generation, Ok(SwitchOutcome::WouldConflict), oid) => {
                 self.state.busy = None;
-                self.emit(Event::Prompt(Prompt::AutoStash(AutoStashTarget::Commit(oid))));
+                self.prompt(generation, Prompt::AutoStash(AutoStashTarget::Commit(oid)));
             }
-            Finished::CheckoutCommitAttempted(Err(e), _) => {
+            Finished::CheckoutCommitAttempted(_, Err(e), _) => {
                 self.state.busy = None;
                 self.notify_error(e.to_string());
             }
-            Finished::SwitchAttempted(branch, Ok(SwitchOutcome::Switched)) => {
+            Finished::SwitchAttempted(_, branch, Ok(SwitchOutcome::Switched)) => {
                 self.state.busy = None;
                 self.notify_success(format!("Switched to {branch}"));
                 self.reload();
             }
-            Finished::BranchCreated(branch, Ok(SwitchOutcome::Switched)) => {
+            Finished::BranchCreated(_, branch, Ok(SwitchOutcome::Switched)) => {
                 self.state.busy = None;
                 self.notify_success(format!("Created and switched to {branch}"));
                 self.reload();
             }
             // Created but blocked by local changes: show it, then offer to auto-stash.
-            Finished::BranchCreated(branch, Ok(SwitchOutcome::WouldConflict)) => {
+            Finished::BranchCreated(generation, branch, Ok(SwitchOutcome::WouldConflict)) => {
                 self.reload();
-                self.done(Finished::SwitchAttempted(branch, Ok(SwitchOutcome::WouldConflict)));
+                self.done(Finished::SwitchAttempted(generation, branch, Ok(SwitchOutcome::WouldConflict)));
             }
-            Finished::BranchCreated(branch, Err(e)) => self.done(Finished::SwitchAttempted(branch, Err(e))),
-            Finished::SwitchAttempted(branch, Ok(SwitchOutcome::WouldConflict)) => {
+            Finished::BranchCreated(generation, branch, Err(e)) => {
+                self.done(Finished::SwitchAttempted(generation, branch, Err(e)))
+            }
+            Finished::SwitchAttempted(generation, branch, Ok(SwitchOutcome::WouldConflict)) => {
                 // Local changes block the checkout — offer to auto-stash them.
                 self.state.busy = None;
-                self.emit(Event::Prompt(Prompt::AutoStash(AutoStashTarget::Branch(branch))));
+                self.prompt(generation, Prompt::AutoStash(AutoStashTarget::Branch(branch)));
             }
-            Finished::SwitchAttempted(_, Err(e)) => {
+            Finished::SwitchAttempted(_, _, Err(e)) => {
                 self.state.busy = None;
                 self.notify_error(e.to_string());
             }
@@ -975,33 +1013,38 @@ impl Core {
                 }
                 self.notify_error(e.to_string());
             }
-            Finished::RebasePlanned(Ok(plan)) => {
-                self.state.rebase = Some(plan);
-                self.state.rebase_running = false;
-                self.emit(Event::Prompt(Prompt::RebaseEditor));
+            Finished::RebasePlanned(generation, Ok(plan)) => {
+                if self.is_open_gen(generation) {
+                    self.state.rebase = Some(plan);
+                    self.state.rebase_running = false;
+                }
+                self.prompt(generation, Prompt::RebaseEditor);
             }
-            Finished::RebasePlanned(Err(e)) => self.notify_error(e.to_string()),
-            Finished::RebaseDone(autostash, result) => self.rebase_done(Some(ConflictOp::Rebase { autostash }), result),
-            Finished::RebaseResumed(result) => {
+            Finished::RebasePlanned(_, Err(e)) => self.notify_error(e.to_string()),
+            Finished::RebaseDone(generation, autostash, result) => {
+                self.rebase_done(generation, Some(ConflictOp::Rebase { autostash }), result)
+            }
+            Finished::RebaseResumed(generation, result) => {
                 // Going on committed the composer's message.
-                if matches!(result, Ok(RebaseRun::Finished(_) | RebaseRun::Stopped(_))) {
+                if self.is_open_gen(generation) && matches!(result, Ok(RebaseRun::Finished(_) | RebaseRun::Stopped(_))) {
                     self.emit(Event::Composer(ComposerEdit::Clear));
                 }
-                self.rebase_done(None, result);
+                self.rebase_done(generation, None, result);
             }
-            Finished::Applied(op, done, result) => {
+            Finished::Applied(generation, op, done, result) => {
                 self.state.busy = None;
                 match result {
                     Ok(Applied::Done) => self.notify_success(done),
-                    Ok(Applied::WouldConflict(files)) => self.emit(Event::Prompt(Prompt::Conflicts { op, files })),
-                    Ok(Applied::Stopped(files)) => self.stopped_on_conflicts(files),
+                    Ok(Applied::WouldConflict(files)) => self.prompt(generation, Prompt::Conflicts { op, files }),
+                    Ok(Applied::Stopped(files)) => self.stopped_on_conflicts(generation, files),
                     Err(e) => self.notify_error(e.to_string()),
                 }
                 self.reload();
             }
-            Finished::MergeDone(rev, result) => {
+            Finished::MergeDone(generation, rev, result) => {
                 self.state.busy = None;
-                let push = std::mem::take(&mut self.internal.push_after_merge);
+                // A Sync's push follows only a merge of the repository still open.
+                let push = std::mem::take(&mut self.internal.push_after_merge) && self.is_open_gen(generation);
                 match result {
                     Ok(MergeOutcome::UpToDate) => self.notify_info("Already up to date".into()),
                     Ok(MergeOutcome::FastForwarded { to }) => {
@@ -1016,9 +1059,9 @@ impl Core {
                         }
                     }
                     Ok(MergeOutcome::WouldConflict(files)) => {
-                        self.emit(Event::Prompt(Prompt::Conflicts { op: ConflictOp::Merge(rev), files }));
+                        self.prompt(generation, Prompt::Conflicts { op: ConflictOp::Merge(rev), files });
                     }
-                    Ok(MergeOutcome::Stopped(files)) => self.stopped_on_conflicts(files),
+                    Ok(MergeOutcome::Stopped(files)) => self.stopped_on_conflicts(generation, files),
                     Err(e) => self.notify_error(e.to_string()),
                 }
                 self.reload();
@@ -1034,21 +1077,20 @@ impl Core {
                 }
             }
             Finished::ConflictLoaded(_, Err(e)) => self.notify_error(e.to_string()),
-            Finished::Transfer(event) => self.handle_transfer(event),
+            Finished::Transfer(generation, event) => self.handle_transfer(generation, event),
             Finished::DiffLoaded(_, Ok(Some(loaded))) => {
-                let (request, file, image, highlight) = *loaded;
-                // A refresh that found nothing new: keep the current rows.
-                if image.is_none()
-                    && self.state.diff_image.is_none()
-                    && self.state.diff_file.as_ref() == Some(&file)
+                let load::LoadedDiff { request, file, rows, image, highlight } = *loaded;
+                // A refresh that found nothing new (same text, same image bytes): keep what is on screen.
+                if self.state.diff_image == image
+                    && self.state.diff_file.as_deref() == Some(&file)
                     && self.state.diff_request.as_ref().map(DiffRequest::path) == Some(request.path())
                 {
                     self.state.diff_request = Some(request);
                     return;
                 }
-                self.state.diff_rows = git::diff::to_side_by_side(&file);
-                self.state.diff_highlight = highlight;
-                self.state.diff_file = Some(file);
+                self.state.diff_rows = Arc::new(rows);
+                self.state.diff_highlight = highlight.map(Arc::new);
+                self.state.diff_file = Some(Arc::new(file));
                 self.state.diff_image = image;
                 self.state.diff_request = Some(request);
                 self.state.diff_rev += 1;
@@ -1137,8 +1179,9 @@ impl Core {
                 if let Err(e) = crate::auth::store_forge_token(&account, &token) {
                     self.notify_error(format!("Keychain error: {e}"));
                 }
+                self.internal.forge_tokens.insert(account.id(), token.clone());
                 self.state.settings.add_forge(account.clone());
-                self.state.settings.save();
+                self.save_settings();
                 let id = account.id();
                 match self.state.forges.iter_mut().find(|f| f.account.id() == id) {
                     Some(conn) => conn.busy = true,
@@ -1177,7 +1220,18 @@ impl Core {
                 conn.busy = false;
                 match result {
                     Ok(repos) => conn.repos = repos,
-                    Err(e) => self.notify_error(e),
+                    Err(e) => {
+                        if e == crate::forge::TOKEN_REJECTED {
+                            self.internal.forge_tokens.remove(&account);
+                        }
+                        self.notify_error(e);
+                    }
+                }
+            }
+            Finished::ForgeTokenLoaded { account, token } => {
+                // A token stored since (a reconnect) is newer; a disconnected account needs none.
+                if let Some(token) = token.filter(|_| self.state.forge(&account).is_some()) {
+                    self.internal.forge_tokens.entry(account).or_insert(token);
                 }
             }
             // An install started meanwhile owns the state.
@@ -1199,776 +1253,6 @@ impl Core {
             },
         }
     }
-
-    fn repo_loaded(&mut self, data: load::RepoData) {
-        let switching = self.state.repo_path.as_deref() != Some(data.info.path.as_path());
-        let path = data.info.path.clone();
-        self.internal.opening = None;
-        self.end_opening_busy();
-        self.state.repo_path = Some(path.clone());
-        if switching || self.state.repo_key.is_none() {
-            self.state.repo_key = Some(git::canonical(&path));
-            // A new repository gets a new watcher (the last one may have failed).
-            self.state.watcher_ok = true;
-        }
-        self.internal.decorations = Some(data.decorations.clone());
-        // Anything opened becomes part of the active workspace. Skipped on
-        // reloads of the same repo: it would only rewrite settings on disk.
-        if switching {
-            self.add_to_workspace(path.clone());
-            self.state.settings.push_recent(path.clone());
-            self.state.settings.save();
-        }
-        self.state.repo_info = Some(data.info);
-        self.sync_forge_link();
-        // Prefer git config identity over the saved default; a workspace
-        // override beats both (see `refresh_identity`).
-        if data.identity.is_complete() {
-            self.emit(Event::IdentityDetected(data.identity.clone()));
-        }
-        self.internal.git_identity = data.identity;
-        self.refresh_identity();
-        // Each list's revision moves only if it changed: a reload where
-        // nothing moved (a watcher event, a focus regained) resends nothing.
-        let mut refs_moved = false;
-        if !same_branches(&self.state.branches, &data.branches) {
-            self.state.branches = data.branches;
-            refs_moved = true;
-        }
-        if self.state.tags != data.tags {
-            self.state.tags = data.tags;
-            refs_moved = true;
-        }
-        if self.state.stashes != data.stashes {
-            self.state.stashes = data.stashes;
-            refs_moved = true;
-        }
-        if refs_moved {
-            self.state.touch_refs();
-        }
-        if self.state.status != data.status {
-            self.state.status = data.status;
-            self.state.touch_status();
-        }
-        self.state.set_graph(data.graph);
-        // The composer's commit now concludes the operation: an amend would be ignored.
-        if self.state.amend && data.ongoing.as_ref().is_some_and(|o| o.op.concludes()) {
-            self.untick_amend();
-        }
-        // An operation's prepared message came, moved on (a rebase step) or went: swap it in an unedited composer.
-        let message = |o: &Option<git::merge::Ongoing>| o.as_ref().map(|o| o.message.clone()).unwrap_or_default();
-        let (old, new) = (message(&self.state.ongoing), message(&data.ongoing));
-        if old != new {
-            if !old.is_empty() {
-                self.emit(Event::Composer(ComposerEdit::ClearIf(old)));
-            }
-            if !new.is_empty() {
-                self.emit(Event::Composer(ComposerEdit::Prefill(new)));
-            }
-        }
-        self.state.ongoing = data.ongoing;
-        // Opening a *different* repo: drop state tied to the old one (a stale
-        // diff, a commit selection whose oid won't exist here).
-        if switching {
-            self.emit(Event::RepoSwitched);
-            self.clear_diff();
-            self.close_files();
-            self.state.set_details(None);
-            self.state.selection = Selection::None;
-            self.state.amend = false;
-            self.state.amend_base = None;
-        } else if let Selection::Commit(oid) = &self.state.selection
-            && !self.state.graph.nodes.iter().any(|n| n.oid == *oid)
-        {
-            // The selected commit left the graph (amended, reset away, hidden
-            // by a filter): its details and diff are stale.
-            self.state.selection = Selection::None;
-            self.state.set_details(None);
-            self.clear_diff();
-        }
-        // A checkout or a commit may have changed the working tree.
-        self.refresh_working_files(true);
-        // A working-tree diff may have changed under a stage/unstage.
-        let first_conflict = std::mem::take(&mut self.internal.open_first_conflict)
-            .then(|| self.state.ongoing.as_ref().and_then(|o| o.conflicts.first().cloned()))
-            .flatten();
-        match (first_conflict, self.state.diff_request.clone()) {
-            (Some(path), _) => self.load_diff(DiffRequest::Unstaged(path)),
-            (None, Some(r @ (DiffRequest::Unstaged(_) | DiffRequest::Staged(_)))) => self.load_diff(r),
-            _ => {}
-        }
-        // HEAD may have moved (or been pushed) while amending.
-        if self.state.amend {
-            self.load_amend_base();
-        }
-        // The overview row for this repo is now known to be stale.
-        self.summarize(path);
-    }
-
-    fn handle_transfer(&mut self, event: TransferEvent) {
-        match event {
-            TransferEvent::Progress(progress) => {
-                let Some(t) = &mut self.state.transfer else { return };
-                match progress {
-                    RemoteProgress::Sideband(text) => t.detail = text,
-                    RemoteProgress::Transfer { received_objects, total_objects, indexed_objects, received_bytes } => {
-                        t.indeterminate = total_objects == 0;
-                        t.fraction = if total_objects > 0 {
-                            received_objects as f32 / total_objects as f32
-                        } else {
-                            0.0
-                        };
-                        t.detail = format!(
-                            "{received_objects}/{total_objects} objects · {indexed_objects} indexed · {} KiB",
-                            received_bytes / 1024
-                        );
-                    }
-                    RemoteProgress::Push { current, total, bytes } => {
-                        t.indeterminate = total == 0;
-                        t.fraction = if total > 0 { current as f32 / total as f32 } else { 0.0 };
-                        t.detail = format!("{current}/{total} objects · {} KiB", bytes / 1024);
-                    }
-                }
-            }
-            TransferEvent::Credentials(ask) => {
-                if let Some(t) = &mut self.state.transfer {
-                    t.detail = "Waiting for credentials…".into();
-                }
-                let request = ask.request.clone();
-                // A question left unanswered would block its transport forever.
-                if let Some(stale) = self.internal.credential.replace(ask) {
-                    stale.answer(None);
-                    self.emit(Event::PromptClosed(PromptKind::Credentials));
-                }
-                self.emit(Event::Prompt(Prompt::Credentials(request)));
-            }
-            TransferEvent::Done(Ok(done)) => {
-                self.state.transfer = None;
-                self.close_credentials();
-                let syncing = std::mem::take(&mut self.internal.syncing);
-                match done {
-                    TransferDone::Cloned(path) => {
-                        self.notify_success("Repository cloned".into());
-                        self.emit(Event::Navigate(View::History));
-                        self.open_repo(path);
-                        self.state.busy = Some("Opening cloned repository…".into());
-                        self.internal.busy_opening = true;
-                    }
-                    TransferDone::Pulled(outcome) => {
-                        // Sync = pull, then push local commits. A fast-forward
-                        // implies nothing was ahead; a merge pushes once it's clean.
-                        let ahead = self.state.head_branch().is_some_and(|b| b.ahead > 0);
-                        if syncing && outcome == PullOutcome::UpToDate && ahead {
-                            self.command(Command::Push);
-                            return;
-                        }
-                        match outcome {
-                            PullOutcome::MergeRequired { upstream } => {
-                                self.internal.push_after_merge = syncing;
-                                self.command(Command::MergeInto(upstream));
-                                return;
-                            }
-                            PullOutcome::FastForwarded { to } => {
-                                self.notify_success(format!("Pulled — fast-forwarded to {to}"));
-                            }
-                            PullOutcome::UpToDate => self.notify_info("Already up to date".into()),
-                        }
-                        self.reload();
-                    }
-                    TransferDone::Fetched(outcome) => {
-                        // One form per count (translations need them whole).
-                        self.notify_success(match outcome.received_objects {
-                            1 => format!("Fetched from {} · 1 object", outcome.remote),
-                            n => format!("Fetched from {} · {n} objects", outcome.remote),
-                        });
-                        self.reload();
-                    }
-                    TransferDone::Pushed { outcome, branch } => {
-                        let branch = branch.or_else(|| self.state.head_branch().map(|b| b.name.clone()));
-                        match outcome {
-                            PushOutcome::Pushed => self.notify_success(match branch {
-                                Some(branch) => format!("Pushed {branch}"),
-                                None => "Pushed".into(),
-                            }),
-                            // Rewritten history: only a force push lands, so ask first.
-                            PushOutcome::NeedsForce => self.emit(Event::Prompt(Prompt::ForcePush { branch })),
-                        }
-                        self.reload();
-                    }
-                    TransferDone::PushedTag { tag, remote } => {
-                        // Nothing local moved: no reload.
-                        self.notify_success(format!("Pushed tag {tag} to {remote}"));
-                    }
-                }
-            }
-            TransferEvent::Done(Err(e)) => {
-                self.state.transfer = None;
-                self.close_credentials();
-                self.internal.syncing = false;
-                self.notify_error(e.to_string());
-            }
-        }
-    }
-
-    /// The transport ended: a credentials question still open is moot, so
-    /// the front end's sheet closes (`PromptKind::Credentials`).
-    fn close_credentials(&mut self) {
-        if self.internal.credential.take().is_some() {
-            self.emit(Event::PromptClosed(PromptKind::Credentials));
-        }
-    }
-
-    // --- helpers ----------------------------------------------------------
-
-    /// Open the repository at `path`. Asking for another repository than the
-    /// one on screen (or already being opened) makes everything still in
-    /// flight for the previous one stale (`repo_gen`): the last request wins,
-    /// not the last load to finish.
-    pub(super) fn open_repo(&mut self, path: PathBuf) {
-        // A different repo starts fresh — don't carry the old page size.
-        if self.state.repo_path.as_deref() != Some(path.as_path()) {
-            self.state.graph_limit = PAGE;
-        }
-        let target = self.internal.opening.as_deref().or(self.state.repo_path.as_deref());
-        if target != Some(path.as_path()) {
-            self.internal.repo_gen += 1;
-            self.end_opening_busy();
-            self.internal.opening = Some(path.clone());
-        }
-        self.load_repo(path);
-    }
-
-    /// Clear the "Opening cloned repository…" line, if it is up.
-    fn end_opening_busy(&mut self) {
-        if std::mem::take(&mut self.internal.busy_opening) {
-            self.state.busy = None;
-        }
-    }
-
-    /// Read the open repository's working-tree status (`poll`: a poll, which
-    /// doesn't stack up; else a re-read after an index op).
-    fn read_status(&mut self, path: PathBuf, poll: bool) {
-        self.internal.status_seq += 1;
-        let (generation, seq) = (self.internal.repo_gen, self.internal.status_seq);
-        self.blocking(move || {
-            let result = git::repo::open(&path).and_then(|r| git::status::working_status(&r));
-            Finished::WorkingTreePolled { generation, seq, poll, result }
-        });
-    }
-
-    /// Load (or reload) the repository at `path`.
-    pub(super) fn load_repo(&mut self, path: PathBuf) {
-        let limit = self.state.graph_limit;
-        let generation = self.internal.repo_gen;
-        let filter = self.state.ref_filter_for(&path);
-        self.blocking(move || {
-            Finished::RepoLoaded(generation, load::repo_data(&path, limit, &filter).map(Box::new))
-        });
-    }
-
-    /// Rebuild the graph alone, `graph_limit` commits deep, with the labels of
-    /// the last full load — a "load more" needs nothing else (status, refs,
-    /// stashes haven't moved). Without them yet, a full reload.
-    fn load_graph_page(&mut self) {
-        let (Some(path), Some(decorations)) = (self.open_path(), self.internal.decorations.clone()) else {
-            self.reload();
-            return;
-        };
-        let limit = self.state.graph_limit;
-        let generation = self.internal.repo_gen;
-        let filter = self.state.ref_filter_for(&path);
-        let dirty = !self.state.status.is_clean();
-        self.blocking(move || {
-            Finished::GraphPage(generation, limit, load::graph_page(&path, &decorations, limit, dirty, &filter))
-        });
-    }
-
-    /// Reload the currently open repository — or the one being opened: a
-    /// load of the repo still on screen would be stale when it lands.
-    fn reload(&mut self) {
-        if let Some(path) = self.internal.opening.clone().or_else(|| self.open_path()) {
-            self.load_repo(path);
-        }
-    }
-
-    /// Re-check every repository of the active workspace, in parallel.
-    pub(super) fn refresh_summaries(&mut self) {
-        let repos = self.state.workspace().map(|ws| ws.repos.clone()).unwrap_or_default();
-        for path in repos {
-            self.summarize(path);
-        }
-    }
-
-    /// Summarize one workspace repository (and read its changes while the
-    /// side-by-side changes view is shown). The result stays keyed by the
-    /// workspace's own path, whatever path git reports.
-    fn summarize(&mut self, path: PathBuf) {
-        if self.state.changes_shown {
-            self.read_changes(path.clone());
-        }
-        self.blocking(move || {
-            let result = git::summary::summarize(&path);
-            Finished::SummaryLoaded(path, result)
-        });
-    }
-
-    /// Read one workspace repository's changes in progress (`State::changes`).
-    fn read_changes(&mut self, path: PathBuf) {
-        self.blocking(move || {
-            let result = git::changes::read(&path);
-            Finished::ChangesLoaded(path, result)
-        });
-    }
-
-    /// Run an operation that may conflict: `stop` leaves the conflicts to resolve, else `Prompt::Conflicts` asks the user.
-    fn conflict_op(&mut self, op: ConflictOp, stop: bool) {
-        let Some(path) = self.open_path() else { return };
-        let identity = self.state.identity.clone();
-        match op.clone() {
-            ConflictOp::Merge(rev) => {
-                self.state.busy = Some(format!("Merging {rev}…"));
-                self.blocking(move || {
-                    let result = git::merge::merge(&path, &rev, &identity, stop);
-                    Finished::MergeDone(rev, result)
-                });
-            }
-            ConflictOp::Rebase { autostash } => {
-                let Some(plan) = self.state.rebase.clone() else { return };
-                if self.state.rebase_running {
-                    return;
-                }
-                self.state.rebase_running = true;
-                self.blocking(move || {
-                    Finished::RebaseDone(autostash, git::rebase::run(&path, &plan, &identity, autostash, stop))
-                });
-            }
-            ConflictOp::CherryPick(oid) => {
-                self.state.busy = Some("Cherry-picking…".into());
-                let done = format!("Cherry-picked {}", git::short_hex(&oid));
-                self.applied(path, op, done, move |path| {
-                    git::repo::open(path).and_then(|repo| git::pick::cherry_pick(&repo, &oid, &identity, stop))
-                });
-            }
-            ConflictOp::Revert(oid) => {
-                self.state.busy = Some("Reverting…".into());
-                let done = format!("Reverted {}", git::short_hex(&oid));
-                self.applied(path, op, done, move |path| {
-                    git::repo::open(path).and_then(|repo| git::pick::revert(&repo, &oid, &identity, stop))
-                });
-            }
-            ConflictOp::ApplyStash { index, oid, pop } => {
-                self.state.busy = Some(if pop { "Popping stash…" } else { "Applying stash…" }.into());
-                let done = format!("{} stash@{{{index}}}", if pop { "Popped" } else { "Applied" });
-                self.applied(path, op, done, move |path| git::stash::apply(path, index, &oid, pop, stop));
-            }
-        }
-    }
-
-    /// Run a cherry-pick, revert or stash apply by path; `done` is its success notice.
-    fn applied<F>(&mut self, path: PathBuf, op: ConflictOp, done: String, f: F)
-    where
-        F: FnOnce(&Path) -> git::Result<Applied> + Send + 'static,
-    {
-        self.blocking(move || {
-            let _writing = write_guard();
-            Finished::Applied(op, done, f(&path))
-        });
-    }
-
-    /// An operation stopped on conflicts: say so, then land on the first one once the reload lists it.
-    fn stopped_on_conflicts(&mut self, files: usize) {
-        let files = if files == 1 { "1 file".to_string() } else { format!("{files} files") };
-        self.notify_info(format!("Stopped on conflicts in {files} — resolve them to go on"));
-        self.emit(Event::Navigate(View::Changes));
-        self.state.selection = Selection::WorkingTree;
-        self.internal.open_first_conflict = true;
-    }
-
-    /// A rebase ran or went on; `retry` is what a conflict found up front would run again.
-    fn rebase_done(&mut self, retry: Option<ConflictOp>, result: git::Result<RebaseRun>) {
-        self.state.rebase_running = false;
-        self.state.busy = None;
-        match result {
-            Ok(RebaseRun::Finished(outcome)) => {
-                self.close_rebase_editor();
-                // The rewritten commits replace the selection's oid.
-                self.state.selection = Selection::None;
-                self.state.set_details(None);
-                self.clear_diff();
-                // One form per count (translations need them whole).
-                let commits = match outcome.commits {
-                    1 => "1 commit".to_string(),
-                    n => format!("{n} commits"),
-                };
-                let mut note = format!("Rebased {} — {commits}, now at {}", outcome.branch, outcome.new_tip);
-                match outcome.skipped_empty {
-                    0 => {}
-                    1 => note.push_str(" (1 empty commit skipped)"),
-                    n => note.push_str(&format!(" ({n} empty commits skipped)")),
-                }
-                self.notify_success(note);
-                if outcome.stash == Some(AutoStashOutcome::SwitchedStashKept) {
-                    self.notify_error("Restoring your local changes hit a conflict — they're saved in a stash.".into());
-                }
-                self.reload();
-            }
-            // The editor stays open: its plan is what a "resolve" runs again.
-            Ok(RebaseRun::WouldConflict(files)) => {
-                if let Some(op) = retry {
-                    self.emit(Event::Prompt(Prompt::Conflicts { op, files }));
-                }
-            }
-            Ok(RebaseRun::Stopped(files)) => {
-                self.close_rebase_editor();
-                self.clear_diff();
-                self.stopped_on_conflicts(files);
-                self.reload();
-            }
-            // Keep the editor open so the todo list can be adjusted and retried.
-            Err(e) => self.notify_error(e.to_string()),
-        }
-    }
-
-    fn close_rebase_editor(&mut self) {
-        self.state.rebase = None;
-        self.emit(Event::PromptClosed(PromptKind::RebaseEditor));
-    }
-
-    /// Run a blocking git mutation against the open repo, then signal completion.
-    /// `done` is the notice shown on success; routine ops (staging) pass `None`.
-    fn git_op<F>(&mut self, done: Option<String>, f: F)
-    where
-        F: FnOnce(&git2::Repository) -> git::Result<()> + Send + 'static,
-    {
-        self.run_op(done, AfterOp::Reload, f);
-    }
-
-    fn run_op<F>(&mut self, done: Option<String>, after: AfterOp, f: F)
-    where
-        F: FnOnce(&git2::Repository) -> git::Result<()> + Send + 'static,
-    {
-        let Some(path) = self.open_path() else { return };
-        self.blocking(move || {
-            let _writing = write_guard();
-            let result = git::repo::open(&path).and_then(|repo| f(&repo));
-            Finished::GitOpDone(done, after, result)
-        });
-    }
-
-    /// Like `git_op` for index or working-file ops, re-reading only the status — all while an operation is in progress.
-    fn index_op<F>(&mut self, done: Option<String>, f: F)
-    where
-        F: FnOnce(&git2::Repository) -> git::Result<()> + Send + 'static,
-    {
-        let after = if self.state.ongoing.is_some() { AfterOp::Reload } else { AfterOp::Status };
-        self.run_op(done, after, f);
-    }
-
-    /// Like `git_op`, by path: libgit2 stash calls need a `&mut Repository`.
-    fn path_op<F>(&mut self, done: Option<String>, f: F)
-    where
-        F: FnOnce(&Path) -> git::Result<()> + Send + 'static,
-    {
-        let Some(path) = self.open_path() else { return };
-        self.blocking(move || {
-            let _writing = write_guard();
-            Finished::GitOpDone(done, AfterOp::Reload, f(&path))
-        });
-    }
-
-    /// Untick amend, dropping its prefilled message unless it was edited.
-    fn untick_amend(&mut self) {
-        self.state.amend = false;
-        if let Some(base) = self.state.amend_base.take() {
-            self.emit(Event::Composer(ComposerEdit::ClearIf(base.message)));
-        }
-    }
-
-    /// Read HEAD's message and pushed state for the amend checkbox.
-    fn load_amend_base(&mut self) {
-        let Some(path) = self.open_path() else { return };
-        self.blocking(move || {
-            Finished::AmendBaseLoaded(git::repo::open(&path).and_then(|repo| git::commit::amend_base(&repo)))
-        });
-    }
-
-    fn load_diff(&mut self, request: DiffRequest) {
-        let Some(path) = self.open_path() else { return };
-        // Another file (or side): an editor still loading for the old one is stale.
-        if self.state.diff_request.as_ref() != Some(&request) {
-            self.internal.edit_gen += 1;
-        }
-        self.internal.diff_gen += 1;
-        let generation = self.internal.diff_gen;
-        self.state.diff_request = Some(request.clone());
-        // A conflicted file opens the conflict resolver, not a diff.
-        if let DiffRequest::Unstaged(rel) = &request
-            && self.state.is_conflicted(rel)
-        {
-            let rel = rel.clone();
-            self.state.diff_file = None;
-            self.state.diff_rows.clear();
-            self.state.diff_image = None;
-            self.state.diff_rev += 1;
-            self.blocking(move || {
-                let result = git::repo::open(&path).and_then(|repo| git::merge::conflict_file(&repo, &rel));
-                Finished::ConflictLoaded(generation, result)
-            });
-            return;
-        }
-        self.state.conflict = None;
-        self.blocking(move || Finished::DiffLoaded(generation, load::diff(&path, request).map(|d| d.map(Box::new))));
-    }
-
-    fn clear_diff(&mut self) {
-        // Loads still in flight answer a request that no longer stands.
-        self.internal.diff_gen += 1;
-        self.internal.edit_gen += 1;
-        let s = &mut self.state;
-        s.diff_highlight = None;
-        s.conflict = None;
-        s.diff_image = None;
-        s.edit = None;
-        s.diff_request = None;
-        s.diff_file = None;
-        s.diff_rows.clear();
-        s.diff_rev += 1;
-    }
-
-    /// List the file browser's files (its open file is re-read once they land).
-    fn list_files(&mut self) {
-        let (Some(path), Some(files)) = (self.open_path(), &self.state.files) else { return };
-        let source = files.source.clone();
-        let status = self.state.status.clone();
-        self.internal.files_gen += 1;
-        let generation = self.internal.files_gen;
-        self.blocking(move || {
-            let result = git::repo::open(&path).and_then(|repo| git::tree::list(&repo, &source, &status));
-            Finished::FilesListed(generation, result)
-        });
-    }
-
-    /// Read `rel` from the file browser's source.
-    fn read_file(&mut self, rel: String) {
-        let (Some(path), Some(files)) = (self.open_path(), &self.state.files) else { return };
-        let source = files.source.clone();
-        self.internal.file_gen += 1;
-        let generation = self.internal.file_gen;
-        self.blocking(move || Finished::FileRead(generation, load::open_file(&path, &source, rel)));
-    }
-
-    /// A new file list: the open file is re-read where it still exists, dropped where it doesn't.
-    fn files_listed(&mut self, paths: Vec<String>) {
-        let Some(files) = self.state.files.as_mut() else { return };
-        if *files.paths != paths {
-            files.paths = Arc::new(paths);
-            self.state.files_rev += 1;
-        }
-        let Some(rel) = files.open.as_ref().map(|o| o.path.clone()) else { return };
-        if files.paths.binary_search(&rel).is_ok() {
-            self.read_file(rel);
-        } else {
-            self.drop_open_file();
-        }
-    }
-
-    fn drop_open_file(&mut self) {
-        let Some(files) = self.state.files.as_mut() else { return };
-        if files.open.take().is_some() {
-            self.internal.file_gen += 1;
-            self.state.file_rev += 1;
-        }
-    }
-
-    /// The working tree moved: a file browser showing it re-lists (`relist`), else re-reads its open file.
-    fn refresh_working_files(&mut self, relist: bool) {
-        let Some(files) = self.state.files.as_ref().filter(|f| f.source == TreeSource::WorkingTree) else { return };
-        let open = files.open.as_ref().map(|o| o.path.clone());
-        if relist {
-            self.list_files();
-        } else if let Some(rel) = open {
-            self.read_file(rel);
-        }
-    }
-
-    fn close_files(&mut self) {
-        // Loads still in flight answer a browser that no longer stands.
-        self.internal.files_gen += 1;
-        self.internal.file_gen += 1;
-        if self.state.files.take().is_some() {
-            self.state.files_rev += 1;
-            self.state.file_rev += 1;
-        }
-    }
-
-    /// Drop every piece of state tied to the open repository.
-    fn close_repo(&mut self) {
-        self.internal.repo_gen += 1;
-        self.internal.opening = None;
-        self.end_opening_busy();
-        self.internal.git_identity = Identity::default();
-        self.internal.decorations = None;
-        let s = &mut self.state;
-        s.repo_path = None;
-        s.repo_key = None;
-        s.watcher_ok = true;
-        s.repo_info = None;
-        s.branches.clear();
-        s.status = Default::default();
-        s.touch_status();
-        s.set_graph(Default::default());
-        s.tags.clear();
-        s.stashes.clear();
-        s.touch_refs();
-        s.ongoing = None;
-        s.graph_limit = PAGE;
-        s.selection = Selection::None;
-        s.set_details(None);
-        s.amend = false;
-        s.amend_base = None;
-        self.refresh_identity();
-        self.clear_diff();
-        self.close_files();
-        self.sync_forge_link();
-        self.emit(Event::RepoClosed);
-    }
-
-    /// Recompute the effective commit identity. A complete workspace override
-    /// wins over git config (repo or global), which wins over the saved default.
-    pub(super) fn refresh_identity(&mut self) {
-        let fallback = Identity {
-            name: self.state.settings.author_name.clone(),
-            email: self.state.settings.author_email.clone(),
-        };
-        self.state.identity = self
-            .state
-            .workspace()
-            .and_then(|ws| ws.identity.clone())
-            .filter(Identity::is_complete)
-            .or_else(|| Some(self.internal.git_identity.clone()).filter(Identity::is_complete))
-            .unwrap_or(fallback);
-    }
-
-    /// Add `path` to the active workspace (no-op if already there) and persist.
-    /// Paths are canonicalized first: libgit2 reports symlink-resolved working
-    /// directories, so a repo picked through a symlink would otherwise appear
-    /// twice once opened. Returns the stored path when it was newly added.
-    fn add_to_workspace(&mut self, path: PathBuf) -> Option<PathBuf> {
-        let path = git::canonical(&path);
-        let added = self.state.settings.active_mut().is_some_and(|ws| ws.add(path.clone()));
-        if !added {
-            return None;
-        }
-        self.state.settings.save();
-        Some(path)
-    }
-
-    /// Change the open repository's branch filter, save it, and reload.
-    fn update_ref_filter(&mut self, change: impl FnOnce(&mut git::graph::RefFilter)) {
-        let Some(path) = self.open_path() else { return };
-        let mut filter = self.state.ref_filter_for(&path);
-        change(&mut filter);
-        let key = git::canonical(&path);
-        if filter.is_active() {
-            self.state.settings.ref_filters.insert(key, filter);
-        } else {
-            self.state.settings.ref_filters.remove(&key);
-        }
-        self.state.settings.save();
-        self.reload();
-    }
-
-    fn start_transfer(&mut self, label: &str) {
-        self.state.transfer = Some(Transfer {
-            label: label.to_string(),
-            detail: "Starting…".to_string(),
-            fraction: 0.0,
-            indeterminate: true,
-        });
-    }
-
-    fn transport(&mut self, events: impl futures::Stream<Item = TransferEvent> + Send + 'static) {
-        use futures::StreamExt;
-        self.spawn(Effect::stream(events.map(|e| Finished::Transfer(e).into())));
-    }
-
-    fn begin_clone(&mut self, url: String) {
-        // Clone into ~/Documents/Squirken/<name> (or next to the cwd).
-        let base = directories::UserDirs::new()
-            .and_then(|d| d.document_dir().map(|p| p.to_path_buf()))
-            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
-        // Last non-empty path segment, tolerating a trailing slash and `.git`.
-        let name = url.trim_end_matches('/').rsplit('/').next().unwrap_or("").trim_end_matches(".git");
-        let name = if name.is_empty() { "repository" } else { name };
-        let dest = base.join("Squirken").join(name);
-        self.start_transfer("Cloning");
-        self.transport(transfer::clone_op(url, dest));
-    }
-
-    /// Fan a fetch or pull out over the active workspace's repositories. Pulls
-    /// skip repos with local changes or commits (a fast-forward-only pull either
-    /// can't apply or would touch a dirty tree) and repos with nothing to pull.
-    fn start_bulk(&mut self, kind: BulkKind) {
-        if self.state.bulk.is_some() {
-            return;
-        }
-        let Some(ws) = self.state.workspace() else { return };
-        let targets: Vec<PathBuf> = ws
-            .repos
-            .iter()
-            .filter(|p| match kind {
-                BulkKind::Fetch => p.exists(),
-                BulkKind::Pull => self.state.pullable(p),
-            })
-            .cloned()
-            .collect();
-        if targets.is_empty() {
-            self.notify_info(match kind {
-                BulkKind::Fetch => "No repositories to fetch".into(),
-                BulkKind::Pull => "Nothing to pull".into(),
-            });
-            return;
-        }
-        // `bulk` drives its own activity line: `busy` may be another op's.
-        self.state.bulk = Some(BulkOp { kind, pending: targets.len(), done: 0, failures: Vec::new() });
-        let prune = self.state.settings.fetch.prune;
-        for path in targets {
-            self.blocking(move || {
-                let quiet = |_| {};
-                // Fanned-out ops never prompt: remembered credentials only.
-                let prompt = transfer::stored_prompt();
-                let result = match kind {
-                    BulkKind::Fetch => git::remote::fetch(&path, None, prune, &quiet, &prompt).map(|_| ()),
-                    BulkKind::Pull => git::remote::pull(&path, None, None, prune, &quiet, &prompt).and_then(|o| match o {
-                        PullOutcome::MergeRequired { .. } => Err(GitError::Message("needs a merge".into())),
-                        _ => Ok(()),
-                    }),
-                };
-                Finished::BulkDone(path, result)
-            });
-        }
-    }
-}
-
-/// Create a branch at `target`, or at HEAD when `None`.
-fn create_branch(repo: &git2::Repository, name: &str, target: Option<&str>) -> Result<(), GitError> {
-    match target {
-        Some(rev) => git::branch::create_at(repo, name, rev),
-        None => git::branch::create(repo, name),
-    }
-}
-
-/// Whether two branch lists are the same (`BranchInfo` has no `PartialEq`).
-fn same_branches(a: &[git::branch::BranchInfo], b: &[git::branch::BranchInfo]) -> bool {
-    a.len() == b.len()
-        && a.iter().zip(b).all(|(x, y)| {
-            x.name == y.name
-                && x.kind == y.kind
-                && x.is_head == y.is_head
-                && x.ahead == y.ahead
-                && x.behind == y.behind
-                && x.target == y.target
-        })
 }
 
 /// List an account's own repositories (empty query) or search its server.
@@ -1983,14 +1267,4 @@ async fn list_or_search(account: ForgeAccount, token: String, query: String) -> 
         (ForgeKind::GitHub, _) if query.is_empty() => crate::github::list_repos(token).await,
         (ForgeKind::GitHub, _) => crate::github::search_repos(token, query).await,
     }
-}
-
-/// Held by a git write for as long as it runs. Each one is its own effect
-/// on the blocking pool, so several sent together (a folder's files staged
-/// one by one) would otherwise run at once: libgit2 then fails on the index
-/// lock ("the index is locked"), or one write overwrites another's entry.
-/// One at a time, in the process: the writes are short.
-fn write_guard() -> std::sync::MutexGuard<'static, ()> {
-    static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    WRITING.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
