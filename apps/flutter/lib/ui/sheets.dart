@@ -16,6 +16,7 @@ import '../model/scope.dart';
 import '../theme.dart';
 import 'form_kit.dart';
 import 'graph/graph_layout.dart';
+import 'picker.dart';
 import 'rebase_sheet.dart';
 import 'settings.dart';
 import 'workspace_look.dart';
