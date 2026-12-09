@@ -106,7 +106,7 @@ class _GraphViewState extends State<GraphView> {
     return shown;
   }
 
-  Widget _build(AppModel model, GraphLayout layout, FfiGraph graph, double graphWidth, double spacing, bool dividers,
+  Widget _build(AppModel model, GraphLayout layout, CommitGraph graph, double graphWidth, double spacing, bool dividers,
       List<GraphColumn> columns, int tileCount) {
     final rowH = model.rowHeight;
     // No column header: the columns speak for themselves (which optional
@@ -453,7 +453,7 @@ class _GraphRowState extends State<GraphRow> {
           FfiSelection_None() => false,
         },
         m.findActive && !m.findOids.contains(node.oid),
-        node.isWip ? (m.changeCount, m.snap.status.staged.length) : null,
+        node.isWip ? (m.changeCount, m.status.staged.length) : null,
       ),
     );
     final author = model.graph.authorOf(node);
@@ -631,7 +631,7 @@ class _GraphRowState extends State<GraphRow> {
   /// "Uncommitted changes  [6 files] [2 staged]".
   Widget _wipCell(AppModel model) {
     final files = model.changeCount;
-    final staged = model.snap.status.staged.length;
+    final staged = model.status.staged.length;
     return Row(children: [
       Flexible(
         child: Text(tr('Uncommitted changes'),

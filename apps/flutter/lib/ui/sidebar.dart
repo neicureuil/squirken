@@ -63,10 +63,10 @@ class _SidebarState extends State<Sidebar> {
           ? (
               true,
               snap.repo!.path,
-              snap.branches,
-              snap.tags,
-              snap.stashes,
-              snap.status.staged.isNotEmpty || snap.status.unstaged.isNotEmpty,
+              m.refs.branches,
+              m.refs.tags,
+              m.refs.stashes,
+              m.status.staged.isNotEmpty || m.status.unstaged.isNotEmpty,
               m.tagsExpanded,
               Set.of(m.toggledFolders),
             )
@@ -122,12 +122,11 @@ class _SidebarState extends State<Sidebar> {
   /// Branches, remotes, tags and stashes as collapsible sub-sections, all
   /// rows of one flat list (a folded section has none).
   List<Widget> _refSections(BuildContext context, AppModel model) {
-    final snap = model.snap;
-    _buildTrees(snap.branches);
-    final remoteCount = {for (final b in snap.branches) if (b.kind == FfiBranchKind.remote) _remoteOf(b)}.length;
-    final localCount = snap.branches.where((b) => b.kind == FfiBranchKind.local).length;
-    final dirty = snap.status.staged.isNotEmpty || snap.status.unstaged.isNotEmpty;
-    final tags = snap.tags;
+    _buildTrees(model.refs.branches);
+    final remoteCount = {for (final b in model.refs.branches) if (b.kind == FfiBranchKind.remote) _remoteOf(b)}.length;
+    final localCount = model.refs.branches.where((b) => b.kind == FfiBranchKind.local).length;
+    final dirty = model.status.staged.isNotEmpty || model.status.unstaged.isNotEmpty;
+    final tags = model.refs.tags;
     final shownTags = model.tagsExpanded ? tags : tags.take(_tagPreview).toList();
 
     return [
@@ -182,7 +181,7 @@ class _SidebarState extends State<Sidebar> {
       ],
       _SubHeader(
         title: tr('Stashes'),
-        count: snap.stashes.length,
+        count: model.refs.stashes.length,
         expanded: _stashesOpen,
         onToggle: () => setState(() => _stashesOpen = !_stashesOpen),
         trailing: _HeaderButton(
@@ -192,8 +191,8 @@ class _SidebarState extends State<Sidebar> {
         ),
       ),
       if (_stashesOpen) ...[
-        if (snap.stashes.isEmpty) _Placeholder(tr('No stashes')),
-        for (final stash in snap.stashes) StashRow(key: ValueKey('stash:${stash.oid}'), stash: stash),
+        if (model.refs.stashes.isEmpty) _Placeholder(tr('No stashes')),
+        for (final stash in model.refs.stashes) StashRow(key: ValueKey('stash:${stash.oid}'), stash: stash),
       ],
       const SizedBox(height: 6),
     ];

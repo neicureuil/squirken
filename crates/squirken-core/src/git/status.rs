@@ -1,8 +1,9 @@
 //! Working-tree status: what's staged, what isn't, and stage/unstage/discard.
 
+use std::collections::HashMap;
 use std::path::Path;
 
-use git2::{Repository, Status, StatusOptions};
+use git2::{Repository, Status, StatusOptions, SubmoduleStatus};
 
 use super::{ChangeKind, Result};
 
@@ -42,13 +43,17 @@ pub fn working_status(repo: &Repository) -> Result<WorkingStatus> {
 
     let statuses = repo.statuses(Some(&mut opts))?;
     let mut out = WorkingStatus::default();
+    let mut submodules = None;
 
     for entry in statuses.iter() {
-        let s = entry.status();
+        let mut s = entry.status();
         // Lossy like diff.rs: a non-UTF-8 path shows, but can't be staged back by that name.
         let path = String::from_utf8_lossy(entry.path_bytes()).into_owned();
         if path.is_empty() {
             continue;
+        }
+        if s.contains(Status::WT_MODIFIED) && only_untracked_inside(repo, &mut submodules, &path) {
+            s.remove(Status::WT_MODIFIED);
         }
 
         if let Some(change) = staged_change(s) {
@@ -65,6 +70,25 @@ pub fn working_status(repo: &Repository) -> Result<WorkingStatus> {
     out.staged.sort_by(|a, b| a.path.cmp(&b.path));
     out.unstaged.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(out)
+}
+
+/// Whether `path` is a submodule whose only change is untracked content (`git status` hides it too).
+pub(super) fn only_untracked_inside(repo: &Repository, submodules: &mut Option<HashMap<String, String>>, path: &str) -> bool {
+    let by_path = submodules.get_or_insert_with(|| {
+        let list = repo.submodules().unwrap_or_default();
+        list.iter()
+            .filter_map(|m| Some((m.path().to_string_lossy().into_owned(), m.name().ok()?.to_string())))
+            .collect()
+    });
+    let Some(name) = by_path.get(path) else { return false };
+    let Ok(st) = repo.submodule_status(name, git2::SubmoduleIgnore::Untracked) else { return false };
+    !st.intersects(
+        SubmoduleStatus::WD_MODIFIED
+            | SubmoduleStatus::WD_INDEX_MODIFIED
+            | SubmoduleStatus::WD_WD_MODIFIED
+            | SubmoduleStatus::WD_DELETED
+            | SubmoduleStatus::WD_ADDED,
+    )
 }
 
 fn staged_change(s: Status) -> Option<ChangeKind> {
@@ -146,10 +170,7 @@ pub fn discard(repo: &Repository, path: &str) -> Result<()> {
         checkout.path(path).force().update_index(false);
         repo.checkout_index(None, Some(&mut checkout))?;
     } else if let Some(workdir) = repo.workdir() {
-        let full = workdir.join(path);
-        if full.exists() {
-            std::fs::remove_file(full)?;
-        }
+        super::repo::remove_if_present(&workdir.join(path))?;
     }
     Ok(())
 }
@@ -199,5 +220,33 @@ mod tests {
         discard(&t.repo, "a.txt").unwrap();
         let contents = std::fs::read_to_string(t.workdir().join("a.txt")).unwrap();
         assert_eq!(contents, "original");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn discard_removes_a_dangling_untracked_symlink() {
+        let t = TestRepo::new();
+        t.commit_file("base.txt", "x", "init");
+        let link = t.workdir().join("link");
+        std::os::unix::fs::symlink("missing-target", &link).unwrap();
+        discard(&t.repo, "link").unwrap();
+        assert!(std::fs::symlink_metadata(&link).is_err());
+    }
+
+    #[test]
+    fn untracked_content_of_a_submodule_is_not_a_change() {
+        let t = TestRepo::new();
+        t.commit_file("base.txt", "x", "init");
+        t.commit_submodule("sub");
+        assert!(working_status(&t.repo).unwrap().is_clean());
+
+        std::fs::write(t.workdir().join("sub/stray.txt"), "y").unwrap();
+        assert!(working_status(&t.repo).unwrap().is_clean());
+        assert!(!crate::git::repo::has_tracked_changes(&t.repo).unwrap());
+
+        // A tracked edit inside it still shows.
+        std::fs::write(t.workdir().join("sub/f.txt"), "edited").unwrap();
+        let st = working_status(&t.repo).unwrap();
+        assert_eq!(st.unstaged.iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), vec!["sub"]);
     }
 }

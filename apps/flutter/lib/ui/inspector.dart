@@ -24,7 +24,7 @@ class InspectorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (commit, details) =
-        AppScope.select(context, (m) => (m.snap.selection is FfiSelection_Commit, m.snap.commitDetails));
+        AppScope.select(context, (m) => (m.snap.selection is FfiSelection_Commit, m.commitDetails));
     // Commit ↔ changes cross-fade; moving between commits swaps in place.
     return ViewSwitcher(
       duration: Motion.fast,

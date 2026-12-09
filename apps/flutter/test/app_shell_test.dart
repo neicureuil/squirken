@@ -16,8 +16,6 @@ import 'package:squirken/ui/workspace_rail.dart';
 FfiSnapshot snapshot({
   int revision = 1,
   FfiRepoInfo? repo,
-  FfiStatus status = const FfiStatus(staged: [], unstaged: []),
-  List<FfiBranch> branches = const [],
   FfiSelection selection = const FfiSelection.none(),
   FfiEditSession? edit,
   FfiDiffRequest? diffRequest,
@@ -35,7 +33,7 @@ FfiSnapshot snapshot({
       revision: BigInt.from(revision),
       graphRev: BigInt.one,
       diffRev: BigInt.one,
-      refsRev: BigInt.one,
+      refsRev: BigInt.from(revision),
       statusRev: BigInt.from(revision),
       detailsRev: BigInt.one,
       changesRev: BigInt.one,
@@ -52,10 +50,6 @@ FfiSnapshot snapshot({
       identity: const FfiIdentity(name: 'Ada', email: 'ada@x'),
       defaultIdentity: const FfiIdentity(name: 'Ada', email: 'ada@x'),
       fetchPrune: true,
-      branches: branches,
-      tags: const [],
-      stashes: const [],
-      status: status,
       refFilter: const FfiRefFilter(hidden: [], solo: []),
       selection: selection,
       edit: edit,
@@ -73,8 +67,11 @@ FfiSnapshot snapshot({
     );
 
 class FakeCore implements CoreHandle {
-  FakeCore(this.snap);
+  FakeCore(this.snap, {List<FfiBranch> branches = const []})
+      : refList = FfiRefs(branches: branches, tags: const [], stashes: const []);
   FfiSnapshot snap;
+  FfiRefs refList;
+  FfiStatus statusList = const FfiStatus(staged: [], unstaged: []);
   final sent = <FfiCommand>[];
 
   /// Called on each command (to move the fake state along).
@@ -88,15 +85,20 @@ class FakeCore implements CoreHandle {
 
   void event(FfiEvent e) => _signals.add(CoreSignal.event(e));
 
-  void change(FfiSnapshot next) {
+  /// The state moves on (with new refs / status when given; their revisions follow `next`'s).
+  void change(FfiSnapshot next, {List<FfiBranch>? branches, FfiStatus? status}) {
     snap = next;
+    if (branches != null) refList = FfiRefs(branches: branches, tags: const [], stashes: const []);
+    if (status != null) statusList = status;
     _signals.add(CoreSignal.change(revision: next.revision, graphRev: next.graphRev, diffRev: next.diffRev));
   }
 
   @override
   FfiSnapshot snapshot() => snap;
   @override
-  FfiSnapshot snapshotParts({required bool refs, required bool status, required bool details}) => snap;
+  FfiRefs refs() => refList;
+  @override
+  FfiStatus status() => statusList;
   @override
   Stream<CoreSignal> signals() => _signals.stream;
   @override
@@ -132,13 +134,12 @@ class FakeCore implements CoreHandle {
         hasMore: false,
       );
   @override
-  Future<FfiGraph> graph() async => const FfiGraph(nodes: [], authors: [], laneCount: 0, hasMore: false);
-  @override
   Future<FfiDiff?> diff({required FfiDiffLayout layout}) async => null;
   @override
   String? editText() => null;
   @override
-  Future<List<FfiRepoChanges>> workspaceChanges() async => const [];
+  Future<FfiChangesUpdate> workspaceChangesSince({required BigInt knownRev}) async =>
+      FfiChangesUpdate(rev: knownRev, full: true, repos: const []);
   @override
   Future<List<String>> filesList() async => paths;
 
@@ -233,15 +234,17 @@ void main() {
     expect(find.text('demo'), findsWidgets);
 
     // The repository opens: its graph, refs and changes show.
-    core.change(snapshot(
-      revision: 2,
-      repo: const FfiRepoInfo(name: 'demo', path: '/r/demo', headBranch: 'main', detached: false),
+    core.change(
+      snapshot(
+        revision: 2,
+        repo: const FfiRepoInfo(name: 'demo', path: '/r/demo', headBranch: 'main', detached: false),
+        selection: const FfiSelection.workingTree(),
+      ),
       branches: const [
         FfiBranch(name: 'main', kind: FfiBranchKind.local, isHead: true, ahead: 0, behind: 0, fullRef: 'refs/heads/main'),
       ],
       status: const FfiStatus(staged: [], unstaged: [FfiStatusEntry(path: 'lib/a.dart', change: FfiChangeKind.modified)]),
-      selection: const FfiSelection.workingTree(),
-    ));
+    );
     await settle(tester);
     expect(find.text('commit 0'), findsOneWidget);
     expect(find.text('a.dart'), findsOneWidget);
@@ -325,7 +328,7 @@ void main() {
     const branches = [
       FfiBranch(name: 'origin/main', kind: FfiBranchKind.remote, isHead: false, ahead: 0, behind: 0, fullRef: 'refs/remotes/origin/main'),
     ];
-    final core = FakeCore(snapshot(repo: repo, branches: branches, pulls: pulls, actions: actions()))
+    final core = FakeCore(snapshot(repo: repo, pulls: pulls, actions: actions()), branches: branches)
       ..workflowList = const [
         FfiWorkflow(
           id: '161335',
@@ -346,7 +349,7 @@ void main() {
           ),
         ]);
         core.change(
-            snapshot(revision: 2, repo: repo, branches: branches, pulls: pulls, actions: actions(selected: id), runRev: 2));
+            snapshot(revision: 2, repo: repo, pulls: pulls, actions: actions(selected: id), runRev: 2));
       }
     };
     final model = AppModel(core, UiPrefs.memory());

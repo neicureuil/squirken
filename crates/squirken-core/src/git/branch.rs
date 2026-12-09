@@ -1,6 +1,7 @@
 //! Branch listing and lifecycle (create / switch / delete) plus ref collection.
 
 use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
 
 use git2::{BranchType, Oid, Repository};
 
@@ -86,7 +87,30 @@ fn upstream_delta(repo: &Repository, branch: &git2::Branch) -> Option<(usize, us
     let local = branch.get().target()?;
     let upstream = branch.upstream().ok()?;
     let up = upstream.get().target()?;
-    repo.graph_ahead_behind(local, up).ok()
+    ahead_behind(repo, local, up).ok()
+}
+
+/// Entries kept by [`ahead_behind`]'s cache before it starts over.
+const AHEAD_BEHIND_CACHE: usize = 1024;
+
+/// (ahead, behind) per (local, upstream) commit pair.
+type AheadBehindCache = HashMap<(Oid, Oid), (usize, usize)>;
+
+/// `graph_ahead_behind`, remembered per pair of commits: the answer never changes for given oids.
+pub(crate) fn ahead_behind(repo: &Repository, local: Oid, upstream: Oid) -> Result<(usize, usize)> {
+    static CACHE: LazyLock<Mutex<AheadBehindCache>> = LazyLock::new(Mutex::default);
+    let cached = CACHE.lock().ok().and_then(|c| c.get(&(local, upstream)).copied());
+    if let Some(counts) = cached {
+        return Ok(counts);
+    }
+    let counts = repo.graph_ahead_behind(local, upstream)?;
+    if let Ok(mut cache) = CACHE.lock() {
+        if cache.len() >= AHEAD_BEHIND_CACHE {
+            cache.clear();
+        }
+        cache.insert((local, upstream), counts);
+    }
+    Ok(counts)
 }
 
 /// Collect every ref decoration keyed by the commit oid it points to, so the

@@ -3,25 +3,112 @@
 //! Each provider module decodes its own API into these so the UI can list and
 //! clone repositories uniformly.
 
+use std::sync::OnceLock;
 use std::time::Duration;
 
+use reqwest::header::{HeaderMap, HeaderValue};
+
 use serde::{Deserialize, Serialize};
+
+/// What a request whose token was refused fails with.
+pub(crate) const TOKEN_REJECTED: &str = "the token was not accepted";
 
 /// A rejected token: 401, or — Azure's way — a 203 with the sign-in page.
 pub(crate) fn token_rejected(status: reqwest::StatusCode) -> bool {
     status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::NON_AUTHORITATIVE_INFORMATION
 }
 
-/// An HTTP client with Squirken's user agent, the usual timeouts and these extra headers.
-pub(crate) fn http_client(mut headers: reqwest::header::HeaderMap) -> Result<reqwest::Client, String> {
-    use reqwest::header::{HeaderValue, USER_AGENT};
-    headers.insert(USER_AGENT, HeaderValue::from_static("Squirken"));
-    reqwest::Client::builder()
-        .default_headers(headers)
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())
+/// The process's one HTTP client (its connection pool shared by every forge), with Squirken's user agent and the usual timeouts.
+fn shared_client() -> Result<reqwest::Client, String> {
+    static CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .user_agent("Squirken")
+                .connect_timeout(Duration::from_secs(15))
+                .timeout(Duration::from_secs(60))
+                .build()
+                .map_err(|e| e.to_string())
+        })
+        .clone()
+}
+
+/// The shared HTTP client, adding these headers (an account's authorization…) to each request.
+#[derive(Clone)]
+pub(crate) struct Http {
+    client: reqwest::Client,
+    headers: HeaderMap,
+}
+
+impl Http {
+    pub(crate) fn request(&self, method: reqwest::Method, url: impl reqwest::IntoUrl) -> reqwest::RequestBuilder {
+        self.client.request(method, url).headers(self.headers.clone())
+    }
+
+    pub(crate) fn get(&self, url: impl reqwest::IntoUrl) -> reqwest::RequestBuilder {
+        self.request(reqwest::Method::GET, url)
+    }
+
+    pub(crate) fn post(&self, url: impl reqwest::IntoUrl) -> reqwest::RequestBuilder {
+        self.request(reqwest::Method::POST, url)
+    }
+
+    pub(crate) fn put(&self, url: impl reqwest::IntoUrl) -> reqwest::RequestBuilder {
+        self.request(reqwest::Method::PUT, url)
+    }
+
+    pub(crate) fn patch(&self, url: impl reqwest::IntoUrl) -> reqwest::RequestBuilder {
+        self.request(reqwest::Method::PATCH, url)
+    }
+
+    pub(crate) fn delete(&self, url: impl reqwest::IntoUrl) -> reqwest::RequestBuilder {
+        self.request(reqwest::Method::DELETE, url)
+    }
+}
+
+/// The shared HTTP client, sending these extra headers with each request.
+pub(crate) fn http_client(headers: HeaderMap) -> Result<Http, String> {
+    Ok(Http { client: shared_client()?, headers })
+}
+
+/// An `Authorization` header value, kept out of logs.
+pub(crate) fn authorization(value: &str) -> Result<HeaderValue, String> {
+    let mut auth = HeaderValue::from_str(value).map_err(|e| e.to_string())?;
+    auth.set_sensitive(true);
+    Ok(auth)
+}
+
+/// Pages read at most by `paged`.
+const MAX_PAGES: usize = 10;
+
+/// Every item of a paged listing, `page(n)` asking for page `n` (from 1) of `per_page` items, up to `MAX_PAGES` pages.
+pub(crate) async fn paged<T: serde::de::DeserializeOwned>(
+    per_page: usize,
+    page: impl Fn(usize) -> reqwest::RequestBuilder,
+) -> Result<Vec<T>, String> {
+    let mut out = Vec::new();
+    for n in 1..=MAX_PAGES {
+        let items: Vec<T> = json(page(n)).await?;
+        let last = items.len() < per_page;
+        out.extend(items);
+        if last {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// Why a server address can't carry a token: plain `http://` to anything but this machine.
+pub(crate) fn insecure_server(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("http://")?;
+    let authority = rest.split('/').next().unwrap_or(rest);
+    let host = authority.rsplit('@').next().unwrap_or(authority);
+    let host = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(v6),
+        None => strip_port(host),
+    };
+    let local = matches!(host.to_lowercase().as_str(), "localhost" | "127.0.0.1" | "::1");
+    (!local).then(|| format!("Use an https:// address for {url}: the token would travel unencrypted."))
 }
 
 /// A repository on its account's forge, with the token to reach it.
@@ -62,7 +149,7 @@ pub(crate) async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Re
     let resp = request.send().await.map_err(|e| e.to_string())?;
     let status = resp.status();
     if token_rejected(status) {
-        return Err("the token was not accepted".into());
+        return Err(TOKEN_REJECTED.into());
     }
     if status.is_success() {
         return Ok(resp);
@@ -304,6 +391,16 @@ mod tests {
             url: Some(crate::gitea::normalize_base(url)),
             login: login.into(),
         }
+    }
+
+    #[test]
+    fn plain_http_is_refused_but_for_this_machine() {
+        assert!(insecure_server("https://git.example.com").is_none());
+        assert!(insecure_server("http://git.example.com:3000").is_some());
+        assert!(insecure_server("http://10.0.0.5:3000/tfs").is_some());
+        assert!(insecure_server("http://localhost:3000").is_none());
+        assert!(insecure_server("http://127.0.0.1/git").is_none());
+        assert!(insecure_server("http://[::1]:3000").is_none());
     }
 
     #[test]

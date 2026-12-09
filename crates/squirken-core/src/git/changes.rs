@@ -7,10 +7,11 @@
 
 use std::path::Path;
 
-use git2::Repository;
+use git2::{Delta, Repository};
 
 use super::diff::{self, DiffHunk, FileDiff};
-use super::{ChangeKind, Result, status};
+use super::status;
+use super::{ChangeKind, Result};
 
 /// Diff lines kept per file; a bigger file shows only its +/- counts.
 pub const MAX_PREVIEW_LINES: usize = 1500;
@@ -49,54 +50,58 @@ impl RepoChanges {
     }
 }
 
-/// Read the changes in progress of the repository at (or above) `path`.
+/// Read the changes in progress of the repository at (or above) `path`, in one walk of the working tree.
 pub fn read(path: &Path) -> Result<RepoChanges> {
     let repo = Repository::discover(path)?;
-    let working = status::working_status(&repo)?;
-    if working.is_clean() {
-        return Ok(RepoChanges::default());
-    }
-    let (staged, unstaged) = diff::changes_capped(
-        &repo,
-        !working.staged.is_empty(),
-        !working.unstaged.is_empty(),
-        MAX_PREVIEW_LINES,
-        MAX_PREVIEW_BYTES,
-    )?;
-
-    let mut files = Vec::with_capacity(working.total_changes());
-    for (entries, diffs, is_staged) in [(&working.staged, staged, true), (&working.unstaged, unstaged, false)] {
-        let mut diffs: std::collections::HashMap<String, (FileDiff, bool)> =
-            diffs.into_iter().map(|d| (d.0.display_path().to_string(), d)).collect();
-        for entry in entries {
-            files.push(changed_file(&entry.path, entry.change, is_staged, diffs.remove(&entry.path)));
-        }
+    let (staged, unstaged) = diff::changes_capped(&repo, MAX_PREVIEW_LINES, MAX_PREVIEW_BYTES)?;
+    let mut files = Vec::with_capacity(staged.len() + unstaged.len());
+    let mut submodules = None;
+    for (diffs, is_staged) in [(staged, true), (unstaged, false)] {
+        let mut side: Vec<ChangedFile> = diffs
+            .into_iter()
+            .filter_map(|(diff, delta)| {
+                let change = change_kind(delta, is_staged)?;
+                let path = diff.display_path();
+                // Like `working_status`: a submodule with only untracked files inside is no change.
+                if !is_staged
+                    && change == ChangeKind::Modified
+                    && status::only_untracked_inside(&repo, &mut submodules, path)
+                {
+                    return None;
+                }
+                Some(changed_file(change, is_staged, diff))
+            })
+            .collect();
+        side.sort_by(|a, b| a.path.cmp(&b.path));
+        files.extend(side);
     }
     Ok(RepoChanges { files })
 }
 
-fn changed_file(path: &str, change: ChangeKind, staged: bool, diff: Option<(FileDiff, bool)>) -> ChangedFile {
-    let Some((diff, too_large)) = diff else {
-        return ChangedFile {
-            path: path.to_string(),
-            change,
-            staged,
-            additions: 0,
-            deletions: 0,
-            binary: false,
-            hunks: Vec::new(),
-            too_large: false,
-        };
-    };
+/// A delta's kind on its side, `None` for what `working_status` leaves out there.
+fn change_kind(delta: Delta, staged: bool) -> Option<ChangeKind> {
+    Some(match delta {
+        Delta::Added if staged => ChangeKind::Added,
+        Delta::Untracked | Delta::Added => ChangeKind::Untracked,
+        Delta::Modified => ChangeKind::Modified,
+        Delta::Deleted => ChangeKind::Deleted,
+        Delta::Renamed | Delta::Copied => ChangeKind::Renamed,
+        Delta::Typechange => ChangeKind::Typechange,
+        Delta::Conflicted if !staged => ChangeKind::Conflicted,
+        Delta::Conflicted | Delta::Unmodified | Delta::Ignored | Delta::Unreadable => return None,
+    })
+}
+
+fn changed_file(change: ChangeKind, staged: bool, diff: FileDiff) -> ChangedFile {
     ChangedFile {
-        path: path.to_string(),
+        path: diff.display_path().to_string(),
         change,
         staged,
         additions: diff.additions,
         deletions: diff.deletions,
         binary: diff.binary,
         hunks: diff.hunks,
-        too_large,
+        too_large: diff.too_large,
     }
 }
 
@@ -104,6 +109,7 @@ fn changed_file(path: &str, change: ChangeKind, staged: bool, diff: Option<(File
 mod tests {
     use super::*;
     use crate::git::testutil::TestRepo;
+    use crate::git::{branch, merge, status};
 
     #[test]
     fn clean_repo_has_no_changes() {
@@ -153,5 +159,52 @@ mod tests {
         let f = &read(t.path()).unwrap().files[0];
         assert!(f.too_large && f.hunks.is_empty());
         assert_eq!(f.additions, 0, "not even counted");
+    }
+
+    #[test]
+    fn kinds_match_the_working_status() {
+        let t = TestRepo::new();
+        t.commit_file("gone.txt", "x\n", "first");
+        t.commit_file("kept.txt", "x\n", "second");
+        std::fs::remove_file(t.path().join("gone.txt")).unwrap();
+        std::fs::write(t.path().join("added.txt"), "a\n").unwrap();
+        status::stage(&t.repo, "added.txt").unwrap();
+        std::fs::write(t.path().join("kept.txt"), "y\n").unwrap();
+        std::fs::write(t.path().join("new.txt"), "n\n").unwrap();
+
+        let working = status::working_status(&t.repo).unwrap();
+        let expected: Vec<_> = [(&working.staged, true), (&working.unstaged, false)]
+            .into_iter()
+            .flat_map(|(entries, staged)| entries.iter().map(move |e| (e.path.clone(), e.change, staged)))
+            .collect();
+        let got: Vec<_> = read(t.path()).unwrap().files.into_iter().map(|f| (f.path, f.change, f.staged)).collect();
+        assert_eq!(got, expected);
+    }
+
+    #[test]
+    fn a_conflict_is_listed_once_unstaged() {
+        let t = TestRepo::new();
+        t.commit_file("a.txt", "base\n", "base");
+        let main = t.repo.head().unwrap().shorthand().unwrap().to_string();
+        t.branch("topic");
+        branch::switch(&t.repo, "topic").unwrap();
+        t.commit_file("a.txt", "topic\n", "topic");
+        branch::switch(&t.repo, &main).unwrap();
+        t.commit_file("a.txt", "main\n", "main");
+        let who = crate::git::repo::Identity { name: "M".into(), email: "m@example.com".into() };
+        merge::merge(t.path(), "topic", &who, true).unwrap();
+
+        let files = read(t.path()).unwrap().files;
+        let kinds: Vec<_> = files.iter().map(|f| (f.path.as_str(), f.change, f.staged)).collect();
+        assert_eq!(kinds, vec![("a.txt", ChangeKind::Conflicted, false)]);
+    }
+
+    #[test]
+    fn a_submodule_with_only_untracked_content_is_left_out() {
+        let t = TestRepo::new();
+        t.commit_file("a.txt", "a", "init");
+        t.commit_submodule("sub");
+        std::fs::write(t.workdir().join("sub/stray.txt"), "y").unwrap();
+        assert!(read(t.path()).unwrap().files.is_empty());
     }
 }

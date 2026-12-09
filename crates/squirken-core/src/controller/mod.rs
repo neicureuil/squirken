@@ -17,11 +17,16 @@ mod actions;
 mod command;
 mod handlers;
 mod load;
+mod ops;
 mod pulls;
+mod repo;
 mod state;
+mod transport;
+mod view;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -34,8 +39,8 @@ pub use command::{
 };
 pub use load::{LoadedDiff, RepoData};
 pub use state::{
-    Actions, BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, OpenFile, Pulls,
-    Selection, State, Transfer, UpdateState, View, repo_display_name,
+    Actions, BulkKind, BulkOp, DiffRequest, EditSession, FileBrowser, ForgeConn, ImageDiff, ImageVersion, NewGraph, OpenFile,
+    Pulls, Selection, State, Transfer, UpdateState, View, repo_display_name,
 };
 
 use crate::git::repo::Identity;
@@ -110,8 +115,17 @@ struct Internal {
     files_gen: u64,
     /// Bumped by every file browser read, and when its file closes: an older `FileRead` is dropped.
     file_gen: u64,
+    /// The `repo_gen` the last question about a repository (`Prompt::AutoStash`, `ForcePush`, `Conflicts`, `RebaseEditor`) was asked in: its answer acts only on that repository.
+    prompt_gen: u64,
     /// Bumped when the forge link (account or repository) changes: older pull request and actions work is dropped.
     forge_gen: u64,
+    /// Hosting tokens by account id, read from the keychain once (dropped on disconnect or when refused).
+    forge_tokens: HashMap<String, String>,
+    /// Sequence of the last pull request listing asked, open then closed: an older one landing late is dropped.
+    pulls_seq: [u64; 2],
+    /// Sequence of the last workflows and runs listings asked.
+    workflows_seq: u64,
+    runs_seq: u64,
     /// Sequence of working-tree status reads; the last applied one, so an
     /// older read landing late doesn't overwrite a newer status.
     status_seq: u64,
@@ -178,6 +192,8 @@ impl Core {
             bulk: None,
             changes: Default::default(),
             changes_shown: false,
+            changes_revs: Default::default(),
+            changes_dropped: 0,
             repo_path: None,
             repo_info: None,
             identity,
@@ -193,7 +209,7 @@ impl Core {
             commit_details: None,
             diff_request: None,
             diff_file: None,
-            diff_rows: Vec::new(),
+            diff_rows: Default::default(),
             diff_image: None,
             diff_highlight: None,
             edit: None,
@@ -255,17 +271,6 @@ impl Core {
         std::mem::take(&mut self.out)
     }
 
-    /// A front end's own preferences, stored alongside the core's settings.
-    pub fn ui_prefs<T: serde::de::DeserializeOwned + Default>(&self) -> T {
-        self.state.settings.ui_prefs()
-    }
-
-    /// Save a front end's own preferences.
-    pub fn set_ui_prefs<T: serde::Serialize>(&mut self, prefs: &T) {
-        self.state.settings.set_ui_prefs(prefs);
-        self.state.settings.save();
-    }
-
     // --- output -----------------------------------------------------------
 
     fn emit(&mut self, event: Event) {
@@ -292,8 +297,18 @@ impl Core {
         self.emit(Event::Notify(NoticeKind::Error, message));
     }
 
-    /// The open repository's path, if any.
+    /// Save the settings, saying so when they couldn't be written.
+    fn save_settings(&mut self) {
+        if let Err(e) = self.state.settings.save() {
+            self.notify_error(format!("Couldn't save the settings: {e}"));
+        }
+    }
+
+    /// The open repository's path, if any — none while another one opens: work started then would land on the wrong one.
     fn open_path(&self) -> Option<PathBuf> {
-        self.state.repo_path.clone()
+        match self.internal.opening {
+            Some(_) => None,
+            None => self.state.repo_path.clone(),
+        }
     }
 }

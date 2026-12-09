@@ -6,7 +6,7 @@
 //! (`squirken-frb`, for Flutter) sends `FfiCommand`s, registers a
 //! `CoreListener` told when the state changed (`on_change`) and what happened
 //! (`on_event`), and pulls what it shows: `snapshot()` (cheap, every change),
-//! `graph()` (when `graph_rev` moves) and `diff()` (when `diff_rev` moves).
+//! `graph_since()` / `diff()` / `conflict()` and the long lists when their revision moves.
 //!
 //! The records (`model`, `command`) mirror the core's types instead of
 //! annotating them, so the core stays free of FFI concerns and this crate is
@@ -35,8 +35,7 @@ pub use model::*;
 
 /// Implemented by the front-end bridge (`squirken-frb`).
 pub trait CoreListener: Send + Sync {
-    /// The state changed: pull `snapshot()`; also `graph()` when `graph_rev`
-    /// moved and `diff()` when `diff_rev` moved.
+    /// The state changed: pull `snapshot()`, and what its revisions say moved.
     fn on_change(&self, revision: u64, graph_rev: u64, diff_rev: u64);
     fn on_event(&self, event: FfiEvent);
 }
@@ -267,26 +266,29 @@ impl SquirkenCore {
         self.inner.dispatch(command.into_command(credential.as_ref()));
     }
 
-    /// Everything but the graph and the diff body, long lists included.
+    /// Everything cheap (pulled on every change); the long lists come from their own getters.
     pub fn snapshot(&self) -> FfiSnapshot {
-        self.inner.read(|c| model::snapshot(c, model::Parts::ALL))
+        self.inner.read(|c| model::snapshot(c))
     }
 
-    /// Like `snapshot()`, but the long lists only when asked for — the rest
-    /// come back empty: refs (`branches`, `tags`, `stashes`), `status`,
-    /// `commit_details`. A front end asks for a list when its revision
-    /// (`refs_rev`, `status_rev`, `details_rev`) moved and keeps its copy
-    /// otherwise, so a burst of changes (transfer progress, watcher events)
-    /// doesn't copy thousands of entries each time.
-    pub fn snapshot_parts(&self, refs: bool, status: bool, details: bool) -> FfiSnapshot {
-        self.inner.read(|c| model::snapshot(c, model::Parts { refs, status, details }))
+    /// The branches, tags and stashes — pulled when `snapshot().refs_rev` moves.
+    pub fn refs(&self) -> FfiRefs {
+        self.inner.read(|c| model::refs(c))
     }
 
-    /// The whole graph. Built outside the core lock, from a shared handle
-    /// on the graph taken under it.
-    pub fn graph(&self) -> FfiGraph {
-        let (graph, rev) = self.inner.read(|c| (c.graph.clone(), c.graph_rev));
-        model::graph(&graph, rev)
+    /// The working tree's status — pulled when `snapshot().status_rev` moves.
+    pub fn status(&self) -> FfiStatus {
+        self.inner.read(|c| model::status(c))
+    }
+
+    /// The selected commit's details — pulled when `snapshot().details_rev` moves.
+    pub fn commit_details(&self) -> Option<FfiCommitDetails> {
+        self.inner.read(|c| model::commit_details(c))
+    }
+
+    /// The conflicted file on screen — pulled when `snapshot().diff_rev` moves.
+    pub fn conflict(&self) -> Option<FfiConflictFile> {
+        self.inner.read(|c| c.conflict.as_ref().map(model::conflict))
     }
 
     /// The graph for a front end holding revision `known_rev`: only the rows
@@ -298,13 +300,11 @@ impl SquirkenCore {
         model::graph_page(&graph, rev, start)
     }
 
-    /// The changes in progress of every repository of the active workspace,
-    /// in workspace order (empty unless shown: `FfiCommand::ShowWorkspaceChanges`)
-    /// — pulled when `snapshot().changes_rev` moves.
-    pub fn workspace_changes(&self) -> Vec<FfiRepoChanges> {
+    /// The workspace's changes in progress since `changes_rev` `known_rev` (see `FfiChangesUpdate`) — pulled when it moves.
+    pub fn workspace_changes_since(&self, known_rev: u64) -> FfiChangesUpdate {
         // Shared handles under the lock; the (diff-heavy) records outside it.
-        let rows = self.inner.read(|c| model::workspace_changes_rows(c));
-        model::workspace_changes(rows)
+        let (rev, full, rows) = self.inner.read(|c| model::workspace_changes_rows(c, known_rev));
+        FfiChangesUpdate { rev, full, repos: model::workspace_changes(rows) }
     }
 
     /// The file browser's file paths, sorted (empty unless shown) — pulled when `snapshot().files_rev` moves.
@@ -368,9 +368,11 @@ impl SquirkenCore {
         self.inner.read(|c| c.edit.as_ref().map(|e| e.file.on_disk.clone()))
     }
 
-    /// The diff on screen, if one is loaded (a conflict shows in `snapshot().conflict`).
+    /// The diff on screen, if one is loaded (a conflict shows in `conflict()`).
     pub fn diff(&self, layout: FfiDiffLayout) -> Option<FfiDiff> {
-        self.inner.read(|c| model::diff(c, layout))
+        // Shared handles under the lock; the records outside it.
+        let parts = self.inner.read(|c| model::diff_parts(c));
+        parts.map(|p| model::diff(p, layout))
     }
 
     /// Graph lane colors as 0xRRGGBB, indexed by `FfiParentLink::color % len`.
@@ -417,11 +419,11 @@ mod tests {
         (core, rx)
     }
 
-    /// Wait (bounded) until `done` holds, draining listener callbacks.
     fn graph_rev(core: &SquirkenCore) -> u64 {
-        core.snapshot_parts(false, false, false).graph_rev
+        core.snapshot().graph_rev
     }
 
+    /// Wait (bounded) until `done` holds, draining listener callbacks.
     fn wait_for(rx: &mpsc::Receiver<Option<FfiEvent>>, mut done: impl FnMut() -> bool) {
         for _ in 0..200 {
             if done() {
@@ -441,8 +443,8 @@ mod tests {
         let (core, rx) = core_with(Workspace::new("W"));
 
         core.send(FfiCommand::OpenRepo { path: t.workdir().display().to_string() });
-        wait_for(&rx, || core.graph().nodes.len() == 2);
-        let graph = core.graph();
+        wait_for(&rx, || core.graph_since(0).nodes.len() == 2);
+        let graph = core.graph_since(0);
         assert_eq!(graph.nodes[0].summary, "c2");
         assert_eq!(graph.nodes[0].parents[0].row, Some(graph.nodes[1].row));
         // c1 is the root: no parent link at all.
@@ -450,13 +452,8 @@ mod tests {
         // One author, shared by both nodes.
         assert_eq!(graph.authors.len(), 1);
         assert_eq!((graph.nodes[0].author, graph.nodes[1].author), (0, 0));
-        let snap = core.snapshot();
-        assert!(snap.branches.iter().any(|b| b.name == "feature" && b.full_ref == "refs/heads/feature"));
-        assert_eq!(snap.overview.len(), 1);
-        // The long lists only when asked for; their revisions always.
-        let light = core.snapshot_parts(false, true, false);
-        assert!(light.branches.is_empty() && light.tags.is_empty());
-        assert_eq!((light.refs_rev, light.status_rev), (snap.refs_rev, snap.status_rev));
+        assert!(core.refs().branches.iter().any(|b| b.name == "feature" && b.full_ref == "refs/heads/feature"));
+        assert_eq!(core.snapshot().overview.len(), 1);
         // A label on the older commit: a front end at the previous revision
         // gets that row only (the newer one, its parent unmoved, is kept);
         // one with an unknown revision gets them all.
@@ -484,16 +481,16 @@ mod tests {
         let unified = core.diff(FfiDiffLayout::Unified).unwrap();
         assert!(unified.rows.is_empty());
         assert_eq!(unified.hunks.len(), 1);
-        assert_eq!(core.snapshot().commit_details.unwrap().oid, c2);
+        assert_eq!(core.commit_details().unwrap().oid, c2);
 
         // Writes go through the same controller.
         std::fs::write(t.path().join("c"), "3").unwrap();
         core.send(FfiCommand::Refresh);
-        wait_for(&rx, || core.snapshot().status.unstaged.len() == 1);
+        wait_for(&rx, || core.status().unstaged.len() == 1);
         core.send(FfiCommand::StageAll);
-        wait_for(&rx, || core.snapshot().status.staged.len() == 1);
+        wait_for(&rx, || core.status().staged.len() == 1);
         core.send(FfiCommand::Commit { message: "c3".into() });
-        wait_for(&rx, || core.graph().nodes.first().is_some_and(|n| n.summary == "c3"));
+        wait_for(&rx, || core.graph_since(0).nodes.first().is_some_and(|n| n.summary == "c3"));
         assert_eq!(local_name_for_remote("origin/x/y".into()), "x/y");
     }
 
@@ -525,7 +522,7 @@ mod tests {
             let core = self.core.lock().unwrap().as_ref().and_then(Weak::upgrade);
             if let Some(core) = core {
                 // Reading and sending from the callback never deadlocks.
-                let _ = core.snapshot_parts(false, false, false);
+                let _ = core.snapshot();
                 if revision == 5 {
                     core.send(FfiCommand::RefreshSummaries);
                 }

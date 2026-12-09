@@ -5,7 +5,6 @@
 use std::path::{Path, PathBuf};
 
 use directories::ProjectDirs;
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::forge::{ForgeAccount, ForgeKind};
@@ -116,11 +115,6 @@ pub struct Settings {
     /// How fetch / pull talk to remotes.
     #[serde(default, skip_serializing_if = "FetchSettings::is_default")]
     pub fetch: FetchSettings,
-    /// Every other key: a front end's own visual preferences (theme, panel and
-    /// column widths…), kept at the top level so the file reads the same as
-    /// before the core/UI split. Accessed typed via `ui_prefs` / `set_ui_prefs`.
-    #[serde(flatten)]
-    pub ui: serde_json::Map<String, serde_json::Value>,
     /// Whether `save` writes the file: only settings that came from `load`
     /// do, so settings built in memory (tests) never touch the user's file.
     #[serde(skip)]
@@ -128,20 +122,6 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// A front end's preferences, decoded from the extra top-level keys
-    /// (missing or malformed keys fall back to `T`'s serde defaults).
-    pub fn ui_prefs<T: DeserializeOwned + Default>(&self) -> T {
-        serde_json::from_value(serde_json::Value::Object(self.ui.clone())).unwrap_or_default()
-    }
-
-    /// Merge a front end's preferences into the extra keys (others are kept,
-    /// so two front ends can share the file). Doesn't save.
-    pub fn set_ui_prefs<T: Serialize>(&mut self, prefs: &T) {
-        if let Ok(serde_json::Value::Object(map)) = serde_json::to_value(prefs) {
-            self.ui.extend(map);
-        }
-    }
-
     /// Path to the settings file, creating the parent dir as needed.
     /// `SQUIRKEN_CONFIG_DIR` replaces the platform config dir (demos and
     /// screenshot runs that must not touch the user's file).
@@ -272,13 +252,14 @@ impl Settings {
         }
     }
 
-    /// Persist settings; errors are swallowed (UI surfaces a toast on demand).
-    pub fn save(&self) {
-        if self.persist
-            && let Some(path) = Self::path()
-            && let Ok(text) = serde_json::to_string_pretty(self) {
-                let _ = write_atomic(&path, text.as_bytes());
-            }
+    /// Persist settings (in-memory ones write nothing).
+    pub fn save(&self) -> Result<(), String> {
+        if !self.persist {
+            return Ok(());
+        }
+        let path = Self::path().ok_or("no config directory")?;
+        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        write_atomic(&path, text.as_bytes()).map_err(|e| e.to_string())
     }
 
     /// Record a freshly-opened repo at the front of the recents list.
@@ -425,60 +406,26 @@ mod tests {
         }
     }
 
-    /// A settings file as written before the core/UI split: UI keys sit next
-    /// to the domain ones and must survive a load/save untouched.
+    /// A settings file as written before the core/UI split: its UI keys are read past, then dropped.
     const LEGACY: &str = r#"{
   "theme": "dark",
   "recent_repos": ["/r/a"],
   "author_name": "Dana",
   "author_email": "dana@example.com",
   "right_panel_width": 420.0,
-  "col_graph_w": 130.0,
-  "col_author_w": null,
-  "col_when_w": null,
-  "col_sha_w": null,
   "hide_graph_dividers": true,
-  "drawer_height": 300.0,
   "workspaces": [{"name": "W", "repos": ["/r/a"]}],
   "active_workspace": 0,
   "ref_filters": {}
 }"#;
 
-    #[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
-    struct Prefs {
-        #[serde(default)]
-        theme: String,
-        #[serde(default)]
-        right_panel_width: Option<f32>,
-        #[serde(default)]
-        hide_graph_dividers: bool,
-    }
-
     #[test]
-    fn legacy_ui_keys_round_trip() {
+    fn legacy_ui_keys_are_read_past() {
         let s: Settings = serde_json::from_str(LEGACY).unwrap();
         assert_eq!(s.author_name, "Dana");
         assert_eq!(s.workspaces.len(), 1);
-        let prefs: Prefs = s.ui_prefs();
-        assert_eq!(
-            prefs,
-            Prefs { theme: "dark".into(), right_panel_width: Some(420.0), hide_graph_dividers: true }
-        );
-
-        let before: serde_json::Value = serde_json::from_str(LEGACY).unwrap();
-        let after = serde_json::to_value(&s).unwrap();
-        assert_eq!(before, after);
-    }
-
-    #[test]
-    fn set_ui_prefs_merges_and_keeps_foreign_keys() {
-        let mut s: Settings = serde_json::from_str(LEGACY).unwrap();
-        s.set_ui_prefs(&Prefs { theme: "light".into(), right_panel_width: None, hide_graph_dividers: false });
-        let prefs: Prefs = s.ui_prefs();
-        assert_eq!(prefs.theme, "light");
-        assert!(!prefs.hide_graph_dividers);
-        // Keys another front end owns are left alone.
-        assert_eq!(s.ui.get("col_graph_w"), Some(&serde_json::json!(130.0)));
+        let json = serde_json::to_string(&s).unwrap();
+        assert!(!json.contains("theme") && !json.contains("right_panel_width"));
     }
 
     #[test]

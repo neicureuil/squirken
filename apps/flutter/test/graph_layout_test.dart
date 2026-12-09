@@ -20,7 +20,7 @@ FfiGraphNode node(int row, {int col = 0, List<FfiParentLink> parents = const [],
 FfiParentLink link(int? row, {int from = 0, int to = 0, int color = 0}) =>
     FfiParentLink(row: row, fromCol: from, toCol: to, color: color);
 
-FfiGraph graphOf(List<FfiGraphNode> nodes, {int lanes = 1, bool more = false}) => FfiGraph(
+CommitGraph graphOf(List<FfiGraphNode> nodes, {int lanes = 1, bool more = false}) => CommitGraph(
       nodes: nodes,
       authors: const [FfiAuthor(name: 'Ada Lovelace', email: 'ada@x')],
       laneCount: lanes,

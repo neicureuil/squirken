@@ -2,6 +2,7 @@
 //! from it on demand (`snapshot`, `graph`, `diff`).
 
 use std::path::Path;
+use std::sync::Arc;
 
 use squirken_core::actions::{InputKind, RunDetail, Workflow, WorkflowRun};
 use squirken_core::controller::{
@@ -22,7 +23,7 @@ use squirken_core::git::summary::RepoSummary;
 use squirken_core::git::tree::{FileContent, TreeSource};
 use squirken_core::git::{self, ChangeKind, RefKind};
 use squirken_core::settings::{Settings, WorkspaceIcon};
-use squirken_core::syntax::{FileSpans, Span, Token};
+use squirken_core::syntax::{DiffHighlight, FileSpans, Span, Token};
 
 fn path_str(p: &Path) -> String {
     p.display().to_string()
@@ -206,7 +207,7 @@ pub struct FfiAuthor {
 pub struct FfiGraphNode {
     pub oid: String,
     pub summary: String,
-    /// Index into `FfiGraph::authors` / `FfiGraphPage::authors`.
+    /// Index into `FfiGraphPage::authors`.
     pub author: u32,
     /// Commit time, seconds since the Unix epoch.
     pub time: i64,
@@ -217,16 +218,6 @@ pub struct FfiGraphNode {
     pub is_merge: bool,
     /// The synthetic "uncommitted changes" row.
     pub is_wip: bool,
-}
-
-/// The laid-out commit graph: draw each node's dot at (column, row) and its
-/// parent links as edges; a link whose parent isn't loaded runs off the bottom.
-#[derive(Debug, Clone)]
-pub struct FfiGraph {
-    pub nodes: Vec<FfiGraphNode>,
-    pub authors: Vec<FfiAuthor>,
-    pub lane_count: u32,
-    pub has_more: bool,
 }
 
 /// The rows of the graph from `start` on (`SquirkenCore::graph_since`): a
@@ -242,11 +233,6 @@ pub struct FfiGraphPage {
     pub authors: Vec<FfiAuthor>,
     pub lane_count: u32,
     pub has_more: bool,
-}
-
-pub(crate) fn graph(g: &CommitGraph, rev: u64) -> FfiGraph {
-    let page = graph_page(g, rev, 0);
-    FfiGraph { nodes: page.nodes, authors: page.authors, lane_count: page.lane_count, has_more: page.has_more }
 }
 
 /// The graph (revision `rev`) from `start` on (see `FfiGraphPage`). Runs
@@ -739,19 +725,30 @@ pub struct FfiRepoChanges {
     pub loading: bool,
 }
 
-/// One workspace repository's row of `workspace_changes`, as taken under the
-/// core lock: its path, HEAD branch and a shared handle on its changes.
-pub(crate) type ChangesRow =
-    (std::path::PathBuf, Option<String>, Option<std::sync::Arc<Result<git::changes::RepoChanges, String>>>);
+/// The workspace's changes for a front end holding an older `changes_rev`: every repository (`full`) or those that moved.
+#[derive(Debug, Clone)]
+pub struct FfiChangesUpdate {
+    /// The `changes_rev` it brings the front end to.
+    pub rev: u64,
+    /// `repos` (in workspace order) replaces the whole table, else each replaces its own entry by path (or is new).
+    pub full: bool,
+    pub repos: Vec<FfiRepoChanges>,
+}
 
-/// What `workspace_changes` needs, cheap to take under the core lock.
-pub(crate) fn workspace_changes_rows(s: &State) -> Vec<ChangesRow> {
+/// A repository's row of `workspace_changes_since` taken under the lock: path, HEAD branch, shared changes.
+pub(crate) type ChangesRow =
+    (std::path::PathBuf, Option<String>, Option<Arc<Result<git::changes::RepoChanges, String>>>);
+
+/// What `workspace_changes_since` needs, cheap to take under the core lock.
+pub(crate) fn workspace_changes_rows(s: &State, known_rev: u64) -> (u64, bool, Vec<ChangesRow>) {
     if !s.changes_shown {
-        return Vec::new();
+        return (s.changes_rev, true, Vec::new());
     }
+    let changed = s.changes_since(known_rev);
     let repos = s.workspace().map(|ws| ws.repos.as_slice()).unwrap_or_default();
-    repos
+    let rows = repos
         .iter()
+        .filter(|p| changed.as_ref().is_none_or(|c| c.contains(&p.as_path())) || !s.changes.contains_key(*p))
         .map(|p| {
             let head_branch = match s.summaries.get(p) {
                 Some(Ok(sum)) => sum.head_branch.clone(),
@@ -759,7 +756,8 @@ pub(crate) fn workspace_changes_rows(s: &State) -> Vec<ChangesRow> {
             };
             (p.clone(), head_branch, s.changes.get(p).cloned())
         })
-        .collect()
+        .collect();
+    (s.changes_rev, changed.is_none(), rows)
 }
 
 /// The records of `workspace_changes_rows` (outside the core lock).
@@ -939,7 +937,7 @@ pub struct FfiConflictFile {
     pub conflict_count: u32,
 }
 
-fn conflict(c: &ConflictFile) -> FfiConflictFile {
+pub(crate) fn conflict(c: &ConflictFile) -> FfiConflictFile {
     FfiConflictFile {
         path: c.path.clone(),
         regions: c
@@ -970,22 +968,19 @@ pub struct FfiRefFilter {
     pub solo: Vec<String>,
 }
 
-/// Everything but the graph and the diff body. The long lists — `branches`,
-/// `tags`, `stashes` (refs), `status`, `commit_details` — are only filled
-/// when asked for (`SquirkenCore::snapshot_parts`); their revisions say when
-/// they changed, so a front end keeps its copy until then.
+/// Everything cheap, pulled on every change; the long lists have their own getters, pulled when their revision moves.
 #[derive(Debug, Clone)]
 pub struct FfiSnapshot {
     pub revision: u64,
     pub graph_rev: u64,
     pub diff_rev: u64,
-    /// Moves when `branches` / `tags` / `stashes` change.
+    /// Moves when `refs()` (branches, tags, stashes) changes.
     pub refs_rev: u64,
-    /// Moves when `status` changes.
+    /// Moves when `status()` changes.
     pub status_rev: u64,
-    /// Moves when `commit_details` changes.
+    /// Moves when `commit_details()` changes.
     pub details_rev: u64,
-    /// Moves when the workspace's changes in progress (`workspace_changes()`) change.
+    /// Moves when the workspace's changes in progress (`workspace_changes_since()`) change.
     pub changes_rev: u64,
     /// Moves when the file browser's source or file list (`files_list()`) changes.
     pub files_rev: u64,
@@ -1012,17 +1007,11 @@ pub struct FfiSnapshot {
     pub default_identity: FfiIdentity,
     /// Fetch / pull drop remote-tracking branches deleted on the remote (Settings › General).
     pub fetch_prune: bool,
-    pub branches: Vec<FfiBranch>,
-    pub tags: Vec<FfiTag>,
-    pub stashes: Vec<FfiStash>,
-    pub status: FfiStatus,
     pub ongoing: Option<FfiOngoing>,
     pub ref_filter: FfiRefFilter,
 
     pub selection: FfiSelection,
-    pub commit_details: Option<FfiCommitDetails>,
     pub diff_request: Option<FfiDiffRequest>,
-    pub conflict: Option<FfiConflictFile>,
     pub edit: Option<FfiEditSession>,
     pub files: Option<FfiFileBrowser>,
     /// The open repository's pull requests (`None`: its remote is on no connected account).
@@ -1046,19 +1035,7 @@ pub struct FfiSnapshot {
     pub update: FfiUpdate,
 }
 
-/// Which long lists a snapshot carries (the others come back empty).
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Parts {
-    pub refs: bool,
-    pub status: bool,
-    pub details: bool,
-}
-
-impl Parts {
-    pub const ALL: Parts = Parts { refs: true, status: true, details: true };
-}
-
-pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
+pub(crate) fn snapshot(s: &State) -> FfiSnapshot {
     let workspace_repos = s.workspace().map(|ws| ws.repos.clone()).unwrap_or_default();
     let filter = s.ref_filter();
     FfiSnapshot {
@@ -1127,43 +1104,6 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             email: s.settings.author_email.clone(),
         },
         fetch_prune: s.settings.fetch.prune,
-        branches: if !parts.refs { Vec::new() } else { s
-            .branches
-            .iter()
-            .map(|b| {
-                let (kind, full_ref) = match b.kind {
-                    git::branch::BranchKind::Local => (FfiBranchKind::Local, format!("refs/heads/{}", b.name)),
-                    git::branch::BranchKind::Remote => (FfiBranchKind::Remote, format!("refs/remotes/{}", b.name)),
-                };
-                FfiBranch {
-                    name: b.name.clone(),
-                    kind,
-                    is_head: b.is_head,
-                    ahead: b.ahead as u32,
-                    behind: b.behind as u32,
-                    target: b.target.clone(),
-                    full_ref,
-                }
-            })
-            .collect() },
-        tags: if !parts.refs { Vec::new() } else { s.tags.iter().map(|(name, oid)| FfiTag { name: name.clone(), oid: oid.clone() }).collect() },
-        stashes: if !parts.refs { Vec::new() } else { s
-            .stashes
-            .iter()
-            .map(|st| FfiStash {
-                index: st.index as u32,
-                oid: st.oid.clone(),
-                message: st.message.clone(),
-                branch: st.branch.clone(),
-                time: st.time,
-            })
-            .collect() },
-        status: if !parts.status { FfiStatus { staged: Vec::new(), unstaged: Vec::new() } } else {
-            let entries = |list: &[git::status::StatusEntry]| {
-                list.iter().map(|e| FfiStatusEntry { path: e.path.clone(), change: e.change.into() }).collect()
-            };
-            FfiStatus { staged: entries(&s.status.staged), unstaged: entries(&s.status.unstaged) }
-        },
         ongoing: s.ongoing.as_ref().map(|o| FfiOngoing {
             op: (&o.op).into(),
             message: o.message.clone(),
@@ -1178,30 +1118,7 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
             Selection::WorkingTree => FfiSelection::WorkingTree,
             Selection::Commit(oid) => FfiSelection::Commit { oid: oid.clone() },
         },
-        commit_details: s.commit_details.as_ref().filter(|_| parts.details).map(|d| FfiCommitDetails {
-            oid: d.oid.clone(),
-            short_oid: d.short_oid.clone(),
-            summary: d.summary.clone(),
-            body: d.body.clone(),
-            author_name: d.author_name.clone(),
-            author_email: d.author_email.clone(),
-            author_time: d.author_time,
-            committer_name: d.committer_name.clone(),
-            committer_time: d.committer_time,
-            parents: d.parents.clone(),
-            files: d
-                .files
-                .iter()
-                .map(|f| FfiFileChange {
-                    path: f.path.clone(),
-                    change: f.change.into(),
-                    additions: f.additions as u32,
-                    deletions: f.deletions as u32,
-                })
-                .collect(),
-        }),
         diff_request: s.diff_request.as_ref().map(Into::into),
-        conflict: s.conflict.as_ref().map(conflict),
         edit: s.edit.as_ref().map(|e| FfiEditSession {
             path: e.file.path.clone(),
             dirty: e.dirty,
@@ -1225,6 +1142,82 @@ pub(crate) fn snapshot(s: &State, parts: Parts) -> FfiSnapshot {
         watcher_ok: s.watcher_ok,
         update: update(s),
     }
+}
+
+/// The branches, tags and stashes — pulled when `refs_rev` moves.
+#[derive(Debug, Clone)]
+pub struct FfiRefs {
+    pub branches: Vec<FfiBranch>,
+    pub tags: Vec<FfiTag>,
+    pub stashes: Vec<FfiStash>,
+}
+
+pub(crate) fn refs(s: &State) -> FfiRefs {
+    FfiRefs {
+        branches: s
+            .branches
+            .iter()
+            .map(|b| {
+                let (kind, full_ref) = match b.kind {
+                    git::branch::BranchKind::Local => (FfiBranchKind::Local, format!("refs/heads/{}", b.name)),
+                    git::branch::BranchKind::Remote => (FfiBranchKind::Remote, format!("refs/remotes/{}", b.name)),
+                };
+                FfiBranch {
+                    name: b.name.clone(),
+                    kind,
+                    is_head: b.is_head,
+                    ahead: b.ahead as u32,
+                    behind: b.behind as u32,
+                    target: b.target.clone(),
+                    full_ref,
+                }
+            })
+            .collect(),
+        tags: s.tags.iter().map(|(name, oid)| FfiTag { name: name.clone(), oid: oid.clone() }).collect(),
+        stashes: s
+            .stashes
+            .iter()
+            .map(|st| FfiStash {
+                index: st.index as u32,
+                oid: st.oid.clone(),
+                message: st.message.clone(),
+                branch: st.branch.clone(),
+                time: st.time,
+            })
+            .collect(),
+    }
+}
+
+pub(crate) fn status(s: &State) -> FfiStatus {
+    let entries = |list: &[git::status::StatusEntry]| {
+        list.iter().map(|e| FfiStatusEntry { path: e.path.clone(), change: e.change.into() }).collect()
+    };
+    FfiStatus { staged: entries(&s.status.staged), unstaged: entries(&s.status.unstaged) }
+}
+
+pub(crate) fn commit_details(s: &State) -> Option<FfiCommitDetails> {
+    s.commit_details.as_ref().map(|d| FfiCommitDetails {
+        oid: d.oid.clone(),
+        short_oid: d.short_oid.clone(),
+        summary: d.summary.clone(),
+        body: d.body.clone(),
+        author_name: d.author_name.clone(),
+        author_email: d.author_email.clone(),
+        author_time: d.author_time,
+        committer_name: d.committer_name.clone(),
+        committer_time: d.committer_time,
+        parents: d.parents.clone(),
+        files: d
+            .files
+            .iter()
+            .map(|f| FfiFileChange {
+                path: f.path.clone(),
+                change: f.change.into(),
+                additions: f.additions as u32,
+                deletions: f.deletions as u32,
+            })
+            .collect(),
+    })
 }
 
 // --- pull requests ----------------------------------------------------------
@@ -1783,6 +1776,8 @@ pub struct FfiDiff {
     pub binary: bool,
     pub additions: u32,
     pub deletions: u32,
+    /// The patch was too long to show: only the counts are known (if even those).
+    pub too_large: bool,
     /// Unified layout (empty unless asked for `FfiDiffLayout::Unified`).
     pub hunks: Vec<FfiHunk>,
     /// Side-by-side layout (empty unless asked for `FfiDiffLayout::SideBySide`).
@@ -1815,9 +1810,19 @@ fn ffi_spans(line: &[Span]) -> Vec<FfiSpan> {
         .collect()
 }
 
-pub(crate) fn diff(s: &State, layout: FfiDiffLayout) -> Option<FfiDiff> {
-    let file: &FileDiff = s.diff_file.as_ref()?;
-    let hl = s.diff_highlight.as_ref();
+/// The diff on screen as taken under the core lock: shared handles on its file, rows, image and highlighting.
+pub(crate) type DiffParts =
+    (Arc<FileDiff>, Arc<Vec<DiffRow>>, Option<ImageDiff>, Option<Arc<DiffHighlight>>);
+
+/// What `diff` needs, cheap to take under the core lock.
+pub(crate) fn diff_parts(s: &State) -> Option<DiffParts> {
+    let file = s.diff_file.clone()?;
+    Some((file, s.diff_rows.clone(), s.diff_image.clone(), s.diff_highlight.clone()))
+}
+
+/// The record of `diff_parts` (outside the core lock).
+pub(crate) fn diff((file, rows, image_diff, highlight): DiffParts, layout: FfiDiffLayout) -> FfiDiff {
+    let hl = highlight.as_deref();
     let (old_hl, new_hl) = (hl.map(|h| &h.old), hl.map(|h| &h.new));
     let unified = layout == FfiDiffLayout::Unified;
     let hunks = file
@@ -1846,8 +1851,7 @@ pub(crate) fn diff(s: &State, layout: FfiDiffLayout) -> Option<FfiDiff> {
         })
         .collect();
     let mut hunk = 0;
-    let rows = s
-        .diff_rows
+    let rows = rows
         .iter()
         .filter(|_| !unified)
         .map(|r| match r {
@@ -1868,18 +1872,19 @@ pub(crate) fn diff(s: &State, layout: FfiDiffLayout) -> Option<FfiDiff> {
             }
         })
         .collect();
-    Some(FfiDiff {
+    FfiDiff {
         path: file.display_path().to_string(),
         old_path: file.old_path.clone(),
         new_path: file.new_path.clone(),
         binary: file.binary,
         additions: file.additions as u32,
         deletions: file.deletions as u32,
+        too_large: file.too_large,
         hunks,
         rows,
         empty: file.hunks.is_empty(),
-        image: s.diff_image.as_ref().map(image),
-    })
+        image: image_diff.as_ref().map(image),
+    }
 }
 
 fn image(i: &ImageDiff) -> FfiImageDiff {

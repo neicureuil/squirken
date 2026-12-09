@@ -53,29 +53,37 @@ impl Core {
     }
 
     pub(super) fn actions_done(&mut self, done: Finished) {
+        self.forget_refused_token(&done);
         match done {
             Finished::WorkflowsListed { generation, .. }
             | Finished::RunsListed { generation, .. }
             | Finished::RunLoaded { generation, .. }
             | Finished::ActionsActed { generation, .. }
                 if generation != self.internal.forge_gen => {}
-            Finished::WorkflowsListed { result, .. } => {
+            Finished::WorkflowsListed { seq, result, .. } => {
                 let Some(actions) = self.state.actions.as_mut() else { return };
                 actions.listings = actions.listings.saturating_sub(1);
+                self.state.actions_rev += 1;
+                // Overtaken by a listing asked since: it alone counts.
+                if seq != self.internal.workflows_seq {
+                    return;
+                }
                 match result {
                     Ok(list) => actions.workflows = Arc::new(list),
                     Err(e) => self.notify_error(format!("Couldn't load the workflows: {e}")),
                 }
-                self.state.actions_rev += 1;
             }
-            Finished::RunsListed { result, .. } => {
+            Finished::RunsListed { seq, result, .. } => {
                 let Some(actions) = self.state.actions.as_mut() else { return };
                 actions.listings = actions.listings.saturating_sub(1);
+                self.state.actions_rev += 1;
+                if seq != self.internal.runs_seq {
+                    return;
+                }
                 match result {
                     Ok(list) => actions.runs = Arc::new(list),
                     Err(e) => self.notify_error(format!("Couldn't load the runs: {e}")),
                 }
-                self.state.actions_rev += 1;
             }
             Finished::RunLoaded { id, result, .. } => {
                 let Some(actions) = self.state.actions.as_mut().filter(|a| a.selected == Some(id)) else { return };
@@ -116,12 +124,16 @@ impl Core {
         self.state.actions_rev += 1;
         if workflows {
             let target = target.clone();
+            self.internal.workflows_seq += 1;
+            let seq = self.internal.workflows_seq;
             self.spawn(Effect::future(async move {
-                Finished::WorkflowsListed { generation, result: actions::workflows(target).await }.into()
+                Finished::WorkflowsListed { generation, seq, result: actions::workflows(target).await }.into()
             }));
         }
+        self.internal.runs_seq += 1;
+        let seq = self.internal.runs_seq;
         self.spawn(Effect::future(async move {
-            Finished::RunsListed { generation, result: actions::runs(target).await }.into()
+            Finished::RunsListed { generation, seq, result: actions::runs(target).await }.into()
         }));
         let shown = self.state.actions.as_ref().and_then(|a| a.selected);
         if shown.is_some() {

@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 117172510;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -232314917;
 
 // Section: executor
 
@@ -48,6 +48,99 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__CoreHandle_commit_details_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CoreHandle_commit_details",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Ok::<_, ()>(crate::api::CoreHandle::commit_details(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__CoreHandle_conflict_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CoreHandle_conflict",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::CoreHandle::conflict(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__CoreHandle_diff_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -273,55 +366,6 @@ fn wire__crate__api__CoreHandle_files_list_impl(
                     let api_that_guard = api_that_guard.unwrap();
                     let output_ok =
                         Ok::<_, ()>(crate::api::CoreHandle::files_list(&*api_that_guard))?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__CoreHandle_graph_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "CoreHandle_graph",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
-            >>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let mut api_that_guard = None;
-                    let decode_indices_ =
-                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                &api_that, 0, false,
-                            ),
-                        ]);
-                    for i in decode_indices_ {
-                        match i {
-                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                            _ => unreachable!(),
-                        }
-                    }
-                    let api_that_guard = api_that_guard.unwrap();
-                    let output_ok = Ok::<_, ()>(crate::api::CoreHandle::graph(&*api_that_guard))?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -656,6 +700,52 @@ fn wire__crate__api__CoreHandle_pull_requests_impl(
         },
     )
 }
+fn wire__crate__api__CoreHandle_refs_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "CoreHandle_refs",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::CoreHandle::refs(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__CoreHandle_run_detail_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -853,14 +943,14 @@ fn wire__crate__api__CoreHandle_snapshot_impl(
         },
     )
 }
-fn wire__crate__api__CoreHandle_snapshot_parts_impl(
+fn wire__crate__api__CoreHandle_status_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "CoreHandle_snapshot_parts",
+            debug_name: "CoreHandle_status",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -877,9 +967,6 @@ fn wire__crate__api__CoreHandle_snapshot_parts_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
             >>::sse_decode(&mut deserializer);
-            let api_refs = <bool>::sse_decode(&mut deserializer);
-            let api_status = <bool>::sse_decode(&mut deserializer);
-            let api_details = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let mut api_that_guard = None;
@@ -896,12 +983,7 @@ fn wire__crate__api__CoreHandle_snapshot_parts_impl(
                     }
                 }
                 let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>(crate::api::CoreHandle::snapshot_parts(
-                    &*api_that_guard,
-                    api_refs,
-                    api_status,
-                    api_details,
-                ))?;
+                let output_ok = Ok::<_, ()>(crate::api::CoreHandle::status(&*api_that_guard))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1007,7 +1089,7 @@ fn wire__crate__api__CoreHandle_workflows_impl(
         },
     )
 }
-fn wire__crate__api__CoreHandle_workspace_changes_impl(
+fn wire__crate__api__CoreHandle_workspace_changes_since_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -1015,7 +1097,7 @@ fn wire__crate__api__CoreHandle_workspace_changes_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "CoreHandle_workspace_changes",
+            debug_name: "CoreHandle_workspace_changes_since",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -1032,6 +1114,7 @@ fn wire__crate__api__CoreHandle_workspace_changes_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CoreHandle>,
             >>::sse_decode(&mut deserializer);
+            let api_known_rev = <u64>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
@@ -1049,8 +1132,10 @@ fn wire__crate__api__CoreHandle_workspace_changes_impl(
                         }
                     }
                     let api_that_guard = api_that_guard.unwrap();
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::CoreHandle::workspace_changes(&*api_that_guard))?;
+                    let output_ok = Ok::<_, ()>(crate::api::CoreHandle::workspace_changes_since(
+                        &*api_that_guard,
+                        api_known_rev,
+                    ))?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1218,6 +1303,12 @@ const _: fn() = || {
         let _: bool = FfiChangedFile.binary;
         let _: Vec<squirken_ffi::model::FfiHunk> = FfiChangedFile.hunks;
         let _: bool = FfiChangedFile.too_large;
+    }
+    {
+        let FfiChangesUpdate = None::<squirken_ffi::model::FfiChangesUpdate>.unwrap();
+        let _: u64 = FfiChangesUpdate.rev;
+        let _: bool = FfiChangesUpdate.full;
+        let _: Vec<squirken_ffi::model::FfiRepoChanges> = FfiChangesUpdate.repos;
     }
     match None::<squirken_ffi::command::FfiCommand>.unwrap() {
         squirken_ffi::command::FfiCommand::OpenRepo { path } => {
@@ -1593,6 +1684,7 @@ const _: fn() = || {
         let _: bool = FfiDiff.binary;
         let _: u32 = FfiDiff.additions;
         let _: u32 = FfiDiff.deletions;
+        let _: bool = FfiDiff.too_large;
         let _: Vec<squirken_ffi::model::FfiHunk> = FfiDiff.hunks;
         let _: Vec<squirken_ffi::model::FfiSideRow> = FfiDiff.rows;
         let _: bool = FfiDiff.empty;
@@ -1717,13 +1809,6 @@ const _: fn() = || {
         let _: u32 = FfiForgeRepo.stars;
         let _: Option<String> = FfiForgeRepo.clone_url;
         let _: Option<String> = FfiForgeRepo.ssh_url;
-    }
-    {
-        let FfiGraph = None::<squirken_ffi::model::FfiGraph>.unwrap();
-        let _: Vec<squirken_ffi::model::FfiGraphNode> = FfiGraph.nodes;
-        let _: Vec<squirken_ffi::model::FfiAuthor> = FfiGraph.authors;
-        let _: u32 = FfiGraph.lane_count;
-        let _: bool = FfiGraph.has_more;
     }
     {
         let FfiGraphNode = None::<squirken_ffi::model::FfiGraphNode>.unwrap();
@@ -1945,6 +2030,12 @@ const _: fn() = || {
         let _: squirken_ffi::model::FfiRefKind = FfiRefLabel.kind;
         let _: bool = FfiRefLabel.synced;
     }
+    {
+        let FfiRefs = None::<squirken_ffi::model::FfiRefs>.unwrap();
+        let _: Vec<squirken_ffi::model::FfiBranch> = FfiRefs.branches;
+        let _: Vec<squirken_ffi::model::FfiTag> = FfiRefs.tags;
+        let _: Vec<squirken_ffi::model::FfiStash> = FfiRefs.stashes;
+    }
     match None::<squirken_ffi::model::FfiRegion>.unwrap() {
         squirken_ffi::model::FfiRegion::Common { text } => {
             let _: String = text;
@@ -2059,16 +2150,10 @@ const _: fn() = || {
         let _: squirken_ffi::model::FfiIdentity = FfiSnapshot.identity;
         let _: squirken_ffi::model::FfiIdentity = FfiSnapshot.default_identity;
         let _: bool = FfiSnapshot.fetch_prune;
-        let _: Vec<squirken_ffi::model::FfiBranch> = FfiSnapshot.branches;
-        let _: Vec<squirken_ffi::model::FfiTag> = FfiSnapshot.tags;
-        let _: Vec<squirken_ffi::model::FfiStash> = FfiSnapshot.stashes;
-        let _: squirken_ffi::model::FfiStatus = FfiSnapshot.status;
         let _: Option<squirken_ffi::model::FfiOngoing> = FfiSnapshot.ongoing;
         let _: squirken_ffi::model::FfiRefFilter = FfiSnapshot.ref_filter;
         let _: squirken_ffi::model::FfiSelection = FfiSnapshot.selection;
-        let _: Option<squirken_ffi::model::FfiCommitDetails> = FfiSnapshot.commit_details;
         let _: Option<squirken_ffi::model::FfiDiffRequest> = FfiSnapshot.diff_request;
-        let _: Option<squirken_ffi::model::FfiConflictFile> = FfiSnapshot.conflict;
         let _: Option<squirken_ffi::model::FfiEditSession> = FfiSnapshot.edit;
         let _: Option<squirken_ffi::model::FfiFileBrowser> = FfiSnapshot.files;
         let _: Option<squirken_ffi::model::FfiPulls> = FfiSnapshot.pulls;
@@ -2455,6 +2540,20 @@ impl SseDecode for squirken_ffi::model::FfiChangedFile {
             binary: var_binary,
             hunks: var_hunks,
             too_large: var_tooLarge,
+        };
+    }
+}
+
+impl SseDecode for squirken_ffi::model::FfiChangesUpdate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_rev = <u64>::sse_decode(deserializer);
+        let mut var_full = <bool>::sse_decode(deserializer);
+        let mut var_repos = <Vec<squirken_ffi::model::FfiRepoChanges>>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiChangesUpdate {
+            rev: var_rev,
+            full: var_full,
+            repos: var_repos,
         };
     }
 }
@@ -3124,6 +3223,7 @@ impl SseDecode for squirken_ffi::model::FfiDiff {
         let mut var_binary = <bool>::sse_decode(deserializer);
         let mut var_additions = <u32>::sse_decode(deserializer);
         let mut var_deletions = <u32>::sse_decode(deserializer);
+        let mut var_tooLarge = <bool>::sse_decode(deserializer);
         let mut var_hunks = <Vec<squirken_ffi::model::FfiHunk>>::sse_decode(deserializer);
         let mut var_rows = <Vec<squirken_ffi::model::FfiSideRow>>::sse_decode(deserializer);
         let mut var_empty = <bool>::sse_decode(deserializer);
@@ -3135,6 +3235,7 @@ impl SseDecode for squirken_ffi::model::FfiDiff {
             binary: var_binary,
             additions: var_additions,
             deletions: var_deletions,
+            too_large: var_tooLarge,
             hunks: var_hunks,
             rows: var_rows,
             empty: var_empty,
@@ -3428,22 +3529,6 @@ impl SseDecode for squirken_ffi::model::FfiForgeRepo {
             stars: var_stars,
             clone_url: var_cloneUrl,
             ssh_url: var_sshUrl,
-        };
-    }
-}
-
-impl SseDecode for squirken_ffi::model::FfiGraph {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_nodes = <Vec<squirken_ffi::model::FfiGraphNode>>::sse_decode(deserializer);
-        let mut var_authors = <Vec<squirken_ffi::model::FfiAuthor>>::sse_decode(deserializer);
-        let mut var_laneCount = <u32>::sse_decode(deserializer);
-        let mut var_hasMore = <bool>::sse_decode(deserializer);
-        return squirken_ffi::model::FfiGraph {
-            nodes: var_nodes,
-            authors: var_authors,
-            lane_count: var_laneCount,
-            has_more: var_hasMore,
         };
     }
 }
@@ -4069,6 +4154,20 @@ impl SseDecode for squirken_ffi::model::FfiRefLabel {
     }
 }
 
+impl SseDecode for squirken_ffi::model::FfiRefs {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_branches = <Vec<squirken_ffi::model::FfiBranch>>::sse_decode(deserializer);
+        let mut var_tags = <Vec<squirken_ffi::model::FfiTag>>::sse_decode(deserializer);
+        let mut var_stashes = <Vec<squirken_ffi::model::FfiStash>>::sse_decode(deserializer);
+        return squirken_ffi::model::FfiRefs {
+            branches: var_branches,
+            tags: var_tags,
+            stashes: var_stashes,
+        };
+    }
+}
+
 impl SseDecode for squirken_ffi::model::FfiRegion {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4326,19 +4425,11 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
         let mut var_identity = <squirken_ffi::model::FfiIdentity>::sse_decode(deserializer);
         let mut var_defaultIdentity = <squirken_ffi::model::FfiIdentity>::sse_decode(deserializer);
         let mut var_fetchPrune = <bool>::sse_decode(deserializer);
-        let mut var_branches = <Vec<squirken_ffi::model::FfiBranch>>::sse_decode(deserializer);
-        let mut var_tags = <Vec<squirken_ffi::model::FfiTag>>::sse_decode(deserializer);
-        let mut var_stashes = <Vec<squirken_ffi::model::FfiStash>>::sse_decode(deserializer);
-        let mut var_status = <squirken_ffi::model::FfiStatus>::sse_decode(deserializer);
         let mut var_ongoing = <Option<squirken_ffi::model::FfiOngoing>>::sse_decode(deserializer);
         let mut var_refFilter = <squirken_ffi::model::FfiRefFilter>::sse_decode(deserializer);
         let mut var_selection = <squirken_ffi::model::FfiSelection>::sse_decode(deserializer);
-        let mut var_commitDetails =
-            <Option<squirken_ffi::model::FfiCommitDetails>>::sse_decode(deserializer);
         let mut var_diffRequest =
             <Option<squirken_ffi::model::FfiDiffRequest>>::sse_decode(deserializer);
-        let mut var_conflict =
-            <Option<squirken_ffi::model::FfiConflictFile>>::sse_decode(deserializer);
         let mut var_edit = <Option<squirken_ffi::model::FfiEditSession>>::sse_decode(deserializer);
         let mut var_files = <Option<squirken_ffi::model::FfiFileBrowser>>::sse_decode(deserializer);
         let mut var_pulls = <Option<squirken_ffi::model::FfiPulls>>::sse_decode(deserializer);
@@ -4377,16 +4468,10 @@ impl SseDecode for squirken_ffi::model::FfiSnapshot {
             identity: var_identity,
             default_identity: var_defaultIdentity,
             fetch_prune: var_fetchPrune,
-            branches: var_branches,
-            tags: var_tags,
-            stashes: var_stashes,
-            status: var_status,
             ongoing: var_ongoing,
             ref_filter: var_refFilter,
             selection: var_selection,
-            commit_details: var_commitDetails,
             diff_request: var_diffRequest,
-            conflict: var_conflict,
             edit: var_edit,
             files: var_files,
             pulls: var_pulls,
@@ -5640,24 +5725,26 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__CoreHandle_diff_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__CoreHandle_file_lines_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__CoreHandle_files_list_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__CoreHandle_graph_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__CoreHandle_graph_since_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__CoreHandle_open_file_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__CoreHandle_pull_detail_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__CoreHandle_pull_requests_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__CoreHandle_run_detail_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__CoreHandle_workflow_runs_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__CoreHandle_workflows_impl(port, ptr, rust_vec_len, data_len),
-        21 => {
-            wire__crate__api__CoreHandle_workspace_changes_impl(port, ptr, rust_vec_len, data_len)
-        }
-        22 => {
+        3 => wire__crate__api__CoreHandle_diff_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__CoreHandle_file_lines_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__CoreHandle_files_list_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__CoreHandle_graph_since_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__CoreHandle_open_file_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__CoreHandle_pull_detail_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__CoreHandle_pull_requests_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__CoreHandle_run_detail_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__CoreHandle_workflow_runs_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__CoreHandle_workflows_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__CoreHandle_workspace_changes_since_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        24 => {
             wire__squirken_ffi__model__ffi_identity_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        23 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5670,16 +5757,19 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        2 => wire__crate__api__CoreHandle_edit_text_impl(ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__CoreHandle_ephemeral_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__CoreHandle_graph_metrics_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__CoreHandle_lane_colors_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__CoreHandle_new_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__CoreHandle_send_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__CoreHandle_signals_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__CoreHandle_snapshot_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__CoreHandle_snapshot_parts_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__local_name_for_remote_impl(ptr, rust_vec_len, data_len),
+        1 => wire__crate__api__CoreHandle_commit_details_impl(ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__CoreHandle_conflict_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__CoreHandle_edit_text_impl(ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__CoreHandle_ephemeral_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__CoreHandle_graph_metrics_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__CoreHandle_lane_colors_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__CoreHandle_new_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__CoreHandle_refs_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__CoreHandle_send_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__CoreHandle_signals_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__CoreHandle_snapshot_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__CoreHandle_status_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__local_name_for_remote_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5967,6 +6057,28 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiChange
     for squirken_ffi::model::FfiChangedFile
 {
     fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiChangedFile> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiChangesUpdate> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.rev.into_into_dart().into_dart(),
+            self.0.full.into_into_dart().into_dart(),
+            self.0.repos.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiChangesUpdate>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiChangesUpdate>>
+    for squirken_ffi::model::FfiChangesUpdate
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiChangesUpdate> {
         self.into()
     }
 }
@@ -6505,6 +6617,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiDiff> 
             self.0.binary.into_into_dart().into_dart(),
             self.0.additions.into_into_dart().into_dart(),
             self.0.deletions.into_into_dart().into_dart(),
+            self.0.too_large.into_into_dart().into_dart(),
             self.0.hunks.into_into_dart().into_dart(),
             self.0.rows.into_into_dart().into_dart(),
             self.0.empty.into_into_dart().into_dart(),
@@ -6861,29 +6974,6 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiForgeR
     for squirken_ffi::model::FfiForgeRepo
 {
     fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiForgeRepo> {
-        self.into()
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiGraph> {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.0.nodes.into_into_dart().into_dart(),
-            self.0.authors.into_into_dart().into_dart(),
-            self.0.lane_count.into_into_dart().into_dart(),
-            self.0.has_more.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for FrbWrapper<squirken_ffi::model::FfiGraph>
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiGraph>>
-    for squirken_ffi::model::FfiGraph
-{
-    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiGraph> {
         self.into()
     }
 }
@@ -7731,6 +7821,28 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiRefLab
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiRefs> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.branches.into_into_dart().into_dart(),
+            self.0.tags.into_into_dart().into_dart(),
+            self.0.stashes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<squirken_ffi::model::FfiRefs>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<squirken_ffi::model::FfiRefs>>
+    for squirken_ffi::model::FfiRefs
+{
+    fn into_into_dart(self) -> FrbWrapper<squirken_ffi::model::FfiRefs> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiRegion> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self.0 {
@@ -8065,16 +8177,10 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<squirken_ffi::model::FfiSnapsh
             self.0.identity.into_into_dart().into_dart(),
             self.0.default_identity.into_into_dart().into_dart(),
             self.0.fetch_prune.into_into_dart().into_dart(),
-            self.0.branches.into_into_dart().into_dart(),
-            self.0.tags.into_into_dart().into_dart(),
-            self.0.stashes.into_into_dart().into_dart(),
-            self.0.status.into_into_dart().into_dart(),
             self.0.ongoing.into_into_dart().into_dart(),
             self.0.ref_filter.into_into_dart().into_dart(),
             self.0.selection.into_into_dart().into_dart(),
-            self.0.commit_details.into_into_dart().into_dart(),
             self.0.diff_request.into_into_dart().into_dart(),
-            self.0.conflict.into_into_dart().into_dart(),
             self.0.edit.into_into_dart().into_dart(),
             self.0.files.into_into_dart().into_dart(),
             self.0.pulls.into_into_dart().into_dart(),
@@ -8711,6 +8817,15 @@ impl SseEncode for squirken_ffi::model::FfiChangedFile {
     }
 }
 
+impl SseEncode for squirken_ffi::model::FfiChangesUpdate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.rev, serializer);
+        <bool>::sse_encode(self.full, serializer);
+        <Vec<squirken_ffi::model::FfiRepoChanges>>::sse_encode(self.repos, serializer);
+    }
+}
+
 impl SseEncode for squirken_ffi::model::FfiCheckState {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9258,6 +9373,7 @@ impl SseEncode for squirken_ffi::model::FfiDiff {
         <bool>::sse_encode(self.binary, serializer);
         <u32>::sse_encode(self.additions, serializer);
         <u32>::sse_encode(self.deletions, serializer);
+        <bool>::sse_encode(self.too_large, serializer);
         <Vec<squirken_ffi::model::FfiHunk>>::sse_encode(self.hunks, serializer);
         <Vec<squirken_ffi::model::FfiSideRow>>::sse_encode(self.rows, serializer);
         <bool>::sse_encode(self.empty, serializer);
@@ -9497,16 +9613,6 @@ impl SseEncode for squirken_ffi::model::FfiForgeRepo {
         <u32>::sse_encode(self.stars, serializer);
         <Option<String>>::sse_encode(self.clone_url, serializer);
         <Option<String>>::sse_encode(self.ssh_url, serializer);
-    }
-}
-
-impl SseEncode for squirken_ffi::model::FfiGraph {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<squirken_ffi::model::FfiGraphNode>>::sse_encode(self.nodes, serializer);
-        <Vec<squirken_ffi::model::FfiAuthor>>::sse_encode(self.authors, serializer);
-        <u32>::sse_encode(self.lane_count, serializer);
-        <bool>::sse_encode(self.has_more, serializer);
     }
 }
 
@@ -10002,6 +10108,15 @@ impl SseEncode for squirken_ffi::model::FfiRefLabel {
     }
 }
 
+impl SseEncode for squirken_ffi::model::FfiRefs {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<squirken_ffi::model::FfiBranch>>::sse_encode(self.branches, serializer);
+        <Vec<squirken_ffi::model::FfiTag>>::sse_encode(self.tags, serializer);
+        <Vec<squirken_ffi::model::FfiStash>>::sse_encode(self.stashes, serializer);
+    }
+}
+
 impl SseEncode for squirken_ffi::model::FfiRegion {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10208,19 +10323,10 @@ impl SseEncode for squirken_ffi::model::FfiSnapshot {
         <squirken_ffi::model::FfiIdentity>::sse_encode(self.identity, serializer);
         <squirken_ffi::model::FfiIdentity>::sse_encode(self.default_identity, serializer);
         <bool>::sse_encode(self.fetch_prune, serializer);
-        <Vec<squirken_ffi::model::FfiBranch>>::sse_encode(self.branches, serializer);
-        <Vec<squirken_ffi::model::FfiTag>>::sse_encode(self.tags, serializer);
-        <Vec<squirken_ffi::model::FfiStash>>::sse_encode(self.stashes, serializer);
-        <squirken_ffi::model::FfiStatus>::sse_encode(self.status, serializer);
         <Option<squirken_ffi::model::FfiOngoing>>::sse_encode(self.ongoing, serializer);
         <squirken_ffi::model::FfiRefFilter>::sse_encode(self.ref_filter, serializer);
         <squirken_ffi::model::FfiSelection>::sse_encode(self.selection, serializer);
-        <Option<squirken_ffi::model::FfiCommitDetails>>::sse_encode(
-            self.commit_details,
-            serializer,
-        );
         <Option<squirken_ffi::model::FfiDiffRequest>>::sse_encode(self.diff_request, serializer);
-        <Option<squirken_ffi::model::FfiConflictFile>>::sse_encode(self.conflict, serializer);
         <Option<squirken_ffi::model::FfiEditSession>>::sse_encode(self.edit, serializer);
         <Option<squirken_ffi::model::FfiFileBrowser>>::sse_encode(self.files, serializer);
         <Option<squirken_ffi::model::FfiPulls>>::sse_encode(self.pulls, serializer);

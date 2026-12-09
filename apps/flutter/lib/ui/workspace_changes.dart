@@ -44,15 +44,20 @@ class _WorkspaceChangesViewState extends State<WorkspaceChangesView> {
 
   @override
   Widget build(BuildContext context) {
-    final model = AppScope.of(context);
-    final all = model.workspaceChanges;
-    final dirty = all.where((r) => r.files.isNotEmpty || r.error != null).toList();
-    final clean = all.where((r) => !r.loading && r.error == null && r.files.isEmpty).toList();
-    final loading = all.any((r) => r.loading);
+    // Which columns show, not their content: a repository's changes rebuild its column alone.
+    final (dirty, clean, loading, empty) = AppScope.select(context, (m) {
+      final all = m.workspaceChanges;
+      return (
+        [for (final r in all) if (r.files.isNotEmpty || r.error != null) r.path],
+        [for (final r in all) if (!r.loading && r.error == null && r.files.isEmpty) r.name],
+        all.any((r) => r.loading),
+        all.isEmpty,
+      );
+    });
 
     if (dirty.isEmpty) {
       return Center(
-        child: loading || all.isEmpty
+        child: loading || empty
             ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
             : Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.check_circle_outline, size: 40, color: secondary(context)),
@@ -80,7 +85,7 @@ class _WorkspaceChangesViewState extends State<WorkspaceChangesView> {
               separatorBuilder: (_, _) => const SizedBox(width: _gap),
               itemBuilder: (_, i) => SizedBox(
                 width: width,
-                child: _RepoColumn(key: ValueKey(dirty[i].path), repo: dirty[i]),
+                child: _RepoColumn(key: ValueKey(dirty[i]), path: dirty[i]),
               ),
             ),
           );
@@ -93,8 +98,8 @@ class _WorkspaceChangesViewState extends State<WorkspaceChangesView> {
             [
               if (clean.isNotEmpty)
                 clean.length == 1
-                    ? tr('1 clean repository: %@', [clean.first.name])
-                    : tr('%lld clean repositories: %@', [clean.length, clean.map((r) => r.name).join(', ')]),
+                    ? tr('1 clean repository: %@', [clean.first])
+                    : tr('%lld clean repositories: %@', [clean.length, clean.join(', ')]),
               if (loading) tr('Checking…'),
             ].join('  ·  '),
             maxLines: 1,
@@ -108,16 +113,19 @@ class _WorkspaceChangesViewState extends State<WorkspaceChangesView> {
 
 /// One repository: header (name, branch, totals, fold all, Open) over its files.
 class _RepoColumn extends StatelessWidget {
-  const _RepoColumn({super.key, required this.repo});
-  final FfiRepoChanges repo;
+  const _RepoColumn({super.key, required this.path});
+  final String path;
 
   @override
   Widget build(BuildContext context) {
-    final model = AppScope.of(context);
+    final model = AppScope.read(context);
+    final repo = AppScope.select(context, (m) => m.changesOf(path));
+    if (repo == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
-    final open = model.isOpen(repo.path);
-    final allExpanded = repo.files.isNotEmpty &&
-        repo.files.every((f) => model.expandedChanges.contains(AppModel.changedFileKey(repo.path, f)));
+    final (open, allExpanded) = AppScope.select(context, (m) => (
+          m.isOpen(path),
+          repo.files.isNotEmpty && repo.files.every((f) => m.expandedChanges.contains(changedFileKey(path, f))),
+        ));
     void openRepo() => model.openThen(repo.path, const FfiCommand.selectWorkingTree());
 
     return Container(
@@ -199,14 +207,17 @@ class _FileList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final model = AppScope.of(context);
+    final model = AppScope.read(context);
+    // This repository's unfolded files: the other columns' folds don't rebuild it.
+    final unfolded = AppScope.select(
+        context, (m) => repo.files.map((f) => changedFileKey(repo.path, f)).where(m.expandedChanges.contains).toSet());
     final items = <Widget Function()>[];
 
     void section(String title, List<FfiChangedFile> files) {
       if (files.isEmpty) return;
       items.add(() => _SectionTitle('$title  ${files.length}'));
       for (final f in files) {
-        final expanded = model.expandedChanges.contains(AppModel.changedFileKey(repo.path, f));
+        final expanded = unfolded.contains(changedFileKey(repo.path, f));
         items.add(() => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: FileRow(

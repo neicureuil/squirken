@@ -5,7 +5,7 @@ library;
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart' show SelectedContent;
+import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../bridge.dart';
@@ -32,7 +32,7 @@ class DiffPane extends StatelessWidget {
     final model = AppScope.read(context);
     final (conflict, request, _, _, _, _) = AppScope.select(
       context,
-      (m) => (m.snap.conflict, m.snap.diffRequest, m.snap.edit == null, m.diff, m.diffShowSource, m.diffLayout),
+      (m) => (m.conflict, m.snap.diffRequest, m.snap.edit == null, m.diff, m.diffShowSource, m.diffLayout),
     );
     if (conflict != null && model.snap.edit == null) {
       return ConflictView(file: conflict);
@@ -61,7 +61,10 @@ class DiffPane extends StatelessWidget {
       return ImageDiffView(image: image, decoded: model.diffImages);
     }
     if (diff.binary) return _note(context, tr('Binary file — no text diff'));
+    if (diff.tooLarge) return _note(context, tr('Diff too large to show'));
     if (diff.empty) return _note(context, tr('No changes'));
+    // The diff in the other layout is on its way: no empty rows flash meanwhile.
+    if (model.diffLayoutHeld != model.diffLayout) return const Center(child: CircularProgressIndicator());
     final action = _hunkAction(request);
     return model.diffLayout == DiffLayout.sideBySide
         ? SplitDiff(rows: diff.rows, action: action)
@@ -285,7 +288,7 @@ class DiffHeader extends StatelessWidget {
     final model = AppScope.read(context);
     final (edit, diff, _, _, _) = AppScope.select(
       context,
-      (m) => (m.snap.edit, m.diff, m.diffShowSource, m.diffLayout, m.snap.conflict == null),
+      (m) => (m.snap.edit, m.diff, m.diffShowSource, m.diffLayout, m.conflict == null),
     );
     final kind = diff?.image?.kind;
     final textDiff = diff?.image == null || (kind == FfiImageKind.svg && model.diffShowSource);
@@ -375,7 +378,7 @@ class DiffHeader extends StatelessWidget {
         ));
       }
       switch (request) {
-        case FfiDiffRequest_Unstaged(:final path) when model.snap.conflict == null:
+        case FfiDiffRequest_Unstaged(:final path) when model.conflict == null:
           children.add(ChromeButton(
             label: tr('Stage'),
             height: 28,
@@ -503,18 +506,72 @@ class SplitDiff extends StatelessWidget {
         itemBuilder: (context, i) {
           return switch (rows[i]) {
             FfiSideRow_Header(:final hunk, :final text) => HunkHeader(index: hunk, text: text, action: action),
-            FfiSideRow_Pair(:final left, :final right) => IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: CodeLine.cell(left)),
-                  VerticalDivider(width: 1, thickness: 1, color: separator(context)),
-                  Expanded(child: CodeLine.cell(right)),
-                ]),
-              ),
+            FfiSideRow_Pair(:final left, :final right) =>
+              _SplitRow(divider: separator(context), left: CodeLine.cell(left), right: CodeLine.cell(right)),
           };
         },
       ),
     );
   }
+}
+
+/// Two equal columns and a 1px divider, as tall as the taller (a stretched `Row` without `IntrinsicHeight`).
+class _SplitRow extends MultiChildRenderObjectWidget {
+  _SplitRow({required this.divider, required Widget left, required Widget right}) : super(children: [left, right]);
+  final Color divider;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSplitRow(divider);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSplitRow renderObject) => renderObject.divider = divider;
+}
+
+class _SplitRowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderSplitRow extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _SplitRowData>, RenderBoxContainerDefaultsMixin<RenderBox, _SplitRowData> {
+  _RenderSplitRow(this._divider);
+
+  Color _divider;
+  set divider(Color c) {
+    if (c == _divider) return;
+    _divider = c;
+    markNeedsPaint();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SplitRowData) child.parentData = _SplitRowData();
+  }
+
+  static double _halfOf(double width) => (width - 1) / 2;
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final half = _halfOf(width);
+    final left = firstChild!, right = childAfter(left)!;
+    left.layout(BoxConstraints.tightFor(width: half), parentUsesSize: true);
+    right.layout(BoxConstraints.tightFor(width: half), parentUsesSize: true);
+    final height = max(left.size.height, right.size.height);
+    // The shorter side is laid out again at the row's height (its text keeps its line breaks).
+    for (final child in [left, right]) {
+      if (child.size.height != height) child.layout(BoxConstraints.tightFor(width: half, height: height));
+    }
+    (right.parentData! as _SplitRowData).offset = Offset(half + 1, 0);
+    size = constraints.constrain(Size(width, height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+    context.canvas.drawRect(Rect.fromLTWH(offset.dx + _halfOf(size.width), offset.dy, 1, size.height), Paint()..color = _divider);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// One numbered line of code, wrapped to its column, tinted by its kind

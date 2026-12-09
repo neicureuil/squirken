@@ -392,7 +392,7 @@ class RepoToolbar extends StatelessWidget {
     final (onRepo, busy, behind, ahead, workspace, pullable, bulkIdle, inspectorShown, head) = AppScope.select(context, (m) {
       final snap = m.snap;
       FfiBranch? head;
-      for (final b in snap.branches) {
+      for (final b in m.refs.branches) {
         if (b.isHead && b.kind == FfiBranchKind.local) head = b;
       }
       return (

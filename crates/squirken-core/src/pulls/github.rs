@@ -1,12 +1,14 @@
 //! GitHub's pull requests over its REST API; Gitea's mirrors it, so the decoders here serve both.
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::json;
 
 use super::{
     CheckState, MergeMethod, NewPull, PullCheck, PullComment, PullCommit, PullDetail, PullFile, PullFilter,
     PullRequest, PullReview, PullState, ReviewVerdict, Target, parse_patch, parse_time, summary_of,
 };
+use crate::forge::Http;
 use crate::github::{API, repo_url, rest_client as client};
 
 // --- decoding (shared with Gitea) -----------------------------------------
@@ -237,6 +239,12 @@ struct Created {
 
 // --- calls ------------------------------------------------------------------
 
+/// Every item of the listing at `url`, page by page: GitHub's pages of 100 (`per_page`), else Gitea's of 50 (`limit`, its usual server cap).
+pub(super) async fn all<T: DeserializeOwned>(client: &Http, url: String, gitea: bool) -> Result<Vec<T>, String> {
+    let (size, per_page) = if gitea { ("limit", 50) } else { ("per_page", 100) };
+    crate::forge::paged(per_page, |page| client.get(&url).query(&[(size, per_page), ("page", page)])).await
+}
+
 pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<PullRequest>, String> {
     let request = client(&target.token)?.get(format!("{}/pulls", repo_url(API, target))).query(&[
         ("state", filter.as_str()),
@@ -251,17 +259,18 @@ pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<Pull
 pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, String> {
     let client = client(&target.token)?;
     let base = repo_url(API, target);
-    let get = |path: String| client.get(format!("{base}/{path}")).query(&[("per_page", "100")]);
+    let url = |path: String| format!("{base}/{path}");
+    let get = |path: String| client.get(url(path));
     let pull: Pull = super::json(get(format!("pulls/{number}"))).await?;
     let head = pull.head.sha.clone();
     let (commits, files, reviews, comments, line_comments, status, runs) = futures::join!(
-        super::json::<Vec<Commit>>(get(format!("pulls/{number}/commits"))),
-        super::json::<Vec<File>>(get(format!("pulls/{number}/files"))),
-        super::json::<Vec<Review>>(get(format!("pulls/{number}/reviews"))),
-        super::json::<Vec<Comment>>(get(format!("issues/{number}/comments"))),
-        super::json::<Vec<Comment>>(get(format!("pulls/{number}/comments"))),
+        all::<Commit>(&client, url(format!("pulls/{number}/commits")), false),
+        all::<File>(&client, url(format!("pulls/{number}/files")), false),
+        all::<Review>(&client, url(format!("pulls/{number}/reviews")), false),
+        all::<Comment>(&client, url(format!("issues/{number}/comments")), false),
+        all::<Comment>(&client, url(format!("pulls/{number}/comments")), false),
         super::json::<CombinedStatus>(get(format!("commits/{head}/status"))),
-        super::json::<CheckRuns>(get(format!("commits/{head}/check-runs"))),
+        super::json::<CheckRuns>(get(format!("commits/{head}/check-runs")).query(&[("per_page", "100")])),
     );
     // Checks are best-effort: a token without that scope still shows the rest.
     let statuses = status.map(CombinedStatus::checks).unwrap_or_default();

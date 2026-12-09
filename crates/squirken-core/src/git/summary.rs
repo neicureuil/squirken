@@ -69,12 +69,9 @@ pub fn summarize(path: &Path) -> Result<RepoSummary> {
     let (has_upstream, ahead, behind) = upstream_counts(&repo, head_branch.as_deref());
 
     let mut opts = StatusOptions::new();
-    opts.include_untracked(true).recurse_untracked_dirs(false);
+    opts.include_untracked(true).recurse_untracked_dirs(false).exclude_submodules(true);
     let statuses = repo.statuses(Some(&mut opts))?;
-    let changes = statuses
-        .iter()
-        .filter(|e| !e.status().is_ignored())
-        .count();
+    let changes = statuses.len();
     let conflicts = statuses
         .iter()
         .filter(|e| e.status().is_conflicted())
@@ -115,7 +112,7 @@ fn upstream_counts(repo: &Repository, branch: Option<&str>) -> (bool, usize, usi
     };
     match (local.get().target(), upstream.get().target()) {
         (Some(l), Some(u)) => {
-            let (a, b) = repo.graph_ahead_behind(l, u).unwrap_or((0, 0));
+            let (a, b) = super::branch::ahead_behind(repo, l, u).unwrap_or((0, 0));
             (true, a, b)
         }
         _ => (true, 0, 0),
@@ -202,6 +199,15 @@ mod tests {
         let s = summarize(t.path()).unwrap();
         assert_eq!(s.changes, 2);
         assert_eq!(s.conflicts, 0);
+    }
+
+    #[test]
+    fn submodules_are_not_counted_as_changes() {
+        let t = TestRepo::new();
+        t.commit_file("a.txt", "one", "first");
+        t.commit_submodule("sub");
+        std::fs::write(t.path().join("sub/stray.txt"), "x").unwrap();
+        assert_eq!(summarize(t.path()).unwrap().changes, 0);
     }
 
     #[test]

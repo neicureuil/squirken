@@ -135,7 +135,7 @@ pub enum FfiCommand {
     /// `deep`: no depth limit (the "Deep folder scan" setting).
     ScanFolder { path: String, deep: bool },
     RefreshSummaries,
-    /// Show / hide the workspace's side-by-side changes (`workspace_changes()`).
+    /// Show / hide the workspace's side-by-side changes (`workspace_changes_since()`).
     ShowWorkspaceChanges { shown: bool },
     FetchAll,
     PullAll,

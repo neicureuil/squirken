@@ -237,16 +237,19 @@ struct ChangeItem {
 
 pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<PullRequest>, String> {
     let (org, api) = repository_urls(target)?;
-    let status = match filter {
-        PullFilter::Open => "active",
-        PullFilter::Closed => "all",
+    let with_status = |status: &str| -> Result<_, String> {
+        let request = get(target, format!("{api}/pullrequests"))?;
+        Ok(super::json::<List<Pull>>(request.query(&[("searchCriteria.status", status), ("$top", "50")])))
     };
-    let request = get(target, format!("{api}/pullrequests"))?.query(&[("searchCriteria.status", status), ("$top", "50")]);
-    let pulls: List<Pull> = super::json(request).await?;
-    let mut out: Vec<PullRequest> = pulls.value.iter().map(|p| convert(p, &org, target)).collect();
-    if filter == PullFilter::Closed {
-        out.retain(|p| !p.state.is_open());
-    }
+    let pulls = match filter {
+        PullFilter::Open => with_status("active")?.await?.value,
+        // Merged and abandoned ones are two listings: `all` would spend its page on open ones.
+        PullFilter::Closed => {
+            let (completed, abandoned) = futures::join!(with_status("completed")?, with_status("abandoned")?);
+            completed?.value.into_iter().chain(abandoned?.value).collect()
+        }
+    };
+    let mut out: Vec<PullRequest> = pulls.iter().map(|p| convert(p, &org, target)).collect();
     out.sort_by_key(|p| std::cmp::Reverse(p.updated));
     Ok(out)
 }

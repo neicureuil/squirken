@@ -3,7 +3,7 @@
 use serde_json::json;
 
 use super::github::{
-    CombinedStatus, Comment, Commit, File, Pull, Review, convert, convert_comment, convert_commit, convert_review,
+    CombinedStatus, Comment, Commit, File, Pull, Review, all, convert, convert_comment, convert_commit, convert_review,
 };
 use super::{
     MergeMethod, NewPull, PullComment, PullDetail, PullFile, PullFilter, PullRequest, ReviewVerdict, Target,
@@ -26,16 +26,17 @@ pub(super) async fn list(target: &Target, filter: PullFilter) -> Result<Vec<Pull
 pub(super) async fn detail(target: &Target, number: u64) -> Result<PullDetail, String> {
     let client = client(&target.token)?;
     let base = repo_url(target)?;
-    let get = |path: String| client.get(format!("{base}/{path}")).query(&[("limit", "100")]);
+    let url = |path: String| format!("{base}/{path}");
+    let get = |path: String| client.get(url(path));
     let pull: Pull = super::json(get(format!("pulls/{number}"))).await?;
     let head = pull.head.sha.clone();
     let diff = super::text(client.get(format!("{base}/pulls/{number}.diff")));
     let (commits, files, diff, reviews, comments, status) = futures::join!(
-        super::json::<Vec<Commit>>(get(format!("pulls/{number}/commits"))),
-        super::json::<Vec<File>>(get(format!("pulls/{number}/files"))),
+        all::<Commit>(&client, url(format!("pulls/{number}/commits")), true),
+        all::<File>(&client, url(format!("pulls/{number}/files")), true),
         diff,
-        super::json::<Vec<Review>>(get(format!("pulls/{number}/reviews"))),
-        super::json::<Vec<Comment>>(get(format!("issues/{number}/comments"))),
+        all::<Review>(&client, url(format!("pulls/{number}/reviews")), true),
+        all::<Comment>(&client, url(format!("issues/{number}/comments")), true),
         super::json::<CombinedStatus>(get(format!("commits/{head}/status"))),
     );
     // The patches are a bonus: without them the files still list.

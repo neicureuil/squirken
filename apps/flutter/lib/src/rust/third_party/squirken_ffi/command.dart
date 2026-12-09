@@ -59,7 +59,7 @@ sealed class FfiCommand with _$FfiCommand {
   }) = FfiCommand_ScanFolder;
   const factory FfiCommand.refreshSummaries() = FfiCommand_RefreshSummaries;
 
-  /// Show / hide the workspace's side-by-side changes (`workspace_changes()`).
+  /// Show / hide the workspace's side-by-side changes (`workspace_changes_since()`).
   const factory FfiCommand.showWorkspaceChanges({required bool shown}) =
       FfiCommand_ShowWorkspaceChanges;
   const factory FfiCommand.fetchAll() = FfiCommand_FetchAll;

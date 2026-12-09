@@ -109,17 +109,10 @@ pub fn build(
     include_uncommitted: bool,
     filter: &RefFilter,
 ) -> Result<CommitGraph> {
-    let head_ref = repo
-        .head()
-        .ok()
-        .filter(|h| h.is_branch())
-        .and_then(|h| h.name().ok().map(str::to_string));
+    let head = repo.head().ok();
+    let head_ref = head.as_ref().filter(|h| h.is_branch()).and_then(|h| h.name().ok().map(str::to_string));
     let head_ref = head_ref.as_deref();
-    let head_tip = repo
-        .head()
-        .ok()
-        .and_then(|h| h.peel_to_commit().ok())
-        .map(|c| c.id());
+    let head_tip = head.as_ref().and_then(|h| h.peel_to_commit().ok()).map(|c| c.id());
 
     // HEAD's reachable line (bounded). Used both to float the current branch to
     // the top and to guarantee it's loaded when it's behind other branches.
@@ -191,8 +184,7 @@ pub fn build(
     // Children-before-parents, HEAD's line first.
     let order = topo_order_head_first(repo, &mut cache, &candidates, &head_set)?;
 
-    // `lanes[i]` = the oid lane i is currently heading toward, or None if free.
-    let mut lanes: Vec<Option<Oid>> = Vec::new();
+    let mut lanes = Lanes::default();
     let mut nodes: Vec<GraphNode> = Vec::new();
     let mut columns: HashMap<Oid, usize> = HashMap::with_capacity(order.len());
     let mut max_lane = 0usize;
@@ -202,45 +194,33 @@ pub fn build(
     // We reserve HEAD's lane up front so no other commit can claim it and the
     // connector stays a clean single lane all the way down, even when commits
     // sit on top of HEAD. The node itself is inserted after layout.
-    let wip_head: Option<Oid> = if include_uncommitted
-        && let Ok(head_commit) = repo.head().and_then(|h| h.peel_to_commit())
-    {
-        let head_oid = head_commit.id();
-        let column = alloc_lane(&mut lanes);
-        lanes[column] = Some(head_oid);
-        Some(head_oid)
-    } else {
-        None
-    };
+    let wip_head = head_tip.filter(|_| include_uncommitted);
+    if let Some(head_oid) = wip_head {
+        let column = lanes.alloc();
+        lanes.set(column, Some(head_oid));
+    }
 
     for &oid in &order {
         let commit = repo.find_commit(oid)?;
-        let parents: Vec<Oid> = commit.parent_ids().collect();
+        let parents = cache.get(repo, oid)?.parents.clone();
 
         // --- column for this commit -------------------------------------
-        let incoming: Vec<usize> = lanes
-            .iter()
-            .enumerate()
-            .filter(|(_, l)| **l == Some(oid))
-            .map(|(i, _)| i)
-            .collect();
-
-        let column = if let Some(&first) = incoming.first() {
-            first
-        } else {
-            alloc_lane(&mut lanes)
+        let incoming = lanes.heading_to(oid);
+        let column = match incoming.first() {
+            Some(&first) => first,
+            None => lanes.alloc(),
         };
 
         // Free every extra lane that converged on this commit.
         for &lane in incoming.iter().skip(1) {
-            lanes[lane] = None;
+            lanes.set(lane, None);
         }
 
         // --- route parents ----------------------------------------------
         let mut links: Vec<ParentLink> = Vec::new();
         if let Some((first_parent, rest)) = parents.split_first() {
             // First parent keeps this commit's lane.
-            lanes[column] = Some(*first_parent);
+            lanes.set(column, Some(*first_parent));
             links.push(ParentLink {
                 oid: first_parent.to_string(),
                 from_col: column,
@@ -250,15 +230,14 @@ pub fn build(
 
             for parent in rest {
                 // Reuse a lane already heading to this parent, else take a free one.
-                let lane = lanes
-                    .iter()
-                    .position(|l| *l == Some(*parent))
-                    .unwrap_or_else(|| {
-                        let l = alloc_lane(&mut lanes);
-                        lanes[l] = Some(*parent);
-                        l
-                    });
-                lanes[lane] = Some(*parent);
+                let lane = match lanes.first_heading_to(*parent) {
+                    Some(lane) => lane,
+                    None => {
+                        let lane = lanes.alloc();
+                        lanes.set(lane, Some(*parent));
+                        lane
+                    }
+                };
                 links.push(ParentLink {
                     oid: parent.to_string(),
                     from_col: column,
@@ -268,7 +247,7 @@ pub fn build(
             }
         } else {
             // Root commit: nothing continues in this lane.
-            lanes[column] = None;
+            lanes.set(column, None);
         }
 
         max_lane = max_lane.max(lanes.len().saturating_sub(1)).max(column);
@@ -345,14 +324,54 @@ pub fn build(
     })
 }
 
-/// Leftmost free lane, or a newly appended one.
-fn alloc_lane(lanes: &mut Vec<Option<Oid>>) -> usize {
-    match lanes.iter().position(Option::is_none) {
-        Some(i) => i,
-        None => {
-            lanes.push(None);
-            lanes.len() - 1
+/// The lanes and, for each oid, the lanes heading toward it: no scan of every lane per commit.
+#[derive(Default)]
+struct Lanes {
+    /// `slots[i]` = the oid lane i is currently heading toward, or None if free.
+    slots: Vec<Option<Oid>>,
+    heading: HashMap<Oid, Vec<usize>>,
+}
+
+impl Lanes {
+    fn len(&self) -> usize {
+        self.slots.len()
+    }
+
+    /// Leftmost free lane, or a newly appended one.
+    fn alloc(&mut self) -> usize {
+        match self.slots.iter().position(Option::is_none) {
+            Some(i) => i,
+            None => {
+                self.slots.push(None);
+                self.slots.len() - 1
+            }
         }
+    }
+
+    fn set(&mut self, lane: usize, target: Option<Oid>) {
+        if let Some(old) = self.slots[lane].take()
+            && let Some(lanes) = self.heading.get_mut(&old)
+        {
+            lanes.retain(|&l| l != lane);
+            if lanes.is_empty() {
+                self.heading.remove(&old);
+            }
+        }
+        if let Some(oid) = target {
+            self.heading.entry(oid).or_default().push(lane);
+        }
+        self.slots[lane] = target;
+    }
+
+    /// The lanes heading toward `oid`, leftmost first.
+    fn heading_to(&self, oid: Oid) -> Vec<usize> {
+        let mut lanes = self.heading.get(&oid).cloned().unwrap_or_default();
+        lanes.sort_unstable();
+        lanes
+    }
+
+    fn first_heading_to(&self, oid: Oid) -> Option<usize> {
+        self.heading.get(&oid)?.iter().min().copied()
     }
 }
 

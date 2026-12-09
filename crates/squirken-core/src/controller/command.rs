@@ -327,7 +327,7 @@ pub(crate) enum Finished {
     RepoLoaded(u64, Result<Box<RepoData>, GitError>),
     /// A "load more": the graph alone, rebuilt `limit` commits deep (repo
     /// generation, limit).
-    GraphPage(u64, usize, Result<crate::git::graph::CommitGraph, GitError>),
+    GraphPage(u64, usize, Result<super::state::NewGraph, GitError>),
     /// A working-tree status read (repo generation, read sequence, whether
     /// it was a poll — which clears `polling` — and the status).
     WorkingTreePolled { generation: u64, seq: u64, poll: bool, result: Result<WorkingStatus, GitError> },
@@ -337,26 +337,30 @@ pub(crate) enum Finished {
     BulkDone(PathBuf, Result<(), GitError>),
     /// The details of the commit with this oid.
     CommitDetailsLoaded(String, Result<CommitDetails, GitError>),
-    CheckoutCommitAttempted(Result<SwitchOutcome, GitError>, String),
-    SwitchAttempted(String, Result<SwitchOutcome, GitError>),
-    /// A branch was created, then switched to.
-    BranchCreated(String, Result<SwitchOutcome, GitError>),
+    /// A detached checkout (repo generation, its result, the commit).
+    CheckoutCommitAttempted(u64, Result<SwitchOutcome, GitError>, String),
+    /// A switch to a branch (repo generation, the branch).
+    SwitchAttempted(u64, String, Result<SwitchOutcome, GitError>),
+    /// A branch was created, then switched to (repo generation, the branch).
+    BranchCreated(u64, String, Result<SwitchOutcome, GitError>),
     AutoStashDone(Result<AutoStashOutcome, GitError>),
     /// A git op finished; the string is its success notice (`None` = silent),
     /// then what to re-read.
     GitOpDone(Option<String>, AfterOp, Result<(), GitError>),
-    RebasePlanned(Result<git::rebase::RebasePlan, GitError>),
-    /// A rebase run, with auto-stash or not.
-    RebaseDone(bool, Result<git::rebase::RebaseRun, GitError>),
-    /// A stopped rebase went on after its conflicts.
-    RebaseResumed(Result<git::rebase::RebaseRun, GitError>),
-    /// The merge of this rev.
-    MergeDone(String, Result<git::merge::MergeOutcome, GitError>),
-    /// A cherry-pick, revert or stash apply; its success notice.
-    Applied(ConflictOp, String, Result<git::merge::Applied, GitError>),
+    /// A rebase planned (repo generation).
+    RebasePlanned(u64, Result<git::rebase::RebasePlan, GitError>),
+    /// A rebase run (repo generation, with auto-stash or not).
+    RebaseDone(u64, bool, Result<git::rebase::RebaseRun, GitError>),
+    /// A stopped rebase went on after its conflicts (repo generation).
+    RebaseResumed(u64, Result<git::rebase::RebaseRun, GitError>),
+    /// The merge of this rev (repo generation, the rev).
+    MergeDone(u64, String, Result<git::merge::MergeOutcome, GitError>),
+    /// A cherry-pick, revert or stash apply (repo generation, the op, its success notice).
+    Applied(u64, ConflictOp, String, Result<git::merge::Applied, GitError>),
     /// A conflicted file parsed for the resolver (diff generation, file).
     ConflictLoaded(u64, Result<git::merge::ConflictFile, GitError>),
-    Transfer(TransferEvent),
+    /// A transport's progress or end (repo generation when it started).
+    Transfer(u64, TransferEvent),
     /// A diff (diff generation, diff — `None`: the file has no changes).
     DiffLoaded(u64, Result<Option<Box<LoadedDiff>>, GitError>),
     /// A file read for the editor (edit generation, file).
@@ -371,18 +375,20 @@ pub(crate) enum Finished {
     AmendBaseLoaded(Result<AmendBase, GitError>),
     ForgeTokenVerified { kind: ForgeKind, url: Option<String>, token: String, result: Result<String, String> },
     ForgeReposLoaded { account: String, result: Result<Vec<RepoEntry>, String> },
-    /// A pull request listing (pulls generation, whether the closed ones).
-    PullsListed { generation: u64, closed: bool, result: Result<Vec<PullRequest>, String> },
+    /// A linked account's token, read from the keychain ahead of its first use (account id).
+    ForgeTokenLoaded { account: String, token: Option<String> },
+    /// A pull request listing (pulls generation, whether the closed ones, its sequence).
+    PullsListed { generation: u64, closed: bool, seq: u64, result: Result<Vec<PullRequest>, String> },
     /// A pull request's detail (pulls generation, its number).
     PullLoaded { generation: u64, number: u64, result: Result<Box<PullDetail>, String> },
     /// The source branch's upstream, read before opening `new`.
     PullUpstream { generation: u64, new: NewPull, result: Result<Option<String>, GitError> },
     /// A pull request action finished: its notices, and the pull request to show then (one just opened).
     PullActed { generation: u64, done: String, failed: String, result: Result<Option<u64>, String> },
-    /// The workflows (forge generation).
-    WorkflowsListed { generation: u64, result: Result<Vec<Workflow>, String> },
-    /// The latest runs (forge generation).
-    RunsListed { generation: u64, result: Result<Vec<WorkflowRun>, String> },
+    /// The workflows (forge generation, listing sequence).
+    WorkflowsListed { generation: u64, seq: u64, result: Result<Vec<Workflow>, String> },
+    /// The latest runs (forge generation, listing sequence).
+    RunsListed { generation: u64, seq: u64, result: Result<Vec<WorkflowRun>, String> },
     /// A run's jobs (forge generation, its id).
     RunLoaded { generation: u64, id: u64, result: Result<Box<RunDetail>, String> },
     /// An action on the workflows finished, with its notices.

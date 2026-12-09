@@ -1,5 +1,6 @@
 //! GitHub Actions over its REST API; Gitea's Actions answer the same routes, so these calls serve both.
 
+use futures::StreamExt;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -10,7 +11,7 @@ use crate::pulls::run_state;
 
 /// A client for the repository's API on GitHub or a Gitea.
 struct Api {
-    client: reqwest::Client,
+    client: crate::forge::Http,
     /// `…/repos/{owner}/{name}`.
     repo: String,
     gitea: bool,
@@ -190,11 +191,18 @@ impl Job {
 
 // --- calls ------------------------------------------------------------------
 
+/// Workflow files read at once.
+const WORKFLOW_FILE_READS: usize = 4;
+
 pub(super) async fn workflows(target: &Target) -> Result<Vec<Workflow>, String> {
     let api = api(target)?;
     let list: Workflows = json(api.list("actions/workflows", 100)).await?;
     let active: Vec<WorkflowEntry> = list.workflows.into_iter().filter(|w| w.state == "active").collect();
-    let files = futures::future::join_all(active.iter().map(|w| api.file(&w.path))).await;
+    // A request per file: a few at a time, in order.
+    let paths: Vec<String> = active.iter().map(|w| w.path.clone()).collect();
+    let api = &api;
+    let reads = futures::stream::iter(paths).map(|path| async move { api.file(&path).await });
+    let files: Vec<_> = reads.buffered(WORKFLOW_FILE_READS).collect().await;
     Ok(active.into_iter().zip(files).map(|(w, file)| w.workflow(file.ok().as_deref())).collect())
 }
 

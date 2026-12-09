@@ -55,7 +55,7 @@ List<PaletteEntry> paletteEntries(AppModel model) {
         PaletteEntry(tr('Run workflow…'), tr('Actions'), () => model.openSheet(const RunWorkflowSheet())),
       PaletteEntry(tr('Write a commit message'), shortcutLabel('C', shift: true), model.focusComposer),
     ]);
-    if (snap.status.staged.isNotEmpty || snap.status.unstaged.isNotEmpty) {
+    if (model.status.staged.isNotEmpty || model.status.unstaged.isNotEmpty) {
       out.add(PaletteEntry(
           tr('Stash changes…'), shortcutLabel('S', shift: true), () => model.openSheet(const NewStashSheet())));
     }
@@ -63,11 +63,11 @@ List<PaletteEntry> paletteEntries(AppModel model) {
       out.add(PaletteEntry(
           tr('Show all branches in graph'), tr('Graph'), () => model.send(const FfiCommand.clearRefFilter())));
     }
-    for (final s in snap.stashes) {
+    for (final s in model.refs.stashes) {
       out.add(PaletteEntry(tr('Pop stash@{%u}: %@', [s.index, s.message]), tr('Stash'),
           () => model.send(FfiCommand.applyStash(index: s.index, oid: s.oid, pop: true))));
     }
-    for (final b in snap.branches) {
+    for (final b in model.refs.branches) {
       if (b.kind != FfiBranchKind.local || b.isHead) continue;
       out.add(PaletteEntry(
           tr('Checkout %@', [b.name]), tr('Branch'), () => model.send(FfiCommand.switchBranch(name: b.name))));

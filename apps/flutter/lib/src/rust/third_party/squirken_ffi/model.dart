@@ -9,7 +9,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Parts`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `hash`
 
 /// What the open repository's CI can do, and what is running.
@@ -254,6 +253,34 @@ class FfiChangedFile {
           tooLarge == other.tooLarge;
 }
 
+/// The workspace's changes for a front end holding an older `changes_rev`: every repository (`full`) or those that moved.
+class FfiChangesUpdate {
+  /// The `changes_rev` it brings the front end to.
+  final BigInt rev;
+
+  /// `repos` (in workspace order) replaces the whole table, else each replaces its own entry by path (or is new).
+  final bool full;
+  final List<FfiRepoChanges> repos;
+
+  const FfiChangesUpdate({
+    required this.rev,
+    required this.full,
+    required this.repos,
+  });
+
+  @override
+  int get hashCode => rev.hashCode ^ full.hashCode ^ repos.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiChangesUpdate &&
+          runtimeType == other.runtimeType &&
+          rev == other.rev &&
+          full == other.full &&
+          repos == other.repos;
+}
+
 enum FfiCheckState { pending, success, failure, skipped }
 
 class FfiCommitDetails {
@@ -365,6 +392,9 @@ class FfiDiff {
   final int additions;
   final int deletions;
 
+  /// The patch was too long to show: only the counts are known (if even those).
+  final bool tooLarge;
+
   /// Unified layout (empty unless asked for `FfiDiffLayout::Unified`).
   final List<FfiHunk> hunks;
 
@@ -382,6 +412,7 @@ class FfiDiff {
     required this.binary,
     required this.additions,
     required this.deletions,
+    required this.tooLarge,
     required this.hunks,
     required this.rows,
     required this.empty,
@@ -396,6 +427,7 @@ class FfiDiff {
       binary.hashCode ^
       additions.hashCode ^
       deletions.hashCode ^
+      tooLarge.hashCode ^
       hunks.hashCode ^
       rows.hashCode ^
       empty.hashCode ^
@@ -412,6 +444,7 @@ class FfiDiff {
           binary == other.binary &&
           additions == other.additions &&
           deletions == other.deletions &&
+          tooLarge == other.tooLarge &&
           hunks == other.hunks &&
           rows == other.rows &&
           empty == other.empty &&
@@ -656,36 +689,6 @@ class FfiForgeRepo {
           sshUrl == other.sshUrl;
 }
 
-/// The laid-out commit graph: draw each node's dot at (column, row) and its
-/// parent links as edges; a link whose parent isn't loaded runs off the bottom.
-class FfiGraph {
-  final List<FfiGraphNode> nodes;
-  final List<FfiAuthor> authors;
-  final int laneCount;
-  final bool hasMore;
-
-  const FfiGraph({
-    required this.nodes,
-    required this.authors,
-    required this.laneCount,
-    required this.hasMore,
-  });
-
-  @override
-  int get hashCode =>
-      nodes.hashCode ^ authors.hashCode ^ laneCount.hashCode ^ hasMore.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is FfiGraph &&
-          runtimeType == other.runtimeType &&
-          nodes == other.nodes &&
-          authors == other.authors &&
-          laneCount == other.laneCount &&
-          hasMore == other.hasMore;
-}
-
 /// One row of the graph. Lean on purpose — it is copied for every commit
 /// loaded: the short SHA is `oid`'s first 7 characters, the author an index
 /// into the graph's `authors`.
@@ -693,7 +696,7 @@ class FfiGraphNode {
   final String oid;
   final String summary;
 
-  /// Index into `FfiGraph::authors` / `FfiGraphPage::authors`.
+  /// Index into `FfiGraphPage::authors`.
   final int author;
 
   /// Commit time, seconds since the Unix epoch.
@@ -1506,6 +1509,31 @@ class FfiRefLabel {
           synced == other.synced;
 }
 
+/// The branches, tags and stashes — pulled when `refs_rev` moves.
+class FfiRefs {
+  final List<FfiBranch> branches;
+  final List<FfiTag> tags;
+  final List<FfiStash> stashes;
+
+  const FfiRefs({
+    required this.branches,
+    required this.tags,
+    required this.stashes,
+  });
+
+  @override
+  int get hashCode => branches.hashCode ^ tags.hashCode ^ stashes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FfiRefs &&
+          runtimeType == other.runtimeType &&
+          branches == other.branches &&
+          tags == other.tags &&
+          stashes == other.stashes;
+}
+
 @freezed
 sealed class FfiRegion with _$FfiRegion {
   const FfiRegion._();
@@ -1778,25 +1806,22 @@ sealed class FfiSideRow with _$FfiSideRow {
       FfiSideRow_Pair;
 }
 
-/// Everything but the graph and the diff body. The long lists — `branches`,
-/// `tags`, `stashes` (refs), `status`, `commit_details` — are only filled
-/// when asked for (`SquirkenCore::snapshot_parts`); their revisions say when
-/// they changed, so a front end keeps its copy until then.
+/// Everything cheap, pulled on every change; the long lists have their own getters, pulled when their revision moves.
 class FfiSnapshot {
   final BigInt revision;
   final BigInt graphRev;
   final BigInt diffRev;
 
-  /// Moves when `branches` / `tags` / `stashes` change.
+  /// Moves when `refs()` (branches, tags, stashes) changes.
   final BigInt refsRev;
 
-  /// Moves when `status` changes.
+  /// Moves when `status()` changes.
   final BigInt statusRev;
 
-  /// Moves when `commit_details` changes.
+  /// Moves when `commit_details()` changes.
   final BigInt detailsRev;
 
-  /// Moves when the workspace's changes in progress (`workspace_changes()`) change.
+  /// Moves when the workspace's changes in progress (`workspace_changes_since()`) change.
   final BigInt changesRev;
 
   /// Moves when the file browser's source or file list (`files_list()`) changes.
@@ -1830,16 +1855,10 @@ class FfiSnapshot {
 
   /// Fetch / pull drop remote-tracking branches deleted on the remote (Settings › General).
   final bool fetchPrune;
-  final List<FfiBranch> branches;
-  final List<FfiTag> tags;
-  final List<FfiStash> stashes;
-  final FfiStatus status;
   final FfiOngoing? ongoing;
   final FfiRefFilter refFilter;
   final FfiSelection selection;
-  final FfiCommitDetails? commitDetails;
   final FfiDiffRequest? diffRequest;
-  final FfiConflictFile? conflict;
   final FfiEditSession? edit;
   final FfiFileBrowser? files;
 
@@ -1886,16 +1905,10 @@ class FfiSnapshot {
     required this.identity,
     required this.defaultIdentity,
     required this.fetchPrune,
-    required this.branches,
-    required this.tags,
-    required this.stashes,
-    required this.status,
     this.ongoing,
     required this.refFilter,
     required this.selection,
-    this.commitDetails,
     this.diffRequest,
-    this.conflict,
     this.edit,
     this.files,
     this.pulls,
@@ -1936,16 +1949,10 @@ class FfiSnapshot {
       identity.hashCode ^
       defaultIdentity.hashCode ^
       fetchPrune.hashCode ^
-      branches.hashCode ^
-      tags.hashCode ^
-      stashes.hashCode ^
-      status.hashCode ^
       ongoing.hashCode ^
       refFilter.hashCode ^
       selection.hashCode ^
-      commitDetails.hashCode ^
       diffRequest.hashCode ^
-      conflict.hashCode ^
       edit.hashCode ^
       files.hashCode ^
       pulls.hashCode ^
@@ -1988,16 +1995,10 @@ class FfiSnapshot {
           identity == other.identity &&
           defaultIdentity == other.defaultIdentity &&
           fetchPrune == other.fetchPrune &&
-          branches == other.branches &&
-          tags == other.tags &&
-          stashes == other.stashes &&
-          status == other.status &&
           ongoing == other.ongoing &&
           refFilter == other.refFilter &&
           selection == other.selection &&
-          commitDetails == other.commitDetails &&
           diffRequest == other.diffRequest &&
-          conflict == other.conflict &&
           edit == other.edit &&
           files == other.files &&
           pulls == other.pulls &&
