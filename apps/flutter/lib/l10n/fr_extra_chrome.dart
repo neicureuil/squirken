@@ -9,6 +9,7 @@ const Map<String, String> frExtraChrome = {
   'Find a commit: message, author or SHA': 'Rechercher un commit : message, auteur ou SHA',
   'Find a commit…': 'Rechercher un commit…',
   'No match': 'Aucun résultat',
+  'Search…': 'Rechercher…',
   'Previous match': 'Résultat précédent',
   'Next match': 'Résultat suivant',
   'Write a commit message': 'Écrire un message de commit',

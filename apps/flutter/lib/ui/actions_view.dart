@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'diff_pane.dart';
 import 'form_kit.dart';
 import 'forge_kit.dart';
+import 'picker.dart';
 import 'shell.dart';
 
 extension on FfiWorkflowRun {
@@ -59,19 +60,12 @@ class _RunList extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       HeaderBar(children: [
         Expanded(
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String?>(
-              value: filter,
-              isExpanded: true,
-              isDense: true,
-              style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface),
-              onChanged: model.showRunsOf,
-              items: [
-                DropdownMenuItem(value: null, child: Text(tr('All workflows'))),
-                for (final w in workflows)
-                  DropdownMenuItem(value: w.key, child: Text(w.name, overflow: TextOverflow.ellipsis)),
-              ],
-            ),
+          child: Picker<String?>(
+            quiet: true,
+            value: filter,
+            options: [null, for (final w in workflows) w.key],
+            labelOf: (k) => k == null ? tr('All workflows') : workflows.firstWhere((w) => w.key == k).name,
+            onChanged: model.showRunsOf,
           ),
         ),
         ChromeButton(

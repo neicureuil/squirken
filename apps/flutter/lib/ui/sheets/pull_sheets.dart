@@ -17,7 +17,7 @@ List<String> forgeBranches(AppModel model) {
   return names..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.compareTo(b));
 }
 
-/// A label over a dropdown of `options`, styled like a [SheetField]; `labelOf` names an option (else the option itself).
+/// A label over a [Picker] of `options`, styled like a [SheetField]; `labelOf` names an option (else the option itself).
 class SheetPicker extends StatelessWidget {
   const SheetPicker({
     super.key,
@@ -34,31 +34,16 @@ class SheetPicker extends StatelessWidget {
   final String Function(String)? labelOf;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      FieldLabel(label),
-      InputDecorator(
-        decoration: fieldDecoration(context).copyWith(contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4)),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<String>(
-            value: options.contains(value) ? value : null,
-            isExpanded: true,
-            isDense: true,
-            borderRadius: BorderRadius.circular(8),
-            dropdownColor: scheme.surface,
-            icon: Icon(Icons.unfold_more, size: 16, color: scheme.outline),
-            style: TextStyle(fontSize: 13, color: scheme.onSurface),
-            onChanged: (v) => v == null ? null : onChanged(v),
-            items: [
-              for (final o in options)
-                DropdownMenuItem(value: o, child: Text(labelOf?.call(o) ?? o, overflow: TextOverflow.ellipsis)),
-            ],
-          ),
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        FieldLabel(label),
+        Picker<String?>(
+          value: value,
+          options: options,
+          labelOf: (o) => labelOf?.call(o!) ?? o!,
+          onChanged: (v) => onChanged(v!),
         ),
-      ),
-    ]);
-  }
+      ]);
 }
 
 /// Open a pull request: which branch into which, its title and description.
