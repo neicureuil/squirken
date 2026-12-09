@@ -19,7 +19,7 @@ import 'file_row.dart';
 import 'file_tree_view.dart';
 import 'menus.dart';
 import 'pressable.dart';
-import 'sidebar.dart' show revealInFileManager, revealLabel;
+import 'sidebar.dart' show revealLabel, revealRepoFile;
 
 class ChangesInspector extends StatelessWidget {
   const ChangesInspector({super.key});
@@ -248,7 +248,7 @@ class _ChangeRow extends StatelessWidget {
           if (item.unstaged != null)
             MenuEntry(tr('Discard changes…'), discard, destructive: true),
         ],
-        MenuEntry(revealLabel(), () => _reveal(m(), path)),
+        MenuEntry(revealLabel(), () => revealRepoFile(m(), path)),
       ];
     }
 
@@ -291,13 +291,6 @@ class _ChangeRow extends StatelessWidget {
       },
     );
   }
-}
-
-/// Shows `rel` (relative to the open repo) in the platform's file manager.
-void _reveal(AppModel model, String rel) {
-  final root = model.snap.repo?.path;
-  if (root == null) return;
-  revealInFileManager(root.endsWith('/') || root.endsWith(r'\') ? '$root$rel' : '$root/$rel');
 }
 
 /// The staging checkbox in front of a working-tree file (`on` null: partly

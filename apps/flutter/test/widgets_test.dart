@@ -5,6 +5,7 @@ import 'package:squirken/bridge.dart';
 import 'package:squirken/l10n/l10n.dart';
 import 'package:squirken/model/diff_rows.dart';
 import 'package:squirken/theme.dart';
+import 'package:squirken/ui/diff_pane.dart';
 import 'package:squirken/ui/overview.dart';
 import 'package:squirken/ui/pressable.dart';
 
@@ -98,5 +99,32 @@ void main() {
     expect(Fmt.bytes(1500), '1.5 KB');
     expect(Fmt.relative(now - 86400), '1 day ago');
     L10n.preference = AppLanguage.system;
+  });
+
+  testWidgets('CodeLine: copying several lines keeps their line breaks, empty ones too', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    const lines = ['fn main() {', '', '}'];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SelectionArea(
+          child: ListView(children: [
+            for (final (i, text) in lines.indexed)
+              CodeLine(number: i + 1, text: text, spans: const [], kind: FfiLineKind.context, marker: false),
+          ]),
+        ),
+      ),
+    ));
+    await tester.tapAt(tester.getCenter(find.text('fn main() {')));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pump();
+    expect(copied, 'fn main() {\n\n}\n');
   });
 }

@@ -2,7 +2,10 @@
 /// preview, or the text diff (split or unified), with hunk actions.
 library;
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../bridge.dart';
@@ -593,7 +596,11 @@ class CodeLine extends StatelessWidget {
           Expanded(
             child: text == null
                 ? const SizedBox.shrink()
-                : Text.rich(TextSpan(style: style, children: [highlighted(context, text, spans)])),
+                : _LineSelection(
+                    child: Text.rich(TextSpan(style: style, children: [
+                      text.isEmpty ? const TextSpan(text: _emptyLine) : highlighted(context, text, spans),
+                    ])),
+                  ),
           ),
         ]),
       ),
@@ -608,6 +615,44 @@ class CodeLine extends StatelessWidget {
           child: Text(n?.toString() ?? '', style: TextStyle(color: _tertiary(context))),
         ),
       );
+}
+
+/// What an empty line shows, so that it can be selected (and copied as nothing).
+const _emptyLine = '\u200B';
+
+/// One line of a selectable list: copying puts a newline after it when the
+/// selection runs past its end (Flutter joins the lines with nothing).
+class _LineSelection extends StatefulWidget {
+  const _LineSelection({required this.child});
+  final Widget child;
+
+  @override
+  State<_LineSelection> createState() => _LineSelectionState();
+}
+
+class _LineSelectionState extends State<_LineSelection> {
+  final _delegate = _LineSelectionDelegate();
+
+  @override
+  void dispose() {
+    _delegate.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SelectionContainer(delegate: _delegate, child: widget.child);
+}
+
+class _LineSelectionDelegate extends StaticSelectionContainerDelegate {
+  @override
+  SelectedContent? getSelectedContent() {
+    final content = super.getSelectedContent();
+    final range = getSelection();
+    if (content == null || range == null) return content;
+    final text = content.plainText.replaceAll(_emptyLine, '');
+    final reachesEnd = range.startOffset != range.endOffset && max(range.startOffset, range.endOffset) == contentLength;
+    return SelectedContent(plainText: reachesEnd ? '$text\n' : text);
+  }
 }
 
 /// Diagonal stripes, for the blank side of a split row.
