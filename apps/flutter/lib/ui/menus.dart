@@ -13,6 +13,7 @@ import '../theme.dart';
 import 'graph/graph_layout.dart';
 import 'keys.dart';
 import 'pressable.dart';
+import 'sheets.dart' show forgePrefix;
 
 /// One menu item, or a divider (`label == null`). Text only: the labels
 /// are verbs, and a column of stock icons weighed on every menu.
@@ -270,9 +271,9 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
       MenuEntry(tr('Merge %@ into %@', [branch.name, head]),
           () => model.send(FfiCommand.mergeInto(rev: branch.name))),
       if (branch.target != null) ...rebaseOntoEntries(model, branch.name, branch.target!),
-      if (model.snap.pulls case final pulls? when branch.name.startsWith('${pulls.remote}/'))
+      if (model.snap.pulls != null && branch.name.startsWith(forgePrefix(model)))
         MenuEntry(tr('Create pull request…'),
-            () => model.openSheet(CreatePullSheet(source: branch.name.substring(pulls.remote.length + 1)))),
+            () => model.openSheet(CreatePullSheet(source: branch.name.substring(forgePrefix(model).length)))),
       ...visibility(),
     ],
     if (branch.target != null) ...[

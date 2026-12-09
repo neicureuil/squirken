@@ -1018,9 +1018,12 @@ class _CredentialsFormState extends State<CredentialsForm> with _Texts {
 
 // MARK: - Pull requests
 
+/// The forge's remote's prefix of its branch names ("origin/").
+String forgePrefix(AppModel model) => '${model.snap.pulls?.remote}/';
+
 /// The branches of the forge's remote by their name there, the usual default branches first.
 List<String> forgeBranches(AppModel model) {
-  final prefix = '${model.snap.pulls?.remote}/';
+  final prefix = forgePrefix(model);
   final names = [
     for (final b in model.snap.branches)
       if (b.kind == FfiBranchKind.remote && b.name.startsWith(prefix)) b.name.substring(prefix.length),
@@ -1092,12 +1095,11 @@ class _CreatePullFormState extends State<CreatePullForm> with _Texts {
 
   /// The source tip's commit summary (its local branch, else the forge's), else nothing to start from.
   String _titleFor(String? source) {
+    if (source == null) return '';
     final model = AppScope.read(context);
     FfiBranch? find(FfiBranchKind kind, String name) =>
         model.snap.branches.where((b) => b.kind == kind && b.name == name).firstOrNull;
-    final tip = (find(FfiBranchKind.local, '$source') ??
-            find(FfiBranchKind.remote, '${model.snap.pulls?.remote}/$source'))
-        ?.target;
+    final tip = (find(FfiBranchKind.local, source) ?? find(FfiBranchKind.remote, '${forgePrefix(model)}$source'))?.target;
     return tip == null ? '' : model.commitSummary(tip) ?? '';
   }
 
@@ -1127,7 +1129,7 @@ class _CreatePullFormState extends State<CreatePullForm> with _Texts {
             label: tr('From'),
             value: _source,
             options: sources,
-            labelOf: (b) => locals.contains(b) ? b : '${model.snap.pulls?.remote}/$b',
+            labelOf: (b) => locals.contains(b) ? b : '${forgePrefix(model)}$b',
             onChanged: (v) => setState(() {
                   _source = v;
                   if (_title.text.trim().isEmpty) _title.text = _titleFor(v);
@@ -1140,8 +1142,9 @@ class _CreatePullFormState extends State<CreatePullForm> with _Texts {
           onChanged: (on) => setState(() => _draft = on),
           child: Text(tr('Open as a draft'), style: const TextStyle(fontSize: 13)),
         ),
-        Text(tr('The branch must be pushed: the pull request uses its upstream branch.'),
-            style: TextStyle(fontSize: 12, color: secondary(context))),
+        if (locals.contains(_source))
+          Text(tr('The branch must be pushed: the pull request uses its upstream branch.'),
+              style: TextStyle(fontSize: 12, color: secondary(context))),
       ],
     );
   }

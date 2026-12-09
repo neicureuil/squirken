@@ -126,6 +126,7 @@ impl Core {
             }
             Finished::PullUpstream { new, result, .. } => match result {
                 Ok(Some(upstream)) => self.open_pull(NewPull { source: upstream, ..new }),
+                Ok(None) if self.is_on_forge(&new.source) => self.open_pull(new),
                 Ok(None) => self.notify_error(format!("Push {} first: it has no upstream branch.", new.source)),
                 Err(e) => self.notify_error(e.to_string()),
             },
@@ -181,23 +182,30 @@ impl Core {
         });
     }
 
-    /// Where the pull requests and actions are read, with the account's token; says why when it can't.
     /// A branch of the forge's remote that has no local branch of that name: it is the pull request's source as is.
     fn is_forge_only_branch(&self, name: &str) -> bool {
-        let Some(pulls) = &self.state.pulls else { return false };
-        !self.has_branch(name, BranchKind::Local) && self.has_branch(&format!("{}/{name}", pulls.remote), BranchKind::Remote)
+        !self.has_branch(name, BranchKind::Local) && self.is_on_forge(name)
     }
 
+    /// Whether the forge's remote has a branch of that name.
+    fn is_on_forge(&self, name: &str) -> bool {
+        let Some(pulls) = &self.state.pulls else { return false };
+        self.has_branch(&format!("{}/{name}", pulls.remote), BranchKind::Remote)
+    }
+
+    /// Whether the repository has a branch of that name and kind.
     fn has_branch(&self, name: &str, kind: BranchKind) -> bool {
         self.state.branches.iter().any(|b| b.name == name && b.kind == kind)
     }
 
+    /// Open the pull request on the forge as given.
     fn open_pull(&mut self, new: NewPull) {
         self.pull_action("Opened the pull request".into(), "Couldn't open the pull request".into(), |t| async move {
             pulls::create(t, new).await.map(Some)
         });
     }
 
+    /// Where the pull requests and actions are read, with the account's token; says why when it can't.
     pub(super) fn forge_target(&mut self) -> Option<Target> {
         let Some(pulls) = &self.state.pulls else {
             self.notify_error("This repository's remote is on no connected account.".into());
