@@ -145,7 +145,12 @@ impl Core {
                         let shown = select.or(self.state.pulls.as_ref().and_then(|p| p.selected));
                         self.select_pull(shown);
                     }
-                    Err(e) => self.notify_error(format!("{failed}: {e}")),
+                    Err(e) => {
+                        self.notify_error(format!("{failed}: {e}"));
+                        // Re-read it: a stale detail (e.g. a head pushed since) would fail every retry the same way.
+                        let shown = self.state.pulls.as_ref().and_then(|p| p.selected);
+                        self.select_pull(shown);
+                    }
                 }
             }
             _ => unreachable!("not a pull request completion"),
