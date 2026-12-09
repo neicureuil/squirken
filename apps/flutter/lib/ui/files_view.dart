@@ -1,6 +1,8 @@
 /// The file browser (⌘4): a commit's or the working tree's files, and the open one highlighted.
 library;
 
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../bridge.dart';
@@ -12,7 +14,9 @@ import 'diff_pane.dart';
 import 'file_row.dart';
 import 'file_tree_view.dart';
 import 'graph/graph_layout.dart';
+import 'menus.dart';
 import 'shell.dart';
+import 'sidebar.dart' show repoFilePath, revealInFileManager, revealLabel;
 
 /// The folder tree beside the open file.
 class FilesView extends StatelessWidget {
@@ -69,12 +73,20 @@ class _FileTree extends StatelessWidget {
               showFolder: false,
               leading: fileIcon,
               onTap: () => model.openBrowsedFile(path),
+              onSecondaryTapDown: (details) => _showMenu(context, model, path, details.globalPosition),
             ),
           ),
         ),
       ),
     ]);
   }
+}
+
+/// A file's menu: reveal it, when it is on disk (a commit's file may not be).
+void _showMenu(BuildContext context, AppModel model, String rel, Offset position) {
+  final path = repoFilePath(model, rel);
+  if (path == null || !File(path).existsSync()) return;
+  showContextMenu(context, position, [MenuEntry(revealLabel(), () => revealInFileManager(path))]);
 }
 
 /// Working tree / HEAD / the commit browsed, if it isn't HEAD.

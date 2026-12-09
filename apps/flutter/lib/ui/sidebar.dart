@@ -857,3 +857,15 @@ Future<void> revealInFileManager(String path) async {
     // Nothing to reveal with: ignore.
   }
 }
+
+/// The absolute path of `rel` (relative to the open repo), if one is open.
+String? repoFilePath(AppModel model, String rel) {
+  final root = model.snap.repo?.path;
+  if (root == null) return null;
+  return root.endsWith('/') || root.endsWith(r'\') ? '$root$rel' : '$root/$rel';
+}
+
+/// Shows `rel` (relative to the open repo) in the platform's file manager.
+void revealRepoFile(AppModel model, String rel) {
+  if (repoFilePath(model, rel) case final path?) revealInFileManager(path);
+}
