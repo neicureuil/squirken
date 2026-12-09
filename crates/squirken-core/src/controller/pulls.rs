@@ -32,6 +32,10 @@ impl Core {
                 }
                 let generation = self.internal.forge_gen;
                 let new = NewPull { source: source.clone(), target, title: title.trim().to_string(), body, draft };
+                if self.is_forge_only_branch(&source) {
+                    self.open_pull(new);
+                    return;
+                }
                 self.blocking(move || {
                     let result = crate::git::repo::open(&path).and_then(|r| crate::git::branch::upstream_of(&r, &source));
                     Finished::PullUpstream { generation, new, result }
@@ -73,10 +77,9 @@ impl Core {
                 let Some(pulls) = &self.state.pulls else { return };
                 let Some(source) = pulls.find(number).map(|p| p.source.clone()) else { return };
                 let remote_branch = format!("{}/{source}", pulls.remote);
-                let has = |name: &str, kind: BranchKind| self.state.branches.iter().any(|b| b.name == name && b.kind == kind);
-                if has(&source, BranchKind::Local) {
+                if self.has_branch(&source, BranchKind::Local) {
                     self.command(Command::SwitchBranch(source));
-                } else if has(&remote_branch, BranchKind::Remote) {
+                } else if self.has_branch(&remote_branch, BranchKind::Remote) {
                     self.command(Command::CheckoutRemote(remote_branch));
                 } else {
                     self.notify_info(format!("Fetch first: {remote_branch} isn't here yet."));
@@ -122,12 +125,7 @@ impl Core {
                 self.state.pull_rev += 1;
             }
             Finished::PullUpstream { new, result, .. } => match result {
-                Ok(Some(upstream)) => {
-                    let new = NewPull { source: upstream, ..new };
-                    self.pull_action("Opened the pull request".into(), "Couldn't open the pull request".into(), |t| async move {
-                        pulls::create(t, new).await.map(Some)
-                    });
-                }
+                Ok(Some(upstream)) => self.open_pull(NewPull { source: upstream, ..new }),
                 Ok(None) => self.notify_error(format!("Push {} first: it has no upstream branch.", new.source)),
                 Err(e) => self.notify_error(e.to_string()),
             },
@@ -184,6 +182,22 @@ impl Core {
     }
 
     /// Where the pull requests and actions are read, with the account's token; says why when it can't.
+    /// A branch of the forge's remote that has no local branch of that name: it is the pull request's source as is.
+    fn is_forge_only_branch(&self, name: &str) -> bool {
+        let Some(pulls) = &self.state.pulls else { return false };
+        !self.has_branch(name, BranchKind::Local) && self.has_branch(&format!("{}/{name}", pulls.remote), BranchKind::Remote)
+    }
+
+    fn has_branch(&self, name: &str, kind: BranchKind) -> bool {
+        self.state.branches.iter().any(|b| b.name == name && b.kind == kind)
+    }
+
+    fn open_pull(&mut self, new: NewPull) {
+        self.pull_action("Opened the pull request".into(), "Couldn't open the pull request".into(), |t| async move {
+            pulls::create(t, new).await.map(Some)
+        });
+    }
+
     pub(super) fn forge_target(&mut self) -> Option<Target> {
         let Some(pulls) = &self.state.pulls else {
             self.notify_error("This repository's remote is on no connected account.".into());

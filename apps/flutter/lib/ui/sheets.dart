@@ -852,21 +852,16 @@ class ForgeSection extends StatelessWidget {
       void search() => model.send(FfiCommand.forgeSearch(account: forge.id, query: model.forgeSearch.text));
       body = [
         if (model.snap.forges.length > 1)
-          Row(children: [
-            Text(tr('Account')),
-            const SizedBox(width: 10),
-            DropdownButton<String>(
-              value: forge.id,
-              isDense: true,
-              onChanged: (id) {
-                model.cloneAccount = id;
-                model.changed();
-              },
-              items: [
-                for (final f in model.snap.forges) DropdownMenuItem(value: f.id, child: Text(f.label)),
-              ],
-            ),
-          ]),
+          SheetPicker(
+            label: tr('Account'),
+            value: forge.id,
+            options: [for (final f in model.snap.forges) f.id],
+            labelOf: (id) => model.snap.forges.firstWhere((f) => f.id == id).label,
+            onChanged: (id) {
+              model.cloneAccount = id;
+              model.changed();
+            },
+          ),
         Row(children: [
           Expanded(
             // Return searches here instead of cloning.
@@ -1035,7 +1030,7 @@ List<String> forgeBranches(AppModel model) {
   return names..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.compareTo(b));
 }
 
-/// A label and a dropdown of `options` on one row; `labelOf` names an option (else the option itself).
+/// A label over a dropdown of `options`, styled like a [SheetField]; `labelOf` names an option (else the option itself).
 class SheetPicker extends StatelessWidget {
   const SheetPicker({
     super.key,
@@ -1044,26 +1039,29 @@ class SheetPicker extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.labelOf,
-    this.labelWidth = 70,
   });
   final String label;
   final String? value;
   final List<String> options;
   final ValueChanged<String> onChanged;
   final String Function(String)? labelOf;
-  final double labelWidth;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        SizedBox(
-          width: labelWidth,
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
-        ),
-        Expanded(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      FieldLabel(label),
+      InputDecorator(
+        decoration: fieldDecoration(context).copyWith(contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4)),
+        child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
             value: options.contains(value) ? value : null,
             isExpanded: true,
             isDense: true,
+            borderRadius: BorderRadius.circular(8),
+            dropdownColor: scheme.surface,
+            icon: Icon(Icons.unfold_more, size: 16, color: scheme.outline),
+            style: TextStyle(fontSize: 13, color: scheme.onSurface),
             onChanged: (v) => v == null ? null : onChanged(v),
             items: [
               for (final o in options)
@@ -1071,7 +1069,9 @@ class SheetPicker extends StatelessWidget {
             ],
           ),
         ),
-      ]);
+      ),
+    ]);
+  }
 }
 
 /// Open a pull request: which branch into which, its title and description.
@@ -1090,10 +1090,14 @@ class _CreatePullFormState extends State<CreatePullForm> with _Texts {
   late final _body = text();
   bool _draft = false;
 
-  /// The source tip's commit summary, else nothing to start from.
+  /// The source tip's commit summary (its local branch, else the forge's), else nothing to start from.
   String _titleFor(String? source) {
     final model = AppScope.read(context);
-    final tip = model.snap.branches.where((b) => b.kind == FfiBranchKind.local && b.name == source).firstOrNull?.target;
+    FfiBranch? find(FfiBranchKind kind, String name) =>
+        model.snap.branches.where((b) => b.kind == kind && b.name == name).firstOrNull;
+    final tip = (find(FfiBranchKind.local, '$source') ??
+            find(FfiBranchKind.remote, '${model.snap.pulls?.remote}/$source'))
+        ?.target;
     return tip == null ? '' : model.commitSummary(tip) ?? '';
   }
 
@@ -1101,7 +1105,9 @@ class _CreatePullFormState extends State<CreatePullForm> with _Texts {
   Widget build(BuildContext context) {
     final model = AppScope.of(context);
     final locals = [for (final b in model.snap.branches) if (b.kind == FfiBranchKind.local) b.name];
-    final targets = forgeBranches(model).where((t) => t != _source).toList();
+    final remotes = forgeBranches(model);
+    final sources = [...locals, ...remotes.where((r) => !locals.contains(r))];
+    final targets = remotes.where((t) => t != _source).toList();
     final target = _target ?? targets.firstOrNull;
     return SheetForm(
       title: tr('Create pull request'),
@@ -1120,7 +1126,8 @@ class _CreatePullFormState extends State<CreatePullForm> with _Texts {
         SheetPicker(
             label: tr('From'),
             value: _source,
-            options: locals,
+            options: sources,
+            labelOf: (b) => locals.contains(b) ? b : '${model.snap.pulls?.remote}/$b',
             onChanged: (v) => setState(() {
                   _source = v;
                   if (_title.text.trim().isEmpty) _title.text = _titleFor(v);
@@ -1298,7 +1305,6 @@ class _RunWorkflowFormState extends State<RunWorkflowForm> with _Texts {
           hint,
           SheetPicker(
             label: label,
-            labelWidth: 120,
             value: _value(workflow, input),
             options: options,
             onChanged: (v) => setState(() => _picked[key] = v),

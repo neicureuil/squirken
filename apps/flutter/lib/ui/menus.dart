@@ -270,6 +270,9 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
       MenuEntry(tr('Merge %@ into %@', [branch.name, head]),
           () => model.send(FfiCommand.mergeInto(rev: branch.name))),
       if (branch.target != null) ...rebaseOntoEntries(model, branch.name, branch.target!),
+      if (model.snap.pulls case final pulls? when branch.name.startsWith('${pulls.remote}/'))
+        MenuEntry(tr('Create pull request…'),
+            () => model.openSheet(CreatePullSheet(source: branch.name.substring(pulls.remote.length + 1)))),
       ...visibility(),
     ],
     if (branch.target != null) ...[
