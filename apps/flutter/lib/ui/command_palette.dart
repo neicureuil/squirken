@@ -48,6 +48,7 @@ List<PaletteEntry> paletteEntries(AppModel model) {
       PaletteEntry(tr('Pull'), shortcutLabel('↓', shift: true), () => transfer(const FfiCommand.pull())),
       PaletteEntry(tr('Push'), shortcutLabel('↑', shift: true), () => transfer(const FfiCommand.push())),
       PaletteEntry(tr('New branch…'), shortcutLabel('B', shift: true), () => model.openSheet(const NewBranchSheet())),
+      PaletteEntry(tr('New worktree…'), tr('Worktrees'), () => model.openSheet(const NewWorktreeSheet())),
       PaletteEntry(tr('Find a commit…'), shortcutLabel('F'), model.openFind),
       if (snap.pulls != null)
         PaletteEntry(tr('Create pull request…'), tr('Pull requests'), () => model.openSheet(const CreatePullSheet())),
@@ -107,16 +108,10 @@ List<PaletteEntry> _repositoryEntries(AppModel model, {required String Function(
       for (final path in snap.workspaces[i].repos)
         if (!model.isOpen(path))
           i == active
-              ? PaletteEntry(named(_lastComponent(path)), tr('Repository'), () => model.open(path))
-              : PaletteEntry(named(_lastComponent(path)), snap.workspaces[i].name,
+              ? PaletteEntry(named(lastPathComponent(path)), tr('Repository'), () => model.open(path))
+              : PaletteEntry(named(lastPathComponent(path)), snap.workspaces[i].name,
                   () => model.enterWorkspace(i, repo: path)),
   ];
-}
-
-String _lastComponent(String path) {
-  final trimmed = path.endsWith('/') ? path.substring(0, path.length - 1) : path;
-  final cut = trimmed.lastIndexOf(RegExp(r'[/\\]'));
-  return cut < 0 ? trimmed : trimmed.substring(cut + 1);
 }
 
 /// Entries matching `query`, best first (ties keep the entries' order).

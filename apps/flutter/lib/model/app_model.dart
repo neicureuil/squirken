@@ -45,7 +45,7 @@ abstract class _ModelBase extends ChangeNotifier {
   FfiSnapshot snap;
 
   /// The long lists, each re-read when its revision moves.
-  FfiRefs refs = const FfiRefs(branches: [], tags: [], stashes: []);
+  FfiRefs refs = const FfiRefs(branches: [], tags: [], stashes: [], worktrees: []);
   FfiStatus status = const FfiStatus(staged: [], unstaged: []);
   FfiCommitDetails? commitDetails;
 
@@ -451,13 +451,15 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
     notifyListeners();
   }
 
+  Future<String?> chooseFolder() => getDirectoryPath(confirmButtonText: tr('Choose'));
+
   Future<void> pickRepository() async {
-    final path = await getDirectoryPath(confirmButtonText: tr('Choose'));
+    final path = await chooseFolder();
     if (path != null) open(path);
   }
 
   Future<void> scanFolder() async {
-    final path = await getDirectoryPath(confirmButtonText: tr('Choose'));
+    final path = await chooseFolder();
     if (path != null) send(FfiCommand.scanFolder(path: path, deep: prefs.deepScan));
   }
 
@@ -986,4 +988,22 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
       if (view == FfiView.overview && snap.windowFocused) core.send(command: const FfiCommand.refreshSummaries());
     });
   }
+}
+
+/// `path` without its trailing separator, and where its last component starts.
+(String, int) _lastCut(String path) {
+  final trimmed = AppModel._trimmed(path);
+  return (trimmed, trimmed.lastIndexOf(RegExp(r'[/\\]')));
+}
+
+/// The last component of a file path (`/a/b/` → `b`).
+String lastPathComponent(String path) {
+  final (trimmed, cut) = _lastCut(path);
+  return cut < 0 ? trimmed : trimmed.substring(cut + 1);
+}
+
+/// The folder holding `path`, with its separator (`/a/b/` → `/a/`), so a root (`/`, `C:\`) stays one.
+String parentPath(String path) {
+  final (trimmed, cut) = _lastCut(path);
+  return cut < 0 ? trimmed : trimmed.substring(0, cut + 1);
 }

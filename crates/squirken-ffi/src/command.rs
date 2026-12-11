@@ -171,6 +171,10 @@ pub enum FfiCommand {
     ApplyStash { index: u32, oid: String, pop: bool },
     DropStash { index: u32, oid: String },
 
+    CreateWorktree { path: String, branch: String, new_from: Option<String>, open: bool },
+    RemoveWorktree { name: String, force: bool },
+    PruneWorktrees,
+
     MergeInto { rev: String },
     /// Answers `ConflictsFound`: run `op` again, stopping on its conflicts to resolve them.
     ResolveConflicts { op: FfiConflictOp },
@@ -321,6 +325,11 @@ impl FfiCommand {
             F::SaveStash { message, paths } => Command::SaveStash { message, picked: paths.into_iter().collect() },
             F::ApplyStash { index, oid, pop } => Command::ApplyStash { index: index as usize, oid, pop },
             F::DropStash { index, oid } => Command::DropStash { index: index as usize, oid },
+            F::CreateWorktree { path, branch, new_from, open } => {
+                Command::CreateWorktree { path: PathBuf::from(path), branch, new_from, open }
+            }
+            F::RemoveWorktree { name, force } => Command::RemoveWorktree { name, force },
+            F::PruneWorktrees => Command::PruneWorktrees,
             F::MergeInto { rev } => Command::MergeInto(rev),
             F::ResolveConflicts { op } => Command::ResolveConflicts(op.into()),
             F::Abort => Command::Abort,

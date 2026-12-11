@@ -39,6 +39,8 @@ class SheetHost extends StatelessWidget {
       NewBranchSheet(:final target) => NewBranchForm(key: key, target: target),
       NewTagSheet(:final target) => NewTagForm(key: key, target: target),
       NewStashSheet() => NewStashForm(key: key),
+      NewWorktreeSheet(:final branch, :final from) => NewWorktreeForm(key: key, branch: branch, from: from),
+      RemoveWorktreeSheet(:final worktree) => RemoveWorktreeForm(key: key, worktree: worktree),
       ResetSheet(:final oid) => ResetForm(key: key, oid: oid),
       NewWorkspaceSheet() => NewWorkspaceForm(key: key),
       WorkspaceSettingsSheet(:final index) => WorkspaceSettingsForm(key: key, index: index),

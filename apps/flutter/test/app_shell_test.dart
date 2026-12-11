@@ -68,7 +68,7 @@ FfiSnapshot snapshot({
 
 class FakeCore implements CoreHandle {
   FakeCore(this.snap, {List<FfiBranch> branches = const []})
-      : refList = FfiRefs(branches: branches, tags: const [], stashes: const []);
+      : refList = FfiRefs(branches: branches, tags: const [], stashes: const [], worktrees: const []);
   FfiSnapshot snap;
   FfiRefs refList;
   FfiStatus statusList = const FfiStatus(staged: [], unstaged: []);
@@ -88,7 +88,7 @@ class FakeCore implements CoreHandle {
   /// The state moves on (with new refs / status when given; their revisions follow `next`'s).
   void change(FfiSnapshot next, {List<FfiBranch>? branches, FfiStatus? status}) {
     snap = next;
-    if (branches != null) refList = FfiRefs(branches: branches, tags: const [], stashes: const []);
+    if (branches != null) refList = FfiRefs(branches: branches, tags: const [], stashes: const [], worktrees: const []);
     if (status != null) statusList = status;
     _signals.add(CoreSignal.change(revision: next.revision, graphRev: next.graphRev, diffRev: next.diffRev));
   }

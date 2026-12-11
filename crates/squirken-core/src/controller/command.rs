@@ -103,6 +103,13 @@ pub enum Command {
     ApplyStash { index: usize, oid: String, pop: bool },
     DropStash { index: usize, oid: String },
 
+    // Worktrees
+    /// Check out `branch` at `path`, creating it at `new_from` first; `open` then opens the worktree.
+    CreateWorktree { path: PathBuf, branch: String, new_from: Option<String>, open: bool },
+    /// `force`: even with uncommitted changes.
+    RemoveWorktree { name: String, force: bool },
+    PruneWorktrees,
+
     // Merging & conflicts
     MergeInto(String),
     /// Confirmed after `Prompt::Conflicts`: run it again, stopping on its conflicts to resolve them.
@@ -344,6 +351,7 @@ pub(crate) enum Finished {
     /// A branch was created, then switched to (repo generation, the branch).
     BranchCreated(u64, String, Result<SwitchOutcome, GitError>),
     AutoStashDone(Result<AutoStashOutcome, GitError>),
+    WorktreeCreated { generation: u64, path: PathBuf, open: bool, result: Result<(), GitError> },
     /// A git op finished; the string is its success notice (`None` = silent),
     /// then what to re-read.
     GitOpDone(Option<String>, AfterOp, Result<(), GitError>),
@@ -364,7 +372,7 @@ pub(crate) enum Finished {
     /// A diff (diff generation, diff — `None`: the file has no changes).
     DiffLoaded(u64, Result<Option<Box<LoadedDiff>>, GitError>),
     /// A file read for the editor (edit generation, file).
-    EditLoaded(u64, Result<git::worktree::EditableFile, GitError>),
+    EditLoaded(u64, Result<git::workfile::EditableFile, GitError>),
     EditSaved(Result<(), GitError>),
     /// The file browser's list (files generation, the paths).
     FilesListed(u64, Result<Vec<String>, GitError>),

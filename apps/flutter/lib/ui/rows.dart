@@ -10,6 +10,7 @@ import '../model/app_model.dart';
 import '../model/scope.dart';
 import '../theme.dart';
 import 'file_row.dart';
+import 'graph/graph_layout.dart';
 import 'menus.dart';
 import 'motion.dart';
 import 'pressable.dart';
@@ -355,6 +356,42 @@ class StashRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11, color: secondary(context)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A worktree of the repository: a click opens it.
+class WorktreeRow extends StatelessWidget {
+  const WorktreeRow({super.key, required this.worktree});
+  final FfiWorktree worktree;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.read(context);
+    final head = worktree.branch ?? (worktree.head != null ? shortSha(worktree.head!) : '');
+    final where = worktree.prunable
+        ? tr('missing')
+        : worktree.name == null
+        ? tr('main')
+        : '';
+    return SidebarTile(
+      selected: worktree.current,
+      tooltip: worktree.path,
+      onTap: worktree.current || worktree.prunable ? null : () => model.open(worktree.path),
+      onSecondaryTapDown: (d) => showContextMenu(context, d.globalPosition, worktreeMenuEntries(model, worktree)),
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(lastPathComponent(worktree.path), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 1),
+          Text(
+            [head, where].where((s) => s.isNotEmpty).join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: worktree.prunable ? Palette.remove : secondary(context)),
           ),
         ],
       ),

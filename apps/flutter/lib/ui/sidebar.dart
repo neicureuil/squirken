@@ -38,6 +38,7 @@ class _SidebarState extends State<Sidebar> {
   bool _remotesOpen = true;
   bool _tagsOpen = false;
   bool _stashesOpen = false;
+  bool _worktreesOpen = false;
 
   /// The branch trees, built once per list of branches (they are sorted
   /// naturally, which isn't cheap on a big repository).
@@ -128,6 +129,7 @@ class _SidebarState extends State<Sidebar> {
     final dirty = model.status.staged.isNotEmpty || model.status.unstaged.isNotEmpty;
     final tags = model.refs.tags;
     final shownTags = model.tagsExpanded ? tags : tags.take(_tagPreview).toList();
+    final linkedWorktrees = model.refs.worktrees.where((w) => w.name != null).length;
 
     return [
       _SubHeader(
@@ -193,6 +195,23 @@ class _SidebarState extends State<Sidebar> {
       if (_stashesOpen) ...[
         if (model.refs.stashes.isEmpty) _Placeholder(tr('No stashes')),
         for (final stash in model.refs.stashes) StashRow(key: ValueKey('stash:${stash.oid}'), stash: stash),
+      ],
+      _SubHeader(
+        title: tr('Worktrees'),
+        count: linkedWorktrees,
+        expanded: _worktreesOpen,
+        onToggle: () => setState(() => _worktreesOpen = !_worktreesOpen),
+        trailing: _HeaderButton(
+          icon: Icons.add,
+          tooltip: tr('New worktree'),
+          onPressed: () => model.openSheet(const NewWorktreeSheet()),
+        ),
+      ),
+      if (_worktreesOpen) ...[
+        if (linkedWorktrees == 0)
+          _Placeholder(tr('No linked worktrees'))
+        else
+          for (final w in model.refs.worktrees) WorktreeRow(key: ValueKey('worktree:${w.path}'), worktree: w),
       ],
       const SizedBox(height: 6),
     ];

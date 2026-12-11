@@ -130,6 +130,17 @@ sealed class FfiCommand with _$FfiCommand {
     required int index,
     required String oid,
   }) = FfiCommand_DropStash;
+  const factory FfiCommand.createWorktree({
+    required String path,
+    required String branch,
+    String? newFrom,
+    required bool open,
+  }) = FfiCommand_CreateWorktree;
+  const factory FfiCommand.removeWorktree({
+    required String name,
+    required bool force,
+  }) = FfiCommand_RemoveWorktree;
+  const factory FfiCommand.pruneWorktrees() = FfiCommand_PruneWorktrees;
   const factory FfiCommand.mergeInto({required String rev}) =
       FfiCommand_MergeInto;
 

@@ -20,7 +20,8 @@ pub mod status;
 pub mod summary;
 pub mod tag;
 pub mod tree;
-pub mod worktree;
+pub mod workfile;
+pub mod worktrees;
 
 #[cfg(any(test, feature = "testutil"))]
 pub mod testutil;

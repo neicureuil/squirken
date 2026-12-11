@@ -7,7 +7,7 @@ use git2::{ObjectType, Oid, Repository, Tree, TreeWalkMode, TreeWalkResult};
 
 use super::repo::workdir;
 use super::status::WorkingStatus;
-use super::worktree::{self, MAX_EDIT_BYTES};
+use super::workfile::{self, MAX_EDIT_BYTES};
 use super::{ChangeKind, Result};
 
 /// The index mode of a submodule (a commit, not a file).
@@ -55,7 +55,7 @@ pub fn read(repo: &Repository, source: &TreeSource, path: &str) -> Result<FileCo
             repo.find_blob(id)?.content().to_vec()
         }
         TreeSource::WorkingTree => {
-            let (full, size) = worktree::regular_file(&workdir(repo)?, path)?;
+            let (full, size) = workfile::regular_file(&workdir(repo)?, path)?;
             if size > MAX_EDIT_BYTES {
                 return Ok(FileContent::TooLarge(size));
             }

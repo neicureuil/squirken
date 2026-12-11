@@ -53,6 +53,10 @@ impl Core {
             self.state.stashes = data.stashes;
             refs_moved = true;
         }
+        if self.state.worktrees != data.worktrees {
+            self.state.worktrees = data.worktrees;
+            refs_moved = true;
+        }
         if refs_moved {
             self.state.touch_refs();
         }
@@ -266,6 +270,7 @@ impl Core {
         s.clear_graph();
         s.tags.clear();
         s.stashes.clear();
+        s.worktrees.clear();
         s.touch_refs();
         s.ongoing = None;
         s.graph_limit = PAGE;
