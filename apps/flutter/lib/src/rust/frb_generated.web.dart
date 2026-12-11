@@ -460,6 +460,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiWorkspaceIcon dco_decode_ffi_workspace_icon(dynamic raw);
 
   @protected
+  FfiWorktree dco_decode_ffi_worktree(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -569,6 +572,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FfiWorkspace> dco_decode_list_ffi_workspace(dynamic raw);
+
+  @protected
+  List<FfiWorktree> dco_decode_list_ffi_worktree(dynamic raw);
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
@@ -1172,6 +1178,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FfiWorkspaceIcon sse_decode_ffi_workspace_icon(SseDeserializer deserializer);
 
   @protected
+  FfiWorktree sse_decode_ffi_worktree(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -1317,6 +1326,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FfiWorkspace> sse_decode_list_ffi_workspace(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<FfiWorktree> sse_decode_list_ffi_worktree(SseDeserializer deserializer);
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
@@ -2090,6 +2102,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_ffi_worktree(FfiWorktree self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -2281,6 +2296,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_ffi_workspace(
     List<FfiWorkspace> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ffi_worktree(
+    List<FfiWorktree> self,
     SseSerializer serializer,
   );
 

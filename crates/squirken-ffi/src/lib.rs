@@ -271,7 +271,7 @@ impl SquirkenCore {
         self.inner.read(|c| model::snapshot(c))
     }
 
-    /// The branches, tags and stashes — pulled when `snapshot().refs_rev` moves.
+    /// The branches, tags, stashes and worktrees — pulled when `snapshot().refs_rev` moves.
     pub fn refs(&self) -> FfiRefs {
         self.inner.read(|c| model::refs(c))
     }

@@ -91,6 +91,18 @@ class NewStashSheet extends Sheet {
   const NewStashSheet();
 }
 
+/// A worktree on `branch` (an existing one), or on a new branch from `from`.
+class NewWorktreeSheet extends Sheet {
+  const NewWorktreeSheet({this.branch, this.from});
+  final String? branch;
+  final String? from;
+}
+
+class RemoveWorktreeSheet extends Sheet {
+  const RemoveWorktreeSheet(this.worktree);
+  final FfiWorktree worktree;
+}
+
 class ResetSheet extends Sheet {
   const ResetSheet(this.oid);
   final String oid;

@@ -404,6 +404,27 @@ impl Core {
                 self.path_op(done, move |path| git::stash::drop(path, index, &oid));
             }
 
+            // --- worktrees ------------------------------------------------
+            Command::CreateWorktree { path, branch, new_from, open } => {
+                let Some(repo_path) = self.open_path() else { return };
+                let generation = self.internal.repo_gen;
+                self.state.busy = Some("Creating worktree…".into());
+                self.blocking(move || {
+                    let _writing = write_guard();
+                    let result = git::repo::open(&repo_path)
+                        .and_then(|repo| git::worktrees::add(&repo, &path, &branch, new_from.as_deref()));
+                    Finished::WorktreeCreated { generation, path, open, result }
+                });
+            }
+            Command::RemoveWorktree { name, force } => {
+                let done = Some(format!("Removed worktree {name}"));
+                self.git_op(done, move |repo| git::worktrees::remove(repo, &name, force));
+            }
+            Command::PruneWorktrees => {
+                let done = Some("Pruned missing worktrees".into());
+                self.git_op(done, git::worktrees::prune);
+            }
+
             // --- merging & conflicts --------------------------------------
             Command::MergeInto(rev) => self.conflict_op(ConflictOp::Merge(rev), false),
             Command::ResolveConflicts(op) => {
@@ -563,7 +584,7 @@ impl Core {
                     return;
                 };
                 let generation = self.internal.edit_gen;
-                self.blocking(move || Finished::EditLoaded(generation, git::worktree::read(&root, &rel)));
+                self.blocking(move || Finished::EditLoaded(generation, git::workfile::read(&root, &rel)));
             }
             Command::EditDirty(dirty) => {
                 if let Some(edit) = &mut self.state.edit {
@@ -577,7 +598,7 @@ impl Core {
                 };
                 edit.saving = true;
                 let file = edit.file.clone();
-                self.blocking(move || Finished::EditSaved(git::worktree::write(&root, &file, &text)));
+                self.blocking(move || Finished::EditSaved(git::workfile::write(&root, &file, &text)));
             }
             Command::CancelEdit => {
                 self.state.edit = None;
@@ -990,6 +1011,21 @@ impl Core {
             Finished::AutoStashDone(Err(e)) => {
                 self.state.busy = None;
                 self.notify_error(e.to_string());
+            }
+            Finished::WorktreeCreated { generation, path, open, result } => {
+                self.state.busy = None;
+                match result {
+                    Ok(()) => {
+                        let folder = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
+                        self.notify_success(format!("Created worktree {folder}"));
+                        if open {
+                            self.command(Command::OpenRepo(path));
+                        } else if self.is_open_gen(generation) {
+                            self.reload();
+                        }
+                    }
+                    Err(e) => self.notify_error(e.to_string()),
+                }
             }
             Finished::GitOpDone(done, AfterOp::Reload, Ok(())) => {
                 self.state.busy = None;

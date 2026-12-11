@@ -218,6 +218,7 @@ List<MenuEntry> commitActionEntries(AppModel model, String oid, {bool rebase = t
           () => model.send(FfiCommand.checkoutCommit(oid: oid))),
       MenuEntry(tr('Create branch here…'), () => model.openSheet(NewBranchSheet(target: oid))),
       MenuEntry(tr('Create tag here…'), () => model.openSheet(NewTagSheet(target: oid))),
+      MenuEntry(tr('New worktree here…'), () => model.openSheet(NewWorktreeSheet(from: oid))),
       if (rebase) ...rebaseOntoEntries(model, shortSha(oid), oid),
       MenuEntry(tr('Merge commit into %@', [_head(model)]),
           () => model.send(FfiCommand.mergeInto(rev: oid))),
@@ -243,11 +244,17 @@ List<MenuEntry> branchMenuEntries(AppModel model, FfiBranch branch) {
     ];
   }
 
+  final elsewhere = model.refs.worktrees.where((w) => w.branch == branch.name && !w.current).firstOrNull;
   return [
     if (branch.kind == FfiBranchKind.local) ...[
-      if (!branch.isHead) ...[
+      if (elsewhere != null)
+        MenuEntry(tr('Open worktree %@', [lastPathComponent(elsewhere.path)]), () => model.open(elsewhere.path))
+      else if (!branch.isHead) ...[
         MenuEntry(tr('Checkout %@', [branch.name]),
             () => model.send(FfiCommand.switchBranch(name: branch.name))),
+        MenuEntry(tr('New worktree…'), () => model.openSheet(NewWorktreeSheet(branch: branch.name))),
+      ],
+      if (!branch.isHead) ...[
         MenuEntry(tr('Merge %@ into %@', [branch.name, head]),
             () => model.send(FfiCommand.mergeInto(rev: branch.name))),
         if (branch.target != null) ...rebaseOntoEntries(model, branch.name, branch.target!),
@@ -291,6 +298,18 @@ List<MenuEntry> stashMenuEntries(AppModel model, FfiStash stash) => [
       MenuEntry(tr('Drop stash…'),
           () => model.openConfirm(DropStashConfirm(index: stash.index, oid: stash.oid)),
           destructive: true),
+    ];
+
+List<MenuEntry> worktreeMenuEntries(AppModel model, FfiWorktree worktree) => [
+      if (!worktree.current && !worktree.prunable)
+        MenuEntry(tr('Open worktree'), () => model.open(worktree.path)),
+      MenuEntry(tr('Copy path'), () => model.copy(worktree.path)),
+      if (model.refs.worktrees.any((w) => w.prunable))
+        MenuEntry(tr('Prune missing worktrees'), () => model.send(const FfiCommand.pruneWorktrees())),
+      if (worktree.name != null && !worktree.current) ...[
+        const MenuEntry.divider(),
+        MenuEntry(tr('Remove worktree…'), () => model.openSheet(RemoveWorktreeSheet(worktree)), destructive: true),
+      ],
     ];
 
 /// A workspace of the rail: its settings, its place in the rail, deleting it.

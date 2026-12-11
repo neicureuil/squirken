@@ -98,7 +98,7 @@ pub struct ImageDiff {
 /// UI, which reports whether it differs from `file.on_disk` (`EditDirty`).
 #[derive(Debug, Clone)]
 pub struct EditSession {
-    pub file: git::worktree::EditableFile,
+    pub file: git::workfile::EditableFile,
     pub dirty: bool,
     pub saving: bool,
 }
@@ -291,6 +291,8 @@ pub struct State {
     pub tags: Vec<(String, String)>,
     /// The stash stack, newest first.
     pub stashes: Vec<git::stash::StashEntry>,
+    /// Every worktree, the main one first.
+    pub worktrees: Vec<git::worktrees::WorktreeInfo>,
     /// The operation in progress, if any (conflicts left, prepared message).
     pub ongoing: Option<git::merge::Ongoing>,
     /// The conflicted file shown in the diff pane, parsed into blocks.
@@ -356,7 +358,7 @@ pub struct State {
     /// Bumped whenever the diff on screen is replaced or cleared, for front
     /// ends caching per-diff resources (decoded image handles).
     pub diff_rev: u64,
-    /// Bumped whenever `branches`, `tags` or `stashes` are replaced, so a
+    /// Bumped whenever `branches`, `tags`, `stashes` or `worktrees` are replaced, so a
     /// front end re-reads those lists only then (they can be thousands long).
     pub refs_rev: u64,
     /// Bumped whenever `status` (staged / unstaged files) changes.
@@ -422,7 +424,7 @@ impl State {
         }
     }
 
-    /// `branches` / `tags` / `stashes` were replaced (see `refs_rev`).
+    /// `branches` / `tags` / `stashes` / `worktrees` were replaced (see `refs_rev`).
     pub(crate) fn touch_refs(&mut self) {
         self.refs_rev += 1;
     }

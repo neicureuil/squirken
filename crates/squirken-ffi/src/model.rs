@@ -374,6 +374,18 @@ pub struct FfiStash {
 
 #[derive(Debug, Clone)]
 
+pub struct FfiWorktree {
+    /// `None` for the main worktree.
+    pub name: Option<String>,
+    pub path: String,
+    pub branch: Option<String>,
+    pub head: Option<String>,
+    pub prunable: bool,
+    pub current: bool,
+}
+
+#[derive(Debug, Clone)]
+
 pub struct FfiStatusEntry {
     pub path: String,
     pub change: FfiChangeKind,
@@ -1144,12 +1156,13 @@ pub(crate) fn snapshot(s: &State) -> FfiSnapshot {
     }
 }
 
-/// The branches, tags and stashes — pulled when `refs_rev` moves.
+/// The branches, tags, stashes and worktrees — pulled when `refs_rev` moves.
 #[derive(Debug, Clone)]
 pub struct FfiRefs {
     pub branches: Vec<FfiBranch>,
     pub tags: Vec<FfiTag>,
     pub stashes: Vec<FfiStash>,
+    pub worktrees: Vec<FfiWorktree>,
 }
 
 pub(crate) fn refs(s: &State) -> FfiRefs {
@@ -1183,6 +1196,18 @@ pub(crate) fn refs(s: &State) -> FfiRefs {
                 message: st.message.clone(),
                 branch: st.branch.clone(),
                 time: st.time,
+            })
+            .collect(),
+        worktrees: s
+            .worktrees
+            .iter()
+            .map(|w| FfiWorktree {
+                name: w.name.clone(),
+                path: path_str(&w.path),
+                branch: w.branch.clone(),
+                head: w.head.clone(),
+                prunable: w.prunable,
+                current: w.current,
             })
             .collect(),
     }

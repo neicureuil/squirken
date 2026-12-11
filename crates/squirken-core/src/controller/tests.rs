@@ -640,6 +640,38 @@ fn stashing_picked_paths_and_popping_them_back() {
 }
 
 #[test]
+fn worktrees_create_open_remove_and_prune() {
+    let t = TestRepo::new();
+    t.commit_file("a", "1", "c1");
+    t.branch("feature");
+    t.branch("old");
+    let dir = tempfile::tempdir().unwrap();
+    let (wt, gone) = (dir.path().join("wt"), dir.path().join("gone"));
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    assert_eq!(d.core.worktrees.len(), 1);
+
+    let create = |path: &Path, branch: &str, open: bool| Command::CreateWorktree {
+        path: path.to_path_buf(),
+        branch: branch.into(),
+        new_from: None,
+        open,
+    };
+    no_errors(&d.send(create(&gone, "old", false)));
+    assert_eq!(d.core.worktrees.len(), 2);
+    no_errors(&d.send(create(&wt, "feature", true)));
+    assert_eq!(d.core.repo_path.as_deref(), Some(canonical(&wt).as_path()));
+    assert!(d.core.worktrees.iter().any(|w| w.current && w.branch.as_deref() == Some("feature")));
+
+    d.open(&t);
+    no_errors(&d.send(Command::RemoveWorktree { name: "wt".into(), force: false }));
+    assert!(!wt.exists());
+    std::fs::remove_dir_all(&gone).unwrap();
+    no_errors(&d.send(Command::PruneWorktrees));
+    assert_eq!(d.core.worktrees.len(), 1);
+}
+
+#[test]
 fn ref_filter_hides_branches_and_persists_per_repo() {
     let t = TestRepo::new();
     t.commit_file("a", "1", "c1");

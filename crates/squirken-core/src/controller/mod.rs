@@ -203,6 +203,7 @@ impl Core {
             graph_limit: PAGE,
             tags: Vec::new(),
             stashes: Vec::new(),
+            worktrees: Vec::new(),
             ongoing: None,
             conflict: None,
             selection: Selection::None,
