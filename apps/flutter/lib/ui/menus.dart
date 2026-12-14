@@ -213,6 +213,19 @@ List<MenuEntry> commitMenuEntries(AppModel model, String oid,
       ...commitActionEntries(model, oid, rebase: branches.isEmpty),
     ];
 
+/// The menu of several commits selected together (`oids` newest first, as the graph lists them).
+List<MenuEntry> selectedCommitsMenuEntries(AppModel model, List<String> oids) => [
+      // Both act on the checked-out branch.
+      if (model.snap.repo?.headBranch != null) ...[
+        MenuEntry(tr('Cherry-pick %lld commits', [oids.length]),
+            () => model.send(FfiCommand.cherryPickCommits(oids: oids), andThen: model.clearCommitSelection)),
+        MenuEntry(tr('Squash %lld commits…', [oids.length]),
+            () => model.send(FfiCommand.planSquash(oids: oids), andThen: model.clearCommitSelection)),
+        const MenuEntry.divider(),
+      ],
+      MenuEntry(tr('Copy commit SHAs'), () => model.copy(oids.join('\n'))),
+    ];
+
 List<MenuEntry> commitActionEntries(AppModel model, String oid, {bool rebase = true}) => [
       MenuEntry(tr('Checkout commit (detached)'),
           () => model.send(FfiCommand.checkoutCommit(oid: oid))),

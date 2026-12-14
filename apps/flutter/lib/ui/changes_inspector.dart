@@ -620,6 +620,8 @@ class Composer extends StatelessWidget {
         return tr('Commit cherry-pick');
       case FfiOperation_Revert():
         return tr('Commit revert');
+      case FfiOperation_Rebase(ours: true, picks: true):
+        return tr('Continue cherry-pick');
       case FfiOperation_Rebase(ours: true):
         return tr('Continue rebase');
       case FfiOperation_Rebase() || FfiOperation_Conflicts() || null:

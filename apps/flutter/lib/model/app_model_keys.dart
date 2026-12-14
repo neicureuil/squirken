@@ -246,7 +246,7 @@ mixin _KeyNavigation on _ModelBase {
       final from = anchor == null ? -1 : files.indexOf(anchor);
       fileSelection
         ..clear()
-        ..addAll(from < 0 || to < 0 ? [request] : files.sublist(from < to ? from : to, (from < to ? to : from) + 1));
+        ..addAll(from < 0 || to < 0 ? [request] : _span(files, from, to));
       // The anchor stays where it was, so another ⇧-click re-ranges from it.
       if (from < 0) fileCursor = request;
     } else if (keys.isMetaPressed || keys.isControlPressed) {
@@ -268,6 +268,55 @@ mixin _KeyNavigation on _ModelBase {
   void clearFileSelection() {
     if (fileSelection.isEmpty) return;
     fileSelection.clear();
+    notifyListeners();
+  }
+
+  // MARK: Selecting several commits (⇧-click, ⌘-click), to squash or cherry-pick them together
+
+  /// The commits selected together in the graph: their menu acts on all of them.
+  final Set<String> commitSelection = {};
+
+  bool isCommitSelected(String oid) => commitSelection.contains(oid);
+
+  /// A graph row click: plain selects it; ⇧ ranges from the selected commit, ⌘ (Ctrl off macOS) toggles it.
+  void commitClicked(FfiGraphNode node) {
+    final keys = HardwareKeyboard.instance;
+    final anchor = switch (snap.selection) {
+      FfiSelection_Commit(:final oid) => oid,
+      _ => null,
+    };
+    final rows = graph.nodes;
+    final from = rows.indexWhere((n) => n.oid == anchor);
+    final ranging = keys.isShiftPressed && from >= 0;
+    final toggling = !keys.isShiftPressed && (keys.isMetaPressed || keys.isControlPressed);
+    if (node.isWip || anchor == null || !(ranging || toggling)) return select(node);
+    if (ranging) {
+      final to = rows.indexWhere((n) => n.oid == node.oid);
+      commitSelection
+        ..clear()
+        ..addAll(_span(rows, from, to).where((n) => !n.isWip).map((n) => n.oid));
+    } else {
+      // The commit the inspector shows is the first one picked, and stays picked.
+      if (commitSelection.isEmpty) commitSelection.add(anchor);
+      if (node.oid != anchor && !commitSelection.remove(node.oid)) commitSelection.add(node.oid);
+    }
+    keyPane = KeyPane.graph;
+    focusLists();
+    notifyListeners();
+  }
+
+  /// What an action on commit `oid` applies to: the selected commits when it is one of several (in graph order), else just it.
+  List<String> commitsActingOn(String oid) {
+    if (commitSelection.length < 2 || !commitSelection.contains(oid)) return [oid];
+    return [
+      for (final n in graph.nodes)
+        if (commitSelection.contains(n.oid)) n.oid,
+    ];
+  }
+
+  void clearCommitSelection() {
+    if (commitSelection.isEmpty) return;
+    commitSelection.clear();
     notifyListeners();
   }
 
@@ -328,3 +377,6 @@ mixin _KeyNavigation on _ModelBase {
     super.dispose();
   }
 }
+
+/// The items of `xs` from index `a` to index `b`, both included, in either order.
+List<T> _span<T>(List<T> xs, int a, int b) => a < b ? xs.sublist(a, b + 1) : xs.sublist(b, a + 1);

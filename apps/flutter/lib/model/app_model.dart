@@ -306,6 +306,7 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
         FfiCommand_CheckoutRemote() ||
         FfiCommand_CheckoutCommit() ||
         FfiCommand_CherryPick() ||
+        FfiCommand_CherryPickCommits() ||
         FfiCommand_RevertCommit() ||
         FfiCommand_ResetTo() ||
         FfiCommand_SaveStash() ||
@@ -481,6 +482,7 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
       diffFocus = false;
       keyPane = KeyPane.graph;
       fileSelection.clear();
+      commitSelection.clear();
       _openFirstOf = null;
       focusLists();
       andThen?.call();
@@ -684,6 +686,8 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
       diffFocus = false;
     } else if (findOpen) {
       findOpen = false;
+    } else if (commitSelection.isNotEmpty) {
+      commitSelection.clear();
     } else if (view != FfiView.overview && snap.selection is! FfiSelection_None) {
       send(const FfiCommand.closeDrawer());
     }
@@ -875,6 +879,11 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
         // Only the tiles the new rows reach are laid out again.
         graphLayout = start == 0 ? GraphLayout(graph) : GraphLayout.extend(graphLayout, graph, start);
         graphVersion++;
+        // Selected commits a rewrite replaced are dropped.
+        if (commitSelection.isNotEmpty) {
+          final shown = {for (final n in graph.nodes) n.oid};
+          commitSelection.retainWhere(shown.contains);
+        }
       });
 
   Future<void> _loadDiff() {
@@ -900,6 +909,7 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
         _syncFilesShown();
         _syncChangesShown();
       case FfiEvent_RepoSwitched():
+        commitSelection.clear();
         scrollTarget = null;
         scrollToTop = true;
         _forgetBrowsedFolders();

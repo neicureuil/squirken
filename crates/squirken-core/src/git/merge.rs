@@ -40,7 +40,14 @@ pub enum Operation {
     CherryPick,
     Revert,
     /// Stopped at `step` of `total` while rebasing `branch`; `ours` when started here, so `rebase::resume` can go on.
-    Rebase { branch: String, step: usize, total: usize, ours: bool },
+    Rebase {
+        branch: String,
+        step: usize,
+        total: usize,
+        ours: bool,
+        /// Commits cherry-picked together onto `branch` (ours too), not a rebase of it.
+        picks: bool,
+    },
     /// Conflicted files with no operation to conclude here (a stash applied with conflicts, a git sequence).
     Conflicts,
 }
