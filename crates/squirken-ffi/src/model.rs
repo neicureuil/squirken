@@ -415,8 +415,8 @@ pub enum FfiOperation {
     Merge,
     CherryPick,
     Revert,
-    /// `ours`: started in Squirken, so the composer can go on with it.
-    Rebase { branch: String, step: u32, total: u32, ours: bool },
+    /// `ours`: started in Squirken, so the composer can go on with it; `picks`: commits cherry-picked together.
+    Rebase { branch: String, step: u32, total: u32, ours: bool, picks: bool },
     /// Conflicted files with no operation to conclude (a stash applied with conflicts).
     Conflicts,
 }
@@ -427,11 +427,12 @@ impl From<&Operation> for FfiOperation {
             Operation::Merge => FfiOperation::Merge,
             Operation::CherryPick => FfiOperation::CherryPick,
             Operation::Revert => FfiOperation::Revert,
-            Operation::Rebase { branch, step, total, ours } => FfiOperation::Rebase {
+            Operation::Rebase { branch, step, total, ours, picks } => FfiOperation::Rebase {
                 branch: branch.clone(),
                 step: *step as u32,
                 total: *total as u32,
                 ours: *ours,
+                picks: *picks,
             },
             Operation::Conflicts => FfiOperation::Conflicts,
         }

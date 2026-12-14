@@ -416,6 +416,45 @@ fn a_rebase_stopped_on_conflicts_goes_on_from_the_composer() {
 }
 
 #[test]
+fn squashing_commits_opens_the_editor_with_them_melded() {
+    let t = TestRepo::new();
+    t.commit_file("base", "base", "base");
+    let a = t.commit_file("a", "a", "add a");
+    let b = t.commit_file("b", "b", "add b");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    // Sent newest first, as the graph lists them.
+    let events = d.send(Command::PlanSquash(vec![b.to_string(), a.to_string()]));
+    no_errors(&events);
+    assert!(events.iter().any(|e| matches!(e, Event::Prompt(Prompt::RebaseEditor))));
+    let actions: Vec<_> = d.core.rebase.as_ref().unwrap().steps.iter().map(|s| s.action.clone()).collect();
+    assert_eq!(actions, [crate::git::rebase::RebaseAction::Pick, crate::git::rebase::RebaseAction::Squash]);
+
+    no_errors(&d.send(Command::RunRebase { autostash: false }));
+    let head = t.repo.head().unwrap().peel_to_commit().unwrap();
+    assert_eq!(head.message().unwrap().trim_end(), "add a\n\nadd b");
+}
+
+#[test]
+fn cherry_picking_several_commits_applies_them_in_order() {
+    let t = TestRepo::new();
+    t.commit_file("base", "base", "base");
+    t.branch("target");
+    let x = t.commit_file("x", "x", "add x");
+    let y = t.commit_file("y", "y", "add y");
+    t.checkout("target");
+    let mut d = Driver::new(settings(&[("W", &[])]));
+    d.open(&t);
+    let events = d.send(Command::CherryPickCommits(vec![y.to_string(), x.to_string()]));
+    no_errors(&events);
+    let note = &notices(&events, NoticeKind::Success)[0];
+    assert!(note.starts_with("Cherry-picked 2 commits onto target"), "{note}");
+    let head = t.repo.head().unwrap().peel_to_commit().unwrap();
+    assert_eq!(head.summary().unwrap(), Some("add y"));
+    assert_eq!(head.parent(0).unwrap().summary().unwrap(), Some("add x"));
+}
+
+#[test]
 fn rebasing_a_branch_behind_its_base_fast_forwards() {
     let t = TestRepo::new();
     t.commit_file("f", "one\n", "base");

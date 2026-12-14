@@ -8,6 +8,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../bridge.dart';
@@ -427,6 +428,12 @@ class _GraphRowState extends State<GraphRow> {
   /// first file (like Return).
   void _tap() {
     final model = AppScope.read(context);
+    final keys = HardwareKeyboard.instance;
+    // ⇧- and ⌘-clicks select commits: two in a row are no double click.
+    if (keys.isShiftPressed || keys.isMetaPressed || keys.isControlPressed) {
+      _lastTap = null;
+      return model.commitClicked(widget.node);
+    }
     final now = DateTime.now();
     final last = _lastTap;
     if (last != null && now.difference(last) < const Duration(milliseconds: 350)) {
@@ -435,7 +442,7 @@ class _GraphRowState extends State<GraphRow> {
       return;
     }
     _lastTap = now;
-    model.select(widget.node);
+    model.commitClicked(widget.node);
   }
 
   @override
@@ -444,18 +451,20 @@ class _GraphRowState extends State<GraphRow> {
     final node = widget.node;
     // A row rebuilds when its own selection or find dimming moves (or, for
     // the WIP row, its counts) — not on every change of the model.
-    final (selected, dimmed, _) = AppScope.select(
-      context,
-      (m) => (
-        switch (m.snap.selection) {
-          FfiSelection_WorkingTree() => node.isWip,
-          FfiSelection_Commit(:final oid) => oid == node.oid,
-          FfiSelection_None() => false,
-        },
+    // `current`: the core's selected row, edged; `selected`: tinted, also when several commits are selected.
+    final (current, selected, dimmed, _) = AppScope.select(context, (m) {
+      final current = switch (m.snap.selection) {
+        FfiSelection_WorkingTree() => node.isWip,
+        FfiSelection_Commit(:final oid) => oid == node.oid,
+        FfiSelection_None() => false,
+      };
+      return (
+        current,
+        m.commitSelection.isEmpty ? current : m.isCommitSelected(node.oid),
         m.findActive && !m.findOids.contains(node.oid),
         node.isWip ? (m.changeCount, m.status.staged.length) : null,
-      ),
-    );
+      );
+    });
     final author = model.graph.authorOf(node);
     final dim = secondary(context);
     final faint = faintText(context);
@@ -526,6 +535,11 @@ class _GraphRowState extends State<GraphRow> {
             ? null
             : (details) {
                 final m = AppScope.read(context);
+                final oids = m.commitsActingOn(node.oid);
+                if (oids.length > 1) {
+                  showContextMenu(context, details.globalPosition, selectedCommitsMenuEntries(m, oids));
+                  return;
+                }
                 showContextMenu(
                   context,
                   details.globalPosition,
@@ -548,7 +562,7 @@ class _GraphRowState extends State<GraphRow> {
                   : null,
           // The selected row also gets an accent edge, so it holds the eye
           // even where the tint is faint.
-          foregroundDecoration: selected
+          foregroundDecoration: selected && current
               ? BoxDecoration(border: Border(left: BorderSide(color: accent(context), width: 3)))
               : null,
           child: DefaultTextStyle.merge(

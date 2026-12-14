@@ -11,7 +11,7 @@ void dismissConfirm(AppModel model) {
 /// The button that abandons `op`.
 String abortLabel(FfiOperation op) => switch (op) {
       FfiOperation_Merge() => tr('Abort merge'),
-      FfiOperation_CherryPick() => tr('Abort cherry-pick'),
+      FfiOperation_CherryPick() || FfiOperation_Rebase(picks: true) => tr('Abort cherry-pick'),
       FfiOperation_Revert() => tr('Abort revert'),
       FfiOperation_Rebase() => tr('Abort rebase'),
       FfiOperation_Conflicts() => tr('Abort'),
@@ -21,6 +21,8 @@ String abortLabel(FfiOperation op) => switch (op) {
 String _conflictCause(FfiConflictOp op) => switch (op) {
       FfiConflictOp_Merge(:final rev) => tr('Merging “%@” conflicts with your branch.', [rev]),
       FfiConflictOp_CherryPick(:final oid) => tr('Cherry-picking %@ conflicts with HEAD.', [shortSha(oid)]),
+      FfiConflictOp_CherryPickCommits(:final oids) =>
+        tr('Cherry-picking these %lld commits conflicts with HEAD.', [oids.length]),
       FfiConflictOp_Revert(:final oid) => tr('Reverting %@ conflicts with later changes.', [shortSha(oid)]),
       FfiConflictOp_Rebase() => tr('A commit of the rebase conflicts with the ones before it.'),
       FfiConflictOp_ApplyStash(:final index) => tr('stash@{%u} conflicts with the current commit.', [index]),
@@ -91,7 +93,7 @@ class _ConfirmHostState extends State<ConfirmHost> {
         DeleteTagConfirm(:final name) => tr('Delete tag “%@”?', [name]),
         DropStashConfirm(:final index) => tr('Drop stash@{%u}?', [index]),
         AbortConfirm(op: FfiOperation_Merge()) => tr('Abort the merge?'),
-        AbortConfirm(op: FfiOperation_CherryPick()) => tr('Abort the cherry-pick?'),
+        AbortConfirm(op: FfiOperation_CherryPick() || FfiOperation_Rebase(picks: true)) => tr('Abort the cherry-pick?'),
         AbortConfirm(op: FfiOperation_Revert()) => tr('Abort the revert?'),
         AbortConfirm(op: FfiOperation_Rebase()) => tr('Abort the rebase?'),
         AbortConfirm(op: FfiOperation_Conflicts()) => tr('Abort'),
@@ -115,6 +117,8 @@ class _ConfirmHostState extends State<ConfirmHost> {
         DropStashConfirm() => tr("The stashed changes are deleted. This can't be undone."),
         AbortConfirm(op: FfiOperation_Merge()) =>
           tr('Your working tree goes back to how it was before the merge, and the prepared message is dropped.'),
+        AbortConfirm(op: FfiOperation_Rebase(picks: true, :final branch)) =>
+          tr('“%@” goes back to how it was before the cherry-pick, with your local changes.', [branch]),
         AbortConfirm(op: FfiOperation_Rebase(:final branch)) =>
           tr('“%@” goes back to how it was before the rebase, with your local changes.', [branch]),
         AbortConfirm() =>

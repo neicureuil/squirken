@@ -85,6 +85,9 @@ pub struct RebasePlan {
     pub flattened_merges: usize,
     /// Commits left out because the base already has the same change.
     pub already_upstream: usize,
+    /// Cherry-picks onto the branch (a plan from `pick_plan`), not a rebase of it.
+    #[serde(default)]
+    pub picks: bool,
 }
 
 impl RebasePlan {
@@ -126,6 +129,8 @@ pub struct RebaseOutcome {
     /// Picks that applied as no change at all and were left out.
     pub skipped_empty: usize,
     pub new_tip: String,
+    /// The commits were cherry-picked onto the branch, not rebased.
+    pub picks: bool,
     /// What happened to the local changes, when they were auto-stashed.
     pub stash: Option<AutoStashOutcome>,
 }
@@ -217,13 +222,7 @@ pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
             already_upstream += 1;
             continue;
         }
-        steps.push(RebaseStep {
-            oid: commit.id().to_string(),
-            short_oid: super::short_oid(&commit.id()),
-            summary: commit.summary().ok().flatten().unwrap_or("").to_string(),
-            author: commit.author().name().unwrap_or("").to_string(),
-            action: RebaseAction::Pick,
-        });
+        steps.push(step_of(&commit));
     }
     if steps.is_empty() {
         let why = if already_upstream > 0 {
@@ -242,7 +241,115 @@ pub fn plan(repo: &Repository, base: &str) -> Result<RebasePlan> {
         steps,
         flattened_merges,
         already_upstream,
+        picks: false,
     })
+}
+
+/// A todo-list step picking `commit`.
+fn step_of(commit: &git2::Commit) -> RebaseStep {
+    RebaseStep {
+        oid: commit.id().to_string(),
+        short_oid: super::short_oid(&commit.id()),
+        summary: commit.summary().ok().flatten().unwrap_or("").to_string(),
+        author: commit.author().name().unwrap_or("").to_string(),
+        action: RebaseAction::Pick,
+    }
+}
+
+/// Plan melding `oids` (consecutive commits of the checked-out branch, in any order) into the oldest one.
+pub fn squash_plan(repo: &Repository, oids: &[String]) -> Result<RebasePlan> {
+    let oids = oldest_first(repo, oids)?;
+    if oids.len() < 2 {
+        return Err(GitError::Message("pick at least two commits to squash".into()));
+    }
+    let (branch, tip) = checked_out_branch(repo)?;
+    for &oid in &oids {
+        if oid != tip && !repo.graph_descendant_of(tip, oid)? {
+            return Err(GitError::Message(format!("only commits of '{branch}' can be squashed")));
+        }
+    }
+    let commit = repo.find_commit(oids[0])?;
+    if commit.parent_count() != 1 {
+        return Err(GitError::Message(format!(
+            "{} can't be squashed: it has no single parent to rebase onto",
+            super::short_oid(&commit.id())
+        )));
+    }
+    let mut plan = plan(repo, &commit.parent_id(0)?.to_string())?;
+    // Every commit is on the branch: only a merge commit is missing from the plan.
+    let mut at = oids
+        .iter()
+        .map(|oid| {
+            let hex = oid.to_string();
+            plan.steps.iter().position(|s| s.oid == hex)
+        })
+        .collect::<Option<Vec<usize>>>()
+        .ok_or_else(|| GitError::Message("merge commits can't be squashed".into()))?;
+    at.sort_unstable();
+    if at.windows(2).any(|w| w[1] != w[0] + 1) {
+        return Err(GitError::Message("only consecutive commits can be squashed together".into()));
+    }
+    for &i in &at[1..] {
+        plan.steps[i].action = RebaseAction::Squash;
+    }
+    Ok(plan)
+}
+
+/// Plan cherry-picking `oids` (oldest first whatever their order) onto the checked-out branch, as a rebase whose base is its tip.
+pub fn pick_plan(repo: &Repository, oids: &[String]) -> Result<RebasePlan> {
+    if oids.is_empty() {
+        return Err(GitError::Message("pick at least one commit".into()));
+    }
+    if repo.head_detached().unwrap_or(false) {
+        return Err(GitError::Message("check out a branch first — the commits are picked onto it".into()));
+    }
+    let (branch, tip) = checked_out_branch(repo)?;
+    let mut steps = Vec::with_capacity(oids.len());
+    for oid in oldest_first(repo, oids)? {
+        let commit = repo.find_commit(oid)?;
+        let short = super::short_oid(&commit.id());
+        if commit.parent_count() > 1 {
+            return Err(GitError::Message(format!("{short} is a merge commit — pick it on its own")));
+        }
+        if commit.id() == tip || repo.graph_descendant_of(tip, commit.id())? {
+            return Err(GitError::Message(format!("{short} is already on '{branch}'")));
+        }
+        steps.push(step_of(&commit));
+    }
+    Ok(RebasePlan {
+        branch,
+        base: tip.to_string(),
+        base_short: super::short_oid(&tip),
+        tip: tip.to_string(),
+        steps,
+        flattened_merges: 0,
+        already_upstream: 0,
+        picks: true,
+    })
+}
+
+/// `oids` without duplicates, each commit before its descendants (oldest first).
+fn oldest_first(repo: &Repository, oids: &[String]) -> Result<Vec<Oid>> {
+    let set = oids.iter().map(|o| Oid::from_str(o)).collect::<std::result::Result<HashSet<Oid>, _>>()?;
+    sorted_topologically(repo, set)
+}
+
+fn sorted_topologically(repo: &Repository, set: HashSet<Oid>) -> Result<Vec<Oid>> {
+    let mut walk = repo.revwalk()?;
+    walk.set_sorting(Sort::TOPOLOGICAL | Sort::TIME | Sort::REVERSE)?;
+    for &oid in &set {
+        walk.push(oid)?;
+        // Hiding the parents outside the set stops the walk around the set's dates, not at the root.
+        for parent in repo.find_commit(oid)?.parent_ids().filter(|p| !set.contains(p)) {
+            walk.hide(parent)?;
+        }
+    }
+    let walked = walk.collect::<std::result::Result<Vec<Oid>, _>>()?;
+    // Commits hidden behind a gap's parent are never descendants of walked ones: they go first.
+    let behind: HashSet<Oid> = set.into_iter().filter(|o| !walked.contains(o)).collect();
+    let mut sorted = if behind.is_empty() { Vec::new() } else { sorted_topologically(repo, behind)? };
+    sorted.extend(walked);
+    Ok(sorted)
 }
 
 /// Like `git rebase`, move the checked-out branch up to `base` when it has no commits of its own past it: the short oid reached, `None` when it has some.
@@ -442,8 +549,8 @@ pub(crate) fn ongoing(repo: &Repository) -> Option<(Operation, String)> {
     let step = read_state(repo, "msgnum")?.parse().ok()?;
     let total = read_state(repo, "end")?.parse().ok()?;
     let message = merge::strip_comments(&read_state(repo, "message").unwrap_or_default());
-    let ours = state_dir(repo).join(SAVED).exists();
-    Some((Operation::Rebase { branch, step, total, ours }, message))
+    let (ours, picks) = read_saved(repo).map_or((false, false), |s| (true, s.plan.picks));
+    Some((Operation::Rebase { branch, step, total, ours, picks }, message))
 }
 
 fn state_dir(repo: &Repository) -> std::path::PathBuf {
@@ -539,6 +646,7 @@ fn outcome(plan: &RebasePlan, p: &Progress, stash: Option<AutoStashOutcome>) -> 
         commits: p.built,
         skipped_empty: p.skipped_empty,
         new_tip: super::short_oid(&p.tip),
+        picks: plan.picks,
         stash,
     }
 }
@@ -1012,7 +1120,7 @@ mod tests {
         assert!(t.repo.head_detached().unwrap(), "HEAD detached at the commits built so far");
         let ongoing = merge::ongoing(&t.repo).unwrap().unwrap();
         let branch = p.branch.clone();
-        assert_eq!(ongoing.op, Operation::Rebase { branch, step: 1, total: 2, ours: true });
+        assert_eq!(ongoing.op, Operation::Rebase { branch, step: 1, total: 2, ours: true, picks: false });
         assert_eq!(ongoing.conflicts, ["f.txt"]);
         assert_eq!(ongoing.message, "to three");
         assert!(std::fs::read_to_string(t.path().join("f.txt")).unwrap().contains("<<<<<<<"));
@@ -1103,5 +1211,99 @@ mod tests {
         assert!(todo.starts_with("pick ") && todo.contains("add g"), "{todo}");
         let author = std::fs::read_to_string(dir.join("author-script")).unwrap();
         assert!(author.contains("GIT_AUTHOR_NAME='Test User'"), "{author}");
+    }
+
+    fn hex(oids: &[Oid]) -> Vec<String> {
+        oids.iter().map(Oid::to_string).collect()
+    }
+
+    #[test]
+    fn squash_plan_melds_consecutive_commits() {
+        let (t, _) = linear();
+        let a = t.repo.revparse_single("HEAD~2").unwrap().id();
+        let b = t.repo.revparse_single("HEAD~1").unwrap().id();
+        let p = squash_plan(&t.repo, &hex(&[b, a])).unwrap();
+        let actions: Vec<_> = p.steps.iter().map(|s| s.action.clone()).collect();
+        assert_eq!(actions, [RebaseAction::Pick, RebaseAction::Squash, RebaseAction::Pick]);
+        done(run(t.path(), &p, &identity(), false, false));
+        assert_eq!(subjects(&t), ["base", "add a", "add c"]);
+        let melded = t.repo.revparse_single("HEAD~1").unwrap().peel_to_commit().unwrap();
+        assert_eq!(melded.message().unwrap().trim_end(), "add a\n\nadd b\n\nwhy b");
+        assert!(t.path().join("b.txt").exists());
+    }
+
+    #[test]
+    fn squash_plan_refuses_gaps_and_other_branches() {
+        let (t, _, m1) = diverged();
+        let tip = t.repo.head().unwrap().target().unwrap();
+        let f1 = t.repo.find_commit(tip).unwrap().parent_id(0).unwrap();
+        let err = squash_plan(&t.repo, &hex(&[m1, tip])).unwrap_err();
+        assert!(err.to_string().contains("can be squashed"), "{err}");
+        assert!(squash_plan(&t.repo, &hex(&[f1])).is_err(), "one commit alone");
+
+        let (t, base) = linear();
+        let tip = t.repo.head().unwrap().target().unwrap();
+        let a = t.repo.revparse_single("HEAD~2").unwrap().id();
+        let err = squash_plan(&t.repo, &hex(&[a, tip])).unwrap_err();
+        assert!(err.to_string().contains("consecutive"), "{err}");
+        assert!(squash_plan(&t.repo, &hex(&[base, a])).is_err(), "the root has no parent");
+    }
+
+    #[test]
+    fn pick_plan_replays_commits_onto_the_branch() {
+        let t = TestRepo::new();
+        t.commit_file("base.txt", "base", "base");
+        t.branch("target");
+        let x = t.commit_file("x.txt", "x", "add x");
+        let y = t.commit_file("y.txt", "y", "add y");
+        t.checkout("target");
+        t.commit_file("t.txt", "t", "add t");
+        let p = pick_plan(&t.repo, &hex(&[y, x])).unwrap();
+        assert!(p.picks);
+        let out = done(run(t.path(), &p, &identity(), true, false));
+        assert!(out.picks);
+        assert_eq!(out.commits, 2);
+        assert_eq!(subjects(&t), ["base", "add t", "add x", "add y"]);
+        let head = t.repo.head().unwrap();
+        assert_eq!(head.shorthand().unwrap(), "target");
+        assert_eq!(head.peel_to_commit().unwrap().author().name().unwrap(), "Test User");
+    }
+
+    #[test]
+    fn oldest_first_orders_across_a_gap() {
+        let (t, base) = linear();
+        let tip = t.repo.head().unwrap().target().unwrap();
+        let a = t.repo.revparse_single("HEAD~2").unwrap().id();
+        assert_eq!(oldest_first(&t.repo, &hex(&[tip, base, a, tip])).unwrap(), [base, a, tip]);
+    }
+
+    #[test]
+    fn pick_plan_refuses_commits_already_on_the_branch() {
+        let (t, _) = linear();
+        let tip = t.repo.head().unwrap().target().unwrap();
+        let err = pick_plan(&t.repo, &hex(&[tip])).unwrap_err();
+        assert!(err.to_string().contains("already on"), "{err}");
+    }
+
+    #[test]
+    fn a_conflicting_pick_stops_then_resumes() {
+        let t = TestRepo::new();
+        t.commit_file("f.txt", "one\n", "base");
+        t.branch("target");
+        let x = t.commit_file("f.txt", "two\n", "to two");
+        let y = t.commit_file("g.txt", "g", "add g");
+        t.checkout("target");
+        t.commit_file("f.txt", "other\n", "other");
+        let p = pick_plan(&t.repo, &hex(&[x, y])).unwrap();
+        let before = t.repo.head().unwrap().target().unwrap();
+        assert_eq!(run(t.path(), &p, &identity(), true, false).unwrap(), RebaseRun::WouldConflict(1));
+        assert_eq!(t.repo.head().unwrap().target().unwrap(), before);
+
+        assert_eq!(run(t.path(), &p, &identity(), true, true).unwrap(), RebaseRun::Stopped(1));
+        assert!(matches!(merge::ongoing(&t.repo).unwrap().unwrap().op, Operation::Rebase { picks: true, .. }));
+        merge::resolve_file(&t.repo, "f.txt", merge::Pick::Theirs).unwrap();
+        done(resume(t.path(), "to two", &identity()));
+        assert_eq!(subjects(&t), ["base", "other", "to two", "add g"]);
+        assert_eq!(t.repo.head().unwrap().shorthand().unwrap(), "target");
     }
 }

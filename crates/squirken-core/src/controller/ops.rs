@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::git::merge::Applied;
-use crate::git::rebase::RebaseRun;
+use crate::git::rebase::{RebaseOutcome, RebaseRun};
 use crate::git::stash::AutoStashOutcome;
 use crate::git::{self, GitError};
 
@@ -32,7 +32,8 @@ impl Core {
                 }
                 self.state.rebase_running = true;
                 self.blocking(move || {
-                    Finished::RebaseDone(generation, autostash, git::rebase::run(&path, &plan, &identity, autostash, stop))
+                    let result = git::rebase::run(&path, &plan, &identity, autostash, stop);
+                    Finished::RebaseDone(generation, ConflictOp::Rebase { autostash }, result)
                 });
             }
             ConflictOp::CherryPick(oid) => {
@@ -40,6 +41,19 @@ impl Core {
                 let done = format!("Cherry-picked {}", git::short_hex(&oid));
                 self.applied(path, op, done, move |path| {
                     git::repo::open(path).and_then(|repo| git::pick::cherry_pick(&repo, &oid, &identity, stop))
+                });
+            }
+            ConflictOp::CherryPickCommits(oids) => {
+                if self.state.rebase_running {
+                    return;
+                }
+                self.state.rebase_running = true;
+                self.state.busy = Some("Cherry-picking…".into());
+                self.blocking(move || {
+                    let _writing = write_guard();
+                    let plan = git::repo::open(&path).and_then(|repo| git::rebase::pick_plan(&repo, &oids));
+                    let result = plan.and_then(|plan| git::rebase::run(&path, &plan, &identity, true, stop));
+                    Finished::RebaseDone(generation, ConflictOp::CherryPickCommits(oids), result)
                 });
             }
             ConflictOp::Revert(oid) => {
@@ -88,25 +102,14 @@ impl Core {
         let current = self.is_open_gen(generation);
         match result {
             Ok(RebaseRun::Finished(outcome)) => {
-                // The rewritten commits replace the selection's oid.
-                if current {
+                // The rewritten commits replace the selection's oid (picks rewrite nothing).
+                if current && !outcome.picks {
                     self.close_rebase_editor();
                     self.state.selection = Selection::None;
                     self.state.set_details(None);
                     self.clear_diff();
                 }
-                // One form per count (translations need them whole).
-                let commits = match outcome.commits {
-                    1 => "1 commit".to_string(),
-                    n => format!("{n} commits"),
-                };
-                let mut note = format!("Rebased {} — {commits}, now at {}", outcome.branch, outcome.new_tip);
-                match outcome.skipped_empty {
-                    0 => {}
-                    1 => note.push_str(" (1 empty commit skipped)"),
-                    n => note.push_str(&format!(" ({n} empty commits skipped)")),
-                }
-                self.notify_success(note);
+                self.notify_success(finished_note(&outcome));
                 if outcome.stash == Some(AutoStashOutcome::SwitchedStashKept) {
                     self.notify_error("Restoring your local changes hit a conflict — they're saved in a stash.".into());
                 }
@@ -193,6 +196,29 @@ impl Core {
             Finished::AmendBaseLoaded(git::repo::open(&path).and_then(|repo| git::commit::amend_base(&repo)))
         });
     }
+}
+
+/// The notice of a rebase or of commits cherry-picked together.
+fn finished_note(outcome: &RebaseOutcome) -> String {
+    if outcome.picks && outcome.commits == 0 {
+        return format!("Nothing to cherry-pick — {} already has these changes", outcome.branch);
+    }
+    // One form per count (translations need them whole).
+    let commits = match outcome.commits {
+        1 => "1 commit".to_string(),
+        n => format!("{n} commits"),
+    };
+    let mut note = if outcome.picks {
+        format!("Cherry-picked {commits} onto {}, now at {}", outcome.branch, outcome.new_tip)
+    } else {
+        format!("Rebased {} — {commits}, now at {}", outcome.branch, outcome.new_tip)
+    };
+    match outcome.skipped_empty {
+        0 => {}
+        1 => note.push_str(" (1 empty commit skipped)"),
+        n => note.push_str(&format!(" ({n} empty commits skipped)")),
+    }
+    note
 }
 
 /// Held by a git write for as long as it runs. Each one is its own effect

@@ -1537,144 +1537,150 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 32:
         return FfiCommand_CherryPick(oid: dco_decode_String(raw[1]));
       case 33:
-        return FfiCommand_RevertCommit(oid: dco_decode_String(raw[1]));
+        return FfiCommand_CherryPickCommits(
+          oids: dco_decode_list_String(raw[1]),
+        );
       case 34:
+        return FfiCommand_RevertCommit(oid: dco_decode_String(raw[1]));
+      case 35:
         return FfiCommand_ResetTo(
           oid: dco_decode_String(raw[1]),
           mode: dco_decode_ffi_reset_mode(raw[2]),
         );
-      case 35:
-        return FfiCommand_PlanRebase(onto: dco_decode_String(raw[1]));
       case 36:
+        return FfiCommand_PlanRebase(onto: dco_decode_String(raw[1]));
+      case 37:
+        return FfiCommand_PlanSquash(oids: dco_decode_list_String(raw[1]));
+      case 38:
         return FfiCommand_RebaseSetAction(
           index: dco_decode_u_32(raw[1]),
           action: dco_decode_box_autoadd_ffi_rebase_action(raw[2]),
         );
-      case 37:
+      case 39:
         return FfiCommand_RebaseMove(
           index: dco_decode_u_32(raw[1]),
           delta: dco_decode_i_32(raw[2]),
         );
-      case 38:
-        return FfiCommand_RunRebase(autostash: dco_decode_bool(raw[1]));
-      case 39:
-        return FfiCommand_CancelRebase();
       case 40:
+        return FfiCommand_RunRebase(autostash: dco_decode_bool(raw[1]));
+      case 41:
+        return FfiCommand_CancelRebase();
+      case 42:
         return FfiCommand_SaveStash(
           message: dco_decode_String(raw[1]),
           paths: dco_decode_list_String(raw[2]),
         );
-      case 41:
+      case 43:
         return FfiCommand_ApplyStash(
           index: dco_decode_u_32(raw[1]),
           oid: dco_decode_String(raw[2]),
           pop: dco_decode_bool(raw[3]),
         );
-      case 42:
+      case 44:
         return FfiCommand_DropStash(
           index: dco_decode_u_32(raw[1]),
           oid: dco_decode_String(raw[2]),
         );
-      case 43:
+      case 45:
         return FfiCommand_CreateWorktree(
           path: dco_decode_String(raw[1]),
           branch: dco_decode_String(raw[2]),
           newFrom: dco_decode_opt_String(raw[3]),
           open: dco_decode_bool(raw[4]),
         );
-      case 44:
+      case 46:
         return FfiCommand_RemoveWorktree(
           name: dco_decode_String(raw[1]),
           force: dco_decode_bool(raw[2]),
         );
-      case 45:
-        return FfiCommand_PruneWorktrees();
-      case 46:
-        return FfiCommand_MergeInto(rev: dco_decode_String(raw[1]));
       case 47:
+        return FfiCommand_PruneWorktrees();
+      case 48:
+        return FfiCommand_MergeInto(rev: dco_decode_String(raw[1]));
+      case 49:
         return FfiCommand_ResolveConflicts(
           op: dco_decode_box_autoadd_ffi_conflict_op(raw[1]),
         );
-      case 48:
-        return FfiCommand_Abort();
-      case 49:
-        return FfiCommand_ShowConflict(path: dco_decode_String(raw[1]));
       case 50:
+        return FfiCommand_Abort();
+      case 51:
+        return FfiCommand_ShowConflict(path: dco_decode_String(raw[1]));
+      case 52:
         return FfiCommand_ResolveBlock(
           path: dco_decode_String(raw[1]),
           block: dco_decode_u_32(raw[2]),
           pick: dco_decode_ffi_pick(raw[3]),
         );
-      case 51:
+      case 53:
         return FfiCommand_ResolveFile(
           path: dco_decode_String(raw[1]),
           pick: dco_decode_ffi_pick(raw[2]),
         );
-      case 52:
-        return FfiCommand_MarkResolved(path: dco_decode_String(raw[1]));
-      case 53:
-        return FfiCommand_Fetch();
       case 54:
-        return FfiCommand_Pull();
+        return FfiCommand_MarkResolved(path: dco_decode_String(raw[1]));
       case 55:
-        return FfiCommand_Push();
+        return FfiCommand_Fetch();
       case 56:
-        return FfiCommand_ForcePush(branch: dco_decode_opt_String(raw[1]));
+        return FfiCommand_Pull();
       case 57:
-        return FfiCommand_PullBranch(name: dco_decode_String(raw[1]));
+        return FfiCommand_Push();
       case 58:
-        return FfiCommand_PushBranch(name: dco_decode_String(raw[1]));
+        return FfiCommand_ForcePush(branch: dco_decode_opt_String(raw[1]));
       case 59:
-        return FfiCommand_Sync();
+        return FfiCommand_PullBranch(name: dco_decode_String(raw[1]));
       case 60:
+        return FfiCommand_PushBranch(name: dco_decode_String(raw[1]));
+      case 61:
+        return FfiCommand_Sync();
+      case 62:
         return FfiCommand_AnswerCredentials(
           answer: dco_decode_opt_box_autoadd_ffi_credential_answer(raw[1]),
         );
-      case 61:
-        return FfiCommand_CloneRepo(url: dco_decode_String(raw[1]));
-      case 62:
-        return FfiCommand_StageFile(path: dco_decode_String(raw[1]));
       case 63:
-        return FfiCommand_UnstageFile(path: dco_decode_String(raw[1]));
+        return FfiCommand_CloneRepo(url: dco_decode_String(raw[1]));
       case 64:
-        return FfiCommand_DiscardFile(path: dco_decode_String(raw[1]));
+        return FfiCommand_StageFile(path: dco_decode_String(raw[1]));
       case 65:
-        return FfiCommand_StageAll();
+        return FfiCommand_UnstageFile(path: dco_decode_String(raw[1]));
       case 66:
-        return FfiCommand_UnstageAll();
+        return FfiCommand_DiscardFile(path: dco_decode_String(raw[1]));
       case 67:
+        return FfiCommand_StageAll();
+      case 68:
+        return FfiCommand_UnstageAll();
+      case 69:
         return FfiCommand_ApplyHunk(
           index: dco_decode_u_32(raw[1]),
           header: dco_decode_String(raw[2]),
           op: dco_decode_ffi_hunk_op(raw[3]),
         );
-      case 68:
+      case 70:
         return FfiCommand_ShowDiff(
           request: dco_decode_box_autoadd_ffi_diff_request(raw[1]),
         );
-      case 69:
-        return FfiCommand_CloseDiff();
-      case 70:
-        return FfiCommand_StartEdit();
       case 71:
-        return FfiCommand_EditDirty(dirty: dco_decode_bool(raw[1]));
+        return FfiCommand_CloseDiff();
       case 72:
-        return FfiCommand_SaveEdit(text: dco_decode_String(raw[1]));
+        return FfiCommand_StartEdit();
       case 73:
-        return FfiCommand_CancelEdit();
+        return FfiCommand_EditDirty(dirty: dco_decode_bool(raw[1]));
       case 74:
+        return FfiCommand_SaveEdit(text: dco_decode_String(raw[1]));
+      case 75:
+        return FfiCommand_CancelEdit();
+      case 76:
         return FfiCommand_BrowseFiles(
           source: dco_decode_opt_box_autoadd_ffi_tree_source(raw[1]),
         );
-      case 75:
-        return FfiCommand_OpenFile(path: dco_decode_String(raw[1]));
-      case 76:
-        return FfiCommand_RefreshPulls(closed: dco_decode_bool(raw[1]));
       case 77:
+        return FfiCommand_OpenFile(path: dco_decode_String(raw[1]));
+      case 78:
+        return FfiCommand_RefreshPulls(closed: dco_decode_bool(raw[1]));
+      case 79:
         return FfiCommand_SelectPull(
           number: dco_decode_opt_box_autoadd_u_32(raw[1]),
         );
-      case 78:
+      case 80:
         return FfiCommand_CreatePull(
           source: dco_decode_String(raw[1]),
           target: dco_decode_String(raw[2]),
@@ -1682,78 +1688,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           body: dco_decode_String(raw[4]),
           draft: dco_decode_bool(raw[5]),
         );
-      case 79:
+      case 81:
         return FfiCommand_MergePull(
           number: dco_decode_u_32(raw[1]),
           method: dco_decode_ffi_merge_method(raw[2]),
           deleteBranch: dco_decode_bool(raw[3]),
         );
-      case 80:
+      case 82:
         return FfiCommand_ClosePull(number: dco_decode_u_32(raw[1]));
-      case 81:
+      case 83:
         return FfiCommand_ReviewPull(
           number: dco_decode_u_32(raw[1]),
           verdict: dco_decode_ffi_review_verdict(raw[2]),
           body: dco_decode_String(raw[3]),
         );
-      case 82:
+      case 84:
         return FfiCommand_CommentPull(
           number: dco_decode_u_32(raw[1]),
           body: dco_decode_String(raw[2]),
         );
-      case 83:
-        return FfiCommand_CheckoutPull(number: dco_decode_u_32(raw[1]));
-      case 84:
-        return FfiCommand_OpenPullPage(number: dco_decode_u_32(raw[1]));
       case 85:
-        return FfiCommand_OpenLink(url: dco_decode_String(raw[1]));
+        return FfiCommand_CheckoutPull(number: dco_decode_u_32(raw[1]));
       case 86:
-        return FfiCommand_RefreshActions(workflows: dco_decode_bool(raw[1]));
+        return FfiCommand_OpenPullPage(number: dco_decode_u_32(raw[1]));
       case 87:
+        return FfiCommand_OpenLink(url: dco_decode_String(raw[1]));
+      case 88:
+        return FfiCommand_RefreshActions(workflows: dco_decode_bool(raw[1]));
+      case 89:
         return FfiCommand_SelectRun(
           id: dco_decode_opt_box_autoadd_i_64(raw[1]),
         );
-      case 88:
+      case 90:
         return FfiCommand_DispatchWorkflow(
           workflow: dco_decode_String(raw[1]),
           reference: dco_decode_String(raw[2]),
           inputs: dco_decode_list_ffi_input_value(raw[3]),
         );
-      case 89:
+      case 91:
         return FfiCommand_RerunRun(
           id: dco_decode_i_64(raw[1]),
           failedOnly: dco_decode_bool(raw[2]),
         );
-      case 90:
-        return FfiCommand_CancelRun(id: dco_decode_i_64(raw[1]));
-      case 91:
-        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
       case 92:
-        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+        return FfiCommand_CancelRun(id: dco_decode_i_64(raw[1]));
       case 93:
+        return FfiCommand_Commit(message: dco_decode_String(raw[1]));
+      case 94:
+        return FfiCommand_SetAmend(on_: dco_decode_bool(raw[1]));
+      case 95:
         return FfiCommand_SaveIdentity(
           identity: dco_decode_box_autoadd_ffi_identity(raw[1]),
         );
-      case 94:
+      case 96:
         return FfiCommand_SetFetchPrune(on_: dco_decode_bool(raw[1]));
-      case 95:
+      case 97:
         return FfiCommand_ConnectForge(
           kind: dco_decode_ffi_forge_kind(raw[1]),
           url: dco_decode_opt_String(raw[2]),
           token: dco_decode_String(raw[3]),
         );
-      case 96:
+      case 98:
         return FfiCommand_ForgeSearch(
           account: dco_decode_String(raw[1]),
           query: dco_decode_String(raw[2]),
         );
-      case 97:
-        return FfiCommand_DisconnectForge(account: dco_decode_String(raw[1]));
-      case 98:
-        return FfiCommand_CheckForUpdates(interactive: dco_decode_bool(raw[1]));
       case 99:
-        return FfiCommand_InstallUpdate();
+        return FfiCommand_DisconnectForge(account: dco_decode_String(raw[1]));
       case 100:
+        return FfiCommand_CheckForUpdates(interactive: dco_decode_bool(raw[1]));
+      case 101:
+        return FfiCommand_InstallUpdate();
+      case 102:
         return FfiCommand_OpenReleasePage();
       default:
         throw Exception("unreachable");
@@ -1806,10 +1812,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 1:
         return FfiConflictOp_CherryPick(oid: dco_decode_String(raw[1]));
       case 2:
-        return FfiConflictOp_Revert(oid: dco_decode_String(raw[1]));
+        return FfiConflictOp_CherryPickCommits(
+          oids: dco_decode_list_String(raw[1]),
+        );
       case 3:
-        return FfiConflictOp_Rebase(autostash: dco_decode_bool(raw[1]));
+        return FfiConflictOp_Revert(oid: dco_decode_String(raw[1]));
       case 4:
+        return FfiConflictOp_Rebase(autostash: dco_decode_bool(raw[1]));
+      case 5:
         return FfiConflictOp_ApplyStash(
           index: dco_decode_u_32(raw[1]),
           oid: dco_decode_String(raw[2]),
@@ -2265,6 +2275,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           step: dco_decode_u_32(raw[2]),
           total: dco_decode_u_32(raw[3]),
           ours: dco_decode_bool(raw[4]),
+          picks: dco_decode_bool(raw[5]),
         );
       case 4:
         return FfiOperation_Conflicts();
@@ -4094,33 +4105,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_oid = sse_decode_String(deserializer);
         return FfiCommand_CherryPick(oid: var_oid);
       case 33:
+        var var_oids = sse_decode_list_String(deserializer);
+        return FfiCommand_CherryPickCommits(oids: var_oids);
+      case 34:
         var var_oid = sse_decode_String(deserializer);
         return FfiCommand_RevertCommit(oid: var_oid);
-      case 34:
+      case 35:
         var var_oid = sse_decode_String(deserializer);
         var var_mode = sse_decode_ffi_reset_mode(deserializer);
         return FfiCommand_ResetTo(oid: var_oid, mode: var_mode);
-      case 35:
+      case 36:
         var var_onto = sse_decode_String(deserializer);
         return FfiCommand_PlanRebase(onto: var_onto);
-      case 36:
+      case 37:
+        var var_oids = sse_decode_list_String(deserializer);
+        return FfiCommand_PlanSquash(oids: var_oids);
+      case 38:
         var var_index = sse_decode_u_32(deserializer);
         var var_action = sse_decode_box_autoadd_ffi_rebase_action(deserializer);
         return FfiCommand_RebaseSetAction(index: var_index, action: var_action);
-      case 37:
+      case 39:
         var var_index = sse_decode_u_32(deserializer);
         var var_delta = sse_decode_i_32(deserializer);
         return FfiCommand_RebaseMove(index: var_index, delta: var_delta);
-      case 38:
+      case 40:
         var var_autostash = sse_decode_bool(deserializer);
         return FfiCommand_RunRebase(autostash: var_autostash);
-      case 39:
+      case 41:
         return FfiCommand_CancelRebase();
-      case 40:
+      case 42:
         var var_message = sse_decode_String(deserializer);
         var var_paths = sse_decode_list_String(deserializer);
         return FfiCommand_SaveStash(message: var_message, paths: var_paths);
-      case 41:
+      case 43:
         var var_index = sse_decode_u_32(deserializer);
         var var_oid = sse_decode_String(deserializer);
         var var_pop = sse_decode_bool(deserializer);
@@ -4129,11 +4146,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           oid: var_oid,
           pop: var_pop,
         );
-      case 42:
+      case 44:
         var var_index = sse_decode_u_32(deserializer);
         var var_oid = sse_decode_String(deserializer);
         return FfiCommand_DropStash(index: var_index, oid: var_oid);
-      case 43:
+      case 45:
         var var_path = sse_decode_String(deserializer);
         var var_branch = sse_decode_String(deserializer);
         var var_newFrom = sse_decode_opt_String(deserializer);
@@ -4144,24 +4161,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           newFrom: var_newFrom,
           open: var_open,
         );
-      case 44:
+      case 46:
         var var_name = sse_decode_String(deserializer);
         var var_force = sse_decode_bool(deserializer);
         return FfiCommand_RemoveWorktree(name: var_name, force: var_force);
-      case 45:
+      case 47:
         return FfiCommand_PruneWorktrees();
-      case 46:
+      case 48:
         var var_rev = sse_decode_String(deserializer);
         return FfiCommand_MergeInto(rev: var_rev);
-      case 47:
+      case 49:
         var var_op = sse_decode_box_autoadd_ffi_conflict_op(deserializer);
         return FfiCommand_ResolveConflicts(op: var_op);
-      case 48:
+      case 50:
         return FfiCommand_Abort();
-      case 49:
+      case 51:
         var var_path = sse_decode_String(deserializer);
         return FfiCommand_ShowConflict(path: var_path);
-      case 50:
+      case 52:
         var var_path = sse_decode_String(deserializer);
         var var_block = sse_decode_u_32(deserializer);
         var var_pick = sse_decode_ffi_pick(deserializer);
@@ -4170,52 +4187,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           block: var_block,
           pick: var_pick,
         );
-      case 51:
+      case 53:
         var var_path = sse_decode_String(deserializer);
         var var_pick = sse_decode_ffi_pick(deserializer);
         return FfiCommand_ResolveFile(path: var_path, pick: var_pick);
-      case 52:
+      case 54:
         var var_path = sse_decode_String(deserializer);
         return FfiCommand_MarkResolved(path: var_path);
-      case 53:
-        return FfiCommand_Fetch();
-      case 54:
-        return FfiCommand_Pull();
       case 55:
-        return FfiCommand_Push();
+        return FfiCommand_Fetch();
       case 56:
+        return FfiCommand_Pull();
+      case 57:
+        return FfiCommand_Push();
+      case 58:
         var var_branch = sse_decode_opt_String(deserializer);
         return FfiCommand_ForcePush(branch: var_branch);
-      case 57:
+      case 59:
         var var_name = sse_decode_String(deserializer);
         return FfiCommand_PullBranch(name: var_name);
-      case 58:
+      case 60:
         var var_name = sse_decode_String(deserializer);
         return FfiCommand_PushBranch(name: var_name);
-      case 59:
+      case 61:
         return FfiCommand_Sync();
-      case 60:
+      case 62:
         var var_answer = sse_decode_opt_box_autoadd_ffi_credential_answer(
           deserializer,
         );
         return FfiCommand_AnswerCredentials(answer: var_answer);
-      case 61:
+      case 63:
         var var_url = sse_decode_String(deserializer);
         return FfiCommand_CloneRepo(url: var_url);
-      case 62:
-        var var_path = sse_decode_String(deserializer);
-        return FfiCommand_StageFile(path: var_path);
-      case 63:
-        var var_path = sse_decode_String(deserializer);
-        return FfiCommand_UnstageFile(path: var_path);
       case 64:
         var var_path = sse_decode_String(deserializer);
-        return FfiCommand_DiscardFile(path: var_path);
+        return FfiCommand_StageFile(path: var_path);
       case 65:
-        return FfiCommand_StageAll();
+        var var_path = sse_decode_String(deserializer);
+        return FfiCommand_UnstageFile(path: var_path);
       case 66:
-        return FfiCommand_UnstageAll();
+        var var_path = sse_decode_String(deserializer);
+        return FfiCommand_DiscardFile(path: var_path);
       case 67:
+        return FfiCommand_StageAll();
+      case 68:
+        return FfiCommand_UnstageAll();
+      case 69:
         var var_index = sse_decode_u_32(deserializer);
         var var_header = sse_decode_String(deserializer);
         var var_op = sse_decode_ffi_hunk_op(deserializer);
@@ -4224,36 +4241,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           header: var_header,
           op: var_op,
         );
-      case 68:
+      case 70:
         var var_request = sse_decode_box_autoadd_ffi_diff_request(deserializer);
         return FfiCommand_ShowDiff(request: var_request);
-      case 69:
-        return FfiCommand_CloseDiff();
-      case 70:
-        return FfiCommand_StartEdit();
       case 71:
+        return FfiCommand_CloseDiff();
+      case 72:
+        return FfiCommand_StartEdit();
+      case 73:
         var var_dirty = sse_decode_bool(deserializer);
         return FfiCommand_EditDirty(dirty: var_dirty);
-      case 72:
+      case 74:
         var var_text = sse_decode_String(deserializer);
         return FfiCommand_SaveEdit(text: var_text);
-      case 73:
+      case 75:
         return FfiCommand_CancelEdit();
-      case 74:
+      case 76:
         var var_source = sse_decode_opt_box_autoadd_ffi_tree_source(
           deserializer,
         );
         return FfiCommand_BrowseFiles(source: var_source);
-      case 75:
+      case 77:
         var var_path = sse_decode_String(deserializer);
         return FfiCommand_OpenFile(path: var_path);
-      case 76:
+      case 78:
         var var_closed = sse_decode_bool(deserializer);
         return FfiCommand_RefreshPulls(closed: var_closed);
-      case 77:
+      case 79:
         var var_number = sse_decode_opt_box_autoadd_u_32(deserializer);
         return FfiCommand_SelectPull(number: var_number);
-      case 78:
+      case 80:
         var var_source = sse_decode_String(deserializer);
         var var_target = sse_decode_String(deserializer);
         var var_title = sse_decode_String(deserializer);
@@ -4266,7 +4283,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           body: var_body,
           draft: var_draft,
         );
-      case 79:
+      case 81:
         var var_number = sse_decode_u_32(deserializer);
         var var_method = sse_decode_ffi_merge_method(deserializer);
         var var_deleteBranch = sse_decode_bool(deserializer);
@@ -4275,10 +4292,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           method: var_method,
           deleteBranch: var_deleteBranch,
         );
-      case 80:
+      case 82:
         var var_number = sse_decode_u_32(deserializer);
         return FfiCommand_ClosePull(number: var_number);
-      case 81:
+      case 83:
         var var_number = sse_decode_u_32(deserializer);
         var var_verdict = sse_decode_ffi_review_verdict(deserializer);
         var var_body = sse_decode_String(deserializer);
@@ -4287,26 +4304,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           verdict: var_verdict,
           body: var_body,
         );
-      case 82:
+      case 84:
         var var_number = sse_decode_u_32(deserializer);
         var var_body = sse_decode_String(deserializer);
         return FfiCommand_CommentPull(number: var_number, body: var_body);
-      case 83:
+      case 85:
         var var_number = sse_decode_u_32(deserializer);
         return FfiCommand_CheckoutPull(number: var_number);
-      case 84:
+      case 86:
         var var_number = sse_decode_u_32(deserializer);
         return FfiCommand_OpenPullPage(number: var_number);
-      case 85:
+      case 87:
         var var_url = sse_decode_String(deserializer);
         return FfiCommand_OpenLink(url: var_url);
-      case 86:
+      case 88:
         var var_workflows = sse_decode_bool(deserializer);
         return FfiCommand_RefreshActions(workflows: var_workflows);
-      case 87:
+      case 89:
         var var_id = sse_decode_opt_box_autoadd_i_64(deserializer);
         return FfiCommand_SelectRun(id: var_id);
-      case 88:
+      case 90:
         var var_workflow = sse_decode_String(deserializer);
         var var_reference = sse_decode_String(deserializer);
         var var_inputs = sse_decode_list_ffi_input_value(deserializer);
@@ -4315,26 +4332,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           reference: var_reference,
           inputs: var_inputs,
         );
-      case 89:
+      case 91:
         var var_id = sse_decode_i_64(deserializer);
         var var_failedOnly = sse_decode_bool(deserializer);
         return FfiCommand_RerunRun(id: var_id, failedOnly: var_failedOnly);
-      case 90:
+      case 92:
         var var_id = sse_decode_i_64(deserializer);
         return FfiCommand_CancelRun(id: var_id);
-      case 91:
+      case 93:
         var var_message = sse_decode_String(deserializer);
         return FfiCommand_Commit(message: var_message);
-      case 92:
-        var var_on_ = sse_decode_bool(deserializer);
-        return FfiCommand_SetAmend(on_: var_on_);
-      case 93:
-        var var_identity = sse_decode_box_autoadd_ffi_identity(deserializer);
-        return FfiCommand_SaveIdentity(identity: var_identity);
       case 94:
         var var_on_ = sse_decode_bool(deserializer);
-        return FfiCommand_SetFetchPrune(on_: var_on_);
+        return FfiCommand_SetAmend(on_: var_on_);
       case 95:
+        var var_identity = sse_decode_box_autoadd_ffi_identity(deserializer);
+        return FfiCommand_SaveIdentity(identity: var_identity);
+      case 96:
+        var var_on_ = sse_decode_bool(deserializer);
+        return FfiCommand_SetFetchPrune(on_: var_on_);
+      case 97:
         var var_kind = sse_decode_ffi_forge_kind(deserializer);
         var var_url = sse_decode_opt_String(deserializer);
         var var_token = sse_decode_String(deserializer);
@@ -4343,19 +4360,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           url: var_url,
           token: var_token,
         );
-      case 96:
+      case 98:
         var var_account = sse_decode_String(deserializer);
         var var_query = sse_decode_String(deserializer);
         return FfiCommand_ForgeSearch(account: var_account, query: var_query);
-      case 97:
+      case 99:
         var var_account = sse_decode_String(deserializer);
         return FfiCommand_DisconnectForge(account: var_account);
-      case 98:
+      case 100:
         var var_interactive = sse_decode_bool(deserializer);
         return FfiCommand_CheckForUpdates(interactive: var_interactive);
-      case 99:
+      case 101:
         return FfiCommand_InstallUpdate();
-      case 100:
+      case 102:
         return FfiCommand_OpenReleasePage();
       default:
         throw UnimplementedError('');
@@ -4423,12 +4440,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_oid = sse_decode_String(deserializer);
         return FfiConflictOp_CherryPick(oid: var_oid);
       case 2:
+        var var_oids = sse_decode_list_String(deserializer);
+        return FfiConflictOp_CherryPickCommits(oids: var_oids);
+      case 3:
         var var_oid = sse_decode_String(deserializer);
         return FfiConflictOp_Revert(oid: var_oid);
-      case 3:
+      case 4:
         var var_autostash = sse_decode_bool(deserializer);
         return FfiConflictOp_Rebase(autostash: var_autostash);
-      case 4:
+      case 5:
         var var_index = sse_decode_u_32(deserializer);
         var var_oid = sse_decode_String(deserializer);
         var var_pop = sse_decode_bool(deserializer);
@@ -4916,11 +4936,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_step = sse_decode_u_32(deserializer);
         var var_total = sse_decode_u_32(deserializer);
         var var_ours = sse_decode_bool(deserializer);
+        var var_picks = sse_decode_bool(deserializer);
         return FfiOperation_Rebase(
           branch: var_branch,
           step: var_step,
           total: var_total,
           ours: var_ours,
+          picks: var_picks,
         );
       case 4:
         return FfiOperation_Conflicts();
@@ -7335,31 +7357,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiCommand_CherryPick(oid: final oid):
         sse_encode_i_32(32, serializer);
         sse_encode_String(oid, serializer);
-      case FfiCommand_RevertCommit(oid: final oid):
+      case FfiCommand_CherryPickCommits(oids: final oids):
         sse_encode_i_32(33, serializer);
+        sse_encode_list_String(oids, serializer);
+      case FfiCommand_RevertCommit(oid: final oid):
+        sse_encode_i_32(34, serializer);
         sse_encode_String(oid, serializer);
       case FfiCommand_ResetTo(oid: final oid, mode: final mode):
-        sse_encode_i_32(34, serializer);
+        sse_encode_i_32(35, serializer);
         sse_encode_String(oid, serializer);
         sse_encode_ffi_reset_mode(mode, serializer);
       case FfiCommand_PlanRebase(onto: final onto):
-        sse_encode_i_32(35, serializer);
-        sse_encode_String(onto, serializer);
-      case FfiCommand_RebaseSetAction(index: final index, action: final action):
         sse_encode_i_32(36, serializer);
+        sse_encode_String(onto, serializer);
+      case FfiCommand_PlanSquash(oids: final oids):
+        sse_encode_i_32(37, serializer);
+        sse_encode_list_String(oids, serializer);
+      case FfiCommand_RebaseSetAction(index: final index, action: final action):
+        sse_encode_i_32(38, serializer);
         sse_encode_u_32(index, serializer);
         sse_encode_box_autoadd_ffi_rebase_action(action, serializer);
       case FfiCommand_RebaseMove(index: final index, delta: final delta):
-        sse_encode_i_32(37, serializer);
+        sse_encode_i_32(39, serializer);
         sse_encode_u_32(index, serializer);
         sse_encode_i_32(delta, serializer);
       case FfiCommand_RunRebase(autostash: final autostash):
-        sse_encode_i_32(38, serializer);
+        sse_encode_i_32(40, serializer);
         sse_encode_bool(autostash, serializer);
       case FfiCommand_CancelRebase():
-        sse_encode_i_32(39, serializer);
+        sse_encode_i_32(41, serializer);
       case FfiCommand_SaveStash(message: final message, paths: final paths):
-        sse_encode_i_32(40, serializer);
+        sse_encode_i_32(42, serializer);
         sse_encode_String(message, serializer);
         sse_encode_list_String(paths, serializer);
       case FfiCommand_ApplyStash(
@@ -7367,12 +7395,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         oid: final oid,
         pop: final pop,
       ):
-        sse_encode_i_32(41, serializer);
+        sse_encode_i_32(43, serializer);
         sse_encode_u_32(index, serializer);
         sse_encode_String(oid, serializer);
         sse_encode_bool(pop, serializer);
       case FfiCommand_DropStash(index: final index, oid: final oid):
-        sse_encode_i_32(42, serializer);
+        sse_encode_i_32(44, serializer);
         sse_encode_u_32(index, serializer);
         sse_encode_String(oid, serializer);
       case FfiCommand_CreateWorktree(
@@ -7381,115 +7409,115 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         newFrom: final newFrom,
         open: final open,
       ):
-        sse_encode_i_32(43, serializer);
+        sse_encode_i_32(45, serializer);
         sse_encode_String(path, serializer);
         sse_encode_String(branch, serializer);
         sse_encode_opt_String(newFrom, serializer);
         sse_encode_bool(open, serializer);
       case FfiCommand_RemoveWorktree(name: final name, force: final force):
-        sse_encode_i_32(44, serializer);
+        sse_encode_i_32(46, serializer);
         sse_encode_String(name, serializer);
         sse_encode_bool(force, serializer);
       case FfiCommand_PruneWorktrees():
-        sse_encode_i_32(45, serializer);
+        sse_encode_i_32(47, serializer);
       case FfiCommand_MergeInto(rev: final rev):
-        sse_encode_i_32(46, serializer);
+        sse_encode_i_32(48, serializer);
         sse_encode_String(rev, serializer);
       case FfiCommand_ResolveConflicts(op: final op):
-        sse_encode_i_32(47, serializer);
+        sse_encode_i_32(49, serializer);
         sse_encode_box_autoadd_ffi_conflict_op(op, serializer);
       case FfiCommand_Abort():
-        sse_encode_i_32(48, serializer);
+        sse_encode_i_32(50, serializer);
       case FfiCommand_ShowConflict(path: final path):
-        sse_encode_i_32(49, serializer);
+        sse_encode_i_32(51, serializer);
         sse_encode_String(path, serializer);
       case FfiCommand_ResolveBlock(
         path: final path,
         block: final block,
         pick: final pick,
       ):
-        sse_encode_i_32(50, serializer);
+        sse_encode_i_32(52, serializer);
         sse_encode_String(path, serializer);
         sse_encode_u_32(block, serializer);
         sse_encode_ffi_pick(pick, serializer);
       case FfiCommand_ResolveFile(path: final path, pick: final pick):
-        sse_encode_i_32(51, serializer);
+        sse_encode_i_32(53, serializer);
         sse_encode_String(path, serializer);
         sse_encode_ffi_pick(pick, serializer);
       case FfiCommand_MarkResolved(path: final path):
-        sse_encode_i_32(52, serializer);
+        sse_encode_i_32(54, serializer);
         sse_encode_String(path, serializer);
       case FfiCommand_Fetch():
-        sse_encode_i_32(53, serializer);
-      case FfiCommand_Pull():
-        sse_encode_i_32(54, serializer);
-      case FfiCommand_Push():
         sse_encode_i_32(55, serializer);
-      case FfiCommand_ForcePush(branch: final branch):
+      case FfiCommand_Pull():
         sse_encode_i_32(56, serializer);
+      case FfiCommand_Push():
+        sse_encode_i_32(57, serializer);
+      case FfiCommand_ForcePush(branch: final branch):
+        sse_encode_i_32(58, serializer);
         sse_encode_opt_String(branch, serializer);
       case FfiCommand_PullBranch(name: final name):
-        sse_encode_i_32(57, serializer);
+        sse_encode_i_32(59, serializer);
         sse_encode_String(name, serializer);
       case FfiCommand_PushBranch(name: final name):
-        sse_encode_i_32(58, serializer);
+        sse_encode_i_32(60, serializer);
         sse_encode_String(name, serializer);
       case FfiCommand_Sync():
-        sse_encode_i_32(59, serializer);
+        sse_encode_i_32(61, serializer);
       case FfiCommand_AnswerCredentials(answer: final answer):
-        sse_encode_i_32(60, serializer);
+        sse_encode_i_32(62, serializer);
         sse_encode_opt_box_autoadd_ffi_credential_answer(answer, serializer);
       case FfiCommand_CloneRepo(url: final url):
-        sse_encode_i_32(61, serializer);
+        sse_encode_i_32(63, serializer);
         sse_encode_String(url, serializer);
       case FfiCommand_StageFile(path: final path):
-        sse_encode_i_32(62, serializer);
-        sse_encode_String(path, serializer);
-      case FfiCommand_UnstageFile(path: final path):
-        sse_encode_i_32(63, serializer);
-        sse_encode_String(path, serializer);
-      case FfiCommand_DiscardFile(path: final path):
         sse_encode_i_32(64, serializer);
         sse_encode_String(path, serializer);
-      case FfiCommand_StageAll():
+      case FfiCommand_UnstageFile(path: final path):
         sse_encode_i_32(65, serializer);
-      case FfiCommand_UnstageAll():
+        sse_encode_String(path, serializer);
+      case FfiCommand_DiscardFile(path: final path):
         sse_encode_i_32(66, serializer);
+        sse_encode_String(path, serializer);
+      case FfiCommand_StageAll():
+        sse_encode_i_32(67, serializer);
+      case FfiCommand_UnstageAll():
+        sse_encode_i_32(68, serializer);
       case FfiCommand_ApplyHunk(
         index: final index,
         header: final header,
         op: final op,
       ):
-        sse_encode_i_32(67, serializer);
+        sse_encode_i_32(69, serializer);
         sse_encode_u_32(index, serializer);
         sse_encode_String(header, serializer);
         sse_encode_ffi_hunk_op(op, serializer);
       case FfiCommand_ShowDiff(request: final request):
-        sse_encode_i_32(68, serializer);
+        sse_encode_i_32(70, serializer);
         sse_encode_box_autoadd_ffi_diff_request(request, serializer);
       case FfiCommand_CloseDiff():
-        sse_encode_i_32(69, serializer);
-      case FfiCommand_StartEdit():
-        sse_encode_i_32(70, serializer);
-      case FfiCommand_EditDirty(dirty: final dirty):
         sse_encode_i_32(71, serializer);
+      case FfiCommand_StartEdit():
+        sse_encode_i_32(72, serializer);
+      case FfiCommand_EditDirty(dirty: final dirty):
+        sse_encode_i_32(73, serializer);
         sse_encode_bool(dirty, serializer);
       case FfiCommand_SaveEdit(text: final text):
-        sse_encode_i_32(72, serializer);
+        sse_encode_i_32(74, serializer);
         sse_encode_String(text, serializer);
       case FfiCommand_CancelEdit():
-        sse_encode_i_32(73, serializer);
+        sse_encode_i_32(75, serializer);
       case FfiCommand_BrowseFiles(source: final source):
-        sse_encode_i_32(74, serializer);
+        sse_encode_i_32(76, serializer);
         sse_encode_opt_box_autoadd_ffi_tree_source(source, serializer);
       case FfiCommand_OpenFile(path: final path):
-        sse_encode_i_32(75, serializer);
+        sse_encode_i_32(77, serializer);
         sse_encode_String(path, serializer);
       case FfiCommand_RefreshPulls(closed: final closed):
-        sse_encode_i_32(76, serializer);
+        sse_encode_i_32(78, serializer);
         sse_encode_bool(closed, serializer);
       case FfiCommand_SelectPull(number: final number):
-        sse_encode_i_32(77, serializer);
+        sse_encode_i_32(79, serializer);
         sse_encode_opt_box_autoadd_u_32(number, serializer);
       case FfiCommand_CreatePull(
         source: final source,
@@ -7498,7 +7526,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         body: final body,
         draft: final draft,
       ):
-        sse_encode_i_32(78, serializer);
+        sse_encode_i_32(80, serializer);
         sse_encode_String(source, serializer);
         sse_encode_String(target, serializer);
         sse_encode_String(title, serializer);
@@ -7509,92 +7537,92 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         method: final method,
         deleteBranch: final deleteBranch,
       ):
-        sse_encode_i_32(79, serializer);
+        sse_encode_i_32(81, serializer);
         sse_encode_u_32(number, serializer);
         sse_encode_ffi_merge_method(method, serializer);
         sse_encode_bool(deleteBranch, serializer);
       case FfiCommand_ClosePull(number: final number):
-        sse_encode_i_32(80, serializer);
+        sse_encode_i_32(82, serializer);
         sse_encode_u_32(number, serializer);
       case FfiCommand_ReviewPull(
         number: final number,
         verdict: final verdict,
         body: final body,
       ):
-        sse_encode_i_32(81, serializer);
+        sse_encode_i_32(83, serializer);
         sse_encode_u_32(number, serializer);
         sse_encode_ffi_review_verdict(verdict, serializer);
         sse_encode_String(body, serializer);
       case FfiCommand_CommentPull(number: final number, body: final body):
-        sse_encode_i_32(82, serializer);
+        sse_encode_i_32(84, serializer);
         sse_encode_u_32(number, serializer);
         sse_encode_String(body, serializer);
       case FfiCommand_CheckoutPull(number: final number):
-        sse_encode_i_32(83, serializer);
+        sse_encode_i_32(85, serializer);
         sse_encode_u_32(number, serializer);
       case FfiCommand_OpenPullPage(number: final number):
-        sse_encode_i_32(84, serializer);
+        sse_encode_i_32(86, serializer);
         sse_encode_u_32(number, serializer);
       case FfiCommand_OpenLink(url: final url):
-        sse_encode_i_32(85, serializer);
+        sse_encode_i_32(87, serializer);
         sse_encode_String(url, serializer);
       case FfiCommand_RefreshActions(workflows: final workflows):
-        sse_encode_i_32(86, serializer);
+        sse_encode_i_32(88, serializer);
         sse_encode_bool(workflows, serializer);
       case FfiCommand_SelectRun(id: final id):
-        sse_encode_i_32(87, serializer);
+        sse_encode_i_32(89, serializer);
         sse_encode_opt_box_autoadd_i_64(id, serializer);
       case FfiCommand_DispatchWorkflow(
         workflow: final workflow,
         reference: final reference,
         inputs: final inputs,
       ):
-        sse_encode_i_32(88, serializer);
+        sse_encode_i_32(90, serializer);
         sse_encode_String(workflow, serializer);
         sse_encode_String(reference, serializer);
         sse_encode_list_ffi_input_value(inputs, serializer);
       case FfiCommand_RerunRun(id: final id, failedOnly: final failedOnly):
-        sse_encode_i_32(89, serializer);
+        sse_encode_i_32(91, serializer);
         sse_encode_i_64(id, serializer);
         sse_encode_bool(failedOnly, serializer);
       case FfiCommand_CancelRun(id: final id):
-        sse_encode_i_32(90, serializer);
+        sse_encode_i_32(92, serializer);
         sse_encode_i_64(id, serializer);
       case FfiCommand_Commit(message: final message):
-        sse_encode_i_32(91, serializer);
+        sse_encode_i_32(93, serializer);
         sse_encode_String(message, serializer);
       case FfiCommand_SetAmend(on_: final on_):
-        sse_encode_i_32(92, serializer);
+        sse_encode_i_32(94, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_SaveIdentity(identity: final identity):
-        sse_encode_i_32(93, serializer);
+        sse_encode_i_32(95, serializer);
         sse_encode_box_autoadd_ffi_identity(identity, serializer);
       case FfiCommand_SetFetchPrune(on_: final on_):
-        sse_encode_i_32(94, serializer);
+        sse_encode_i_32(96, serializer);
         sse_encode_bool(on_, serializer);
       case FfiCommand_ConnectForge(
         kind: final kind,
         url: final url,
         token: final token,
       ):
-        sse_encode_i_32(95, serializer);
+        sse_encode_i_32(97, serializer);
         sse_encode_ffi_forge_kind(kind, serializer);
         sse_encode_opt_String(url, serializer);
         sse_encode_String(token, serializer);
       case FfiCommand_ForgeSearch(account: final account, query: final query):
-        sse_encode_i_32(96, serializer);
+        sse_encode_i_32(98, serializer);
         sse_encode_String(account, serializer);
         sse_encode_String(query, serializer);
       case FfiCommand_DisconnectForge(account: final account):
-        sse_encode_i_32(97, serializer);
+        sse_encode_i_32(99, serializer);
         sse_encode_String(account, serializer);
       case FfiCommand_CheckForUpdates(interactive: final interactive):
-        sse_encode_i_32(98, serializer);
+        sse_encode_i_32(100, serializer);
         sse_encode_bool(interactive, serializer);
       case FfiCommand_InstallUpdate():
-        sse_encode_i_32(99, serializer);
+        sse_encode_i_32(101, serializer);
       case FfiCommand_OpenReleasePage():
-        sse_encode_i_32(100, serializer);
+        sse_encode_i_32(102, serializer);
     }
   }
 
@@ -7644,18 +7672,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case FfiConflictOp_CherryPick(oid: final oid):
         sse_encode_i_32(1, serializer);
         sse_encode_String(oid, serializer);
-      case FfiConflictOp_Revert(oid: final oid):
+      case FfiConflictOp_CherryPickCommits(oids: final oids):
         sse_encode_i_32(2, serializer);
+        sse_encode_list_String(oids, serializer);
+      case FfiConflictOp_Revert(oid: final oid):
+        sse_encode_i_32(3, serializer);
         sse_encode_String(oid, serializer);
       case FfiConflictOp_Rebase(autostash: final autostash):
-        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(4, serializer);
         sse_encode_bool(autostash, serializer);
       case FfiConflictOp_ApplyStash(
         index: final index,
         oid: final oid,
         pop: final pop,
       ):
-        sse_encode_i_32(4, serializer);
+        sse_encode_i_32(5, serializer);
         sse_encode_u_32(index, serializer);
         sse_encode_String(oid, serializer);
         sse_encode_bool(pop, serializer);
@@ -8052,12 +8083,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         step: final step,
         total: final total,
         ours: final ours,
+        picks: final picks,
       ):
         sse_encode_i_32(3, serializer);
         sse_encode_String(branch, serializer);
         sse_encode_u_32(step, serializer);
         sse_encode_u_32(total, serializer);
         sse_encode_bool(ours, serializer);
+        sse_encode_bool(picks, serializer);
       case FfiOperation_Conflicts():
         sse_encode_i_32(4, serializer);
     }

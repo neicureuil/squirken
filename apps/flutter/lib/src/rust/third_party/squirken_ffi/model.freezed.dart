@@ -1251,13 +1251,13 @@ return conflicts(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  merge,TResult Function()?  cherryPick,TResult Function()?  revert,TResult Function( String branch,  int step,  int total,  bool ours)?  rebase,TResult Function()?  conflicts,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  merge,TResult Function()?  cherryPick,TResult Function()?  revert,TResult Function( String branch,  int step,  int total,  bool ours,  bool picks)?  rebase,TResult Function()?  conflicts,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case FfiOperation_Merge() when merge != null:
 return merge();case FfiOperation_CherryPick() when cherryPick != null:
 return cherryPick();case FfiOperation_Revert() when revert != null:
 return revert();case FfiOperation_Rebase() when rebase != null:
-return rebase(_that.branch,_that.step,_that.total,_that.ours);case FfiOperation_Conflicts() when conflicts != null:
+return rebase(_that.branch,_that.step,_that.total,_that.ours,_that.picks);case FfiOperation_Conflicts() when conflicts != null:
 return conflicts();case _:
   return orElse();
 
@@ -1276,13 +1276,13 @@ return conflicts();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  merge,required TResult Function()  cherryPick,required TResult Function()  revert,required TResult Function( String branch,  int step,  int total,  bool ours)  rebase,required TResult Function()  conflicts,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  merge,required TResult Function()  cherryPick,required TResult Function()  revert,required TResult Function( String branch,  int step,  int total,  bool ours,  bool picks)  rebase,required TResult Function()  conflicts,}) {final _that = this;
 switch (_that) {
 case FfiOperation_Merge():
 return merge();case FfiOperation_CherryPick():
 return cherryPick();case FfiOperation_Revert():
 return revert();case FfiOperation_Rebase():
-return rebase(_that.branch,_that.step,_that.total,_that.ours);case FfiOperation_Conflicts():
+return rebase(_that.branch,_that.step,_that.total,_that.ours,_that.picks);case FfiOperation_Conflicts():
 return conflicts();}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -1297,13 +1297,13 @@ return conflicts();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  merge,TResult? Function()?  cherryPick,TResult? Function()?  revert,TResult? Function( String branch,  int step,  int total,  bool ours)?  rebase,TResult? Function()?  conflicts,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  merge,TResult? Function()?  cherryPick,TResult? Function()?  revert,TResult? Function( String branch,  int step,  int total,  bool ours,  bool picks)?  rebase,TResult? Function()?  conflicts,}) {final _that = this;
 switch (_that) {
 case FfiOperation_Merge() when merge != null:
 return merge();case FfiOperation_CherryPick() when cherryPick != null:
 return cherryPick();case FfiOperation_Revert() when revert != null:
 return revert();case FfiOperation_Rebase() when rebase != null:
-return rebase(_that.branch,_that.step,_that.total,_that.ours);case FfiOperation_Conflicts() when conflicts != null:
+return rebase(_that.branch,_that.step,_that.total,_that.ours,_that.picks);case FfiOperation_Conflicts() when conflicts != null:
 return conflicts();case _:
   return null;
 
@@ -1412,13 +1412,14 @@ String toString() {
 
 
 class FfiOperation_Rebase extends FfiOperation {
-  const FfiOperation_Rebase({required this.branch, required this.step, required this.total, required this.ours}): super._();
+  const FfiOperation_Rebase({required this.branch, required this.step, required this.total, required this.ours, required this.picks}): super._();
   
 
  final  String branch;
  final  int step;
  final  int total;
  final  bool ours;
+ final  bool picks;
 
 /// Create a copy of FfiOperation
 /// with the given fields replaced by the non-null parameter values.
@@ -1430,18 +1431,18 @@ $FfiOperation_RebaseCopyWith<FfiOperation_Rebase> get copyWith => _$FfiOperation
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation_Rebase&&(identical(other.branch, branch) || other.branch == branch)&&(identical(other.step, step) || other.step == step)&&(identical(other.total, total) || other.total == total)&&(identical(other.ours, ours) || other.ours == ours));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FfiOperation_Rebase&&(identical(other.branch, branch) || other.branch == branch)&&(identical(other.step, step) || other.step == step)&&(identical(other.total, total) || other.total == total)&&(identical(other.ours, ours) || other.ours == ours)&&(identical(other.picks, picks) || other.picks == picks));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,branch,step,total,ours);
+    return Object.hash(runtimeType,branch,step,total,ours,picks);
 }
 
 @override
 String toString() {
-    return 'FfiOperation.rebase(branch: $branch, step: $step, total: $total, ours: $ours)';
+    return 'FfiOperation.rebase(branch: $branch, step: $step, total: $total, ours: $ours, picks: $picks)';
 }
 
 
@@ -1452,7 +1453,7 @@ abstract mixin class $FfiOperation_RebaseCopyWith<$Res> implements $FfiOperation
   factory $FfiOperation_RebaseCopyWith(FfiOperation_Rebase value, $Res Function(FfiOperation_Rebase) _then) = _$FfiOperation_RebaseCopyWithImpl;
 @useResult
 $Res call({
- String branch, int step, int total, bool ours
+ String branch, int step, int total, bool ours, bool picks
 });
 
 
@@ -1469,12 +1470,13 @@ class _$FfiOperation_RebaseCopyWithImpl<$Res>
 
 /// Create a copy of FfiOperation
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? branch = null,Object? step = null,Object? total = null,Object? ours = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? branch = null,Object? step = null,Object? total = null,Object? ours = null,Object? picks = null,}) {
   return _then(FfiOperation_Rebase(
 branch: null == branch ? _self.branch : branch // ignore: cast_nullable_to_non_nullable
 as String,step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
 as int,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as int,ours: null == ours ? _self.ours : ours // ignore: cast_nullable_to_non_nullable
+as bool,picks: null == picks ? _self.picks : picks // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

@@ -76,6 +76,7 @@ pub enum FfiAutoStashTarget {
 pub enum FfiConflictOp {
     Merge { rev: String },
     CherryPick { oid: String },
+    CherryPickCommits { oids: Vec<String> },
     Revert { oid: String },
     Rebase { autostash: bool },
     ApplyStash { index: u32, oid: String, pop: bool },
@@ -86,6 +87,7 @@ impl From<FfiConflictOp> for ConflictOp {
         match op {
             FfiConflictOp::Merge { rev } => ConflictOp::Merge(rev),
             FfiConflictOp::CherryPick { oid } => ConflictOp::CherryPick(oid),
+            FfiConflictOp::CherryPickCommits { oids } => ConflictOp::CherryPickCommits(oids),
             FfiConflictOp::Revert { oid } => ConflictOp::Revert(oid),
             FfiConflictOp::Rebase { autostash } => ConflictOp::Rebase { autostash },
             FfiConflictOp::ApplyStash { index, oid, pop } => ConflictOp::ApplyStash { index: index as usize, oid, pop },
@@ -98,6 +100,7 @@ impl From<ConflictOp> for FfiConflictOp {
         match op {
             ConflictOp::Merge(rev) => FfiConflictOp::Merge { rev },
             ConflictOp::CherryPick(oid) => FfiConflictOp::CherryPick { oid },
+            ConflictOp::CherryPickCommits(oids) => FfiConflictOp::CherryPickCommits { oids },
             ConflictOp::Revert(oid) => FfiConflictOp::Revert { oid },
             ConflictOp::Rebase { autostash } => FfiConflictOp::Rebase { autostash },
             ConflictOp::ApplyStash { index, oid, pop } => FfiConflictOp::ApplyStash { index: index as u32, oid, pop },
@@ -159,9 +162,11 @@ pub enum FfiCommand {
     PushTag { name: String },
 
     CherryPick { oid: String },
+    CherryPickCommits { oids: Vec<String> },
     RevertCommit { oid: String },
     ResetTo { oid: String, mode: FfiResetMode },
     PlanRebase { onto: String },
+    PlanSquash { oids: Vec<String> },
     RebaseSetAction { index: u32, action: FfiRebaseAction },
     RebaseMove { index: u32, delta: i32 },
     RunRebase { autostash: bool },
@@ -308,6 +313,7 @@ impl FfiCommand {
             F::DeleteTag { name } => Command::DeleteTag(name),
             F::PushTag { name } => Command::PushTag(name),
             F::CherryPick { oid } => Command::CherryPick(oid),
+            F::CherryPickCommits { oids } => Command::CherryPickCommits(oids),
             F::RevertCommit { oid } => Command::RevertCommit(oid),
             F::ResetTo { oid, mode } => Command::ResetTo {
                 oid,
@@ -318,6 +324,7 @@ impl FfiCommand {
                 },
             },
             F::PlanRebase { onto } => Command::PlanRebase(onto),
+            F::PlanSquash { oids } => Command::PlanSquash(oids),
             F::RebaseSetAction { index, action } => Command::RebaseSetAction(index as usize, action.into()),
             F::RebaseMove { index, delta } => Command::RebaseMove(index as usize, delta),
             F::RunRebase { autostash } => Command::RunRebase { autostash },

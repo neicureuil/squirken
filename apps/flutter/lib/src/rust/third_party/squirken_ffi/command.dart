@@ -98,6 +98,8 @@ sealed class FfiCommand with _$FfiCommand {
   const factory FfiCommand.pushTag({required String name}) = FfiCommand_PushTag;
   const factory FfiCommand.cherryPick({required String oid}) =
       FfiCommand_CherryPick;
+  const factory FfiCommand.cherryPickCommits({required List<String> oids}) =
+      FfiCommand_CherryPickCommits;
   const factory FfiCommand.revertCommit({required String oid}) =
       FfiCommand_RevertCommit;
   const factory FfiCommand.resetTo({
@@ -106,6 +108,8 @@ sealed class FfiCommand with _$FfiCommand {
   }) = FfiCommand_ResetTo;
   const factory FfiCommand.planRebase({required String onto}) =
       FfiCommand_PlanRebase;
+  const factory FfiCommand.planSquash({required List<String> oids}) =
+      FfiCommand_PlanSquash;
   const factory FfiCommand.rebaseSetAction({
     required int index,
     required FfiRebaseAction action,
@@ -312,6 +316,8 @@ sealed class FfiConflictOp with _$FfiConflictOp {
       FfiConflictOp_Merge;
   const factory FfiConflictOp.cherryPick({required String oid}) =
       FfiConflictOp_CherryPick;
+  const factory FfiConflictOp.cherryPickCommits({required List<String> oids}) =
+      FfiConflictOp_CherryPickCommits;
   const factory FfiConflictOp.revert({required String oid}) =
       FfiConflictOp_Revert;
   const factory FfiConflictOp.rebase({required bool autostash}) =

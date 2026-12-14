@@ -87,10 +87,14 @@ pub enum Command {
 
     // History rewriting
     CherryPick(String),
+    /// Cherry-pick these commits onto the current branch together (applied oldest first, whatever their order).
+    CherryPickCommits(Vec<String>),
     RevertCommit(String),
     ResetTo { oid: String, mode: git::pick::ResetMode },
     /// Plan rebasing the current branch onto this commit (→ `Prompt::RebaseEditor`).
     PlanRebase(String),
+    /// Plan melding these consecutive commits of the current branch into one (→ `Prompt::RebaseEditor`).
+    PlanSquash(Vec<String>),
     RebaseSetAction(usize, git::rebase::RebaseAction),
     RebaseMove(usize, i32),
     /// `autostash`: set local changes aside during the rebase, then restore them.
@@ -229,6 +233,7 @@ pub enum IconChoice {
 pub enum ConflictOp {
     Merge(String),
     CherryPick(String),
+    CherryPickCommits(Vec<String>),
     Revert(String),
     /// The plan in `State::rebase`.
     Rebase { autostash: bool },
@@ -357,8 +362,8 @@ pub(crate) enum Finished {
     GitOpDone(Option<String>, AfterOp, Result<(), GitError>),
     /// A rebase planned (repo generation).
     RebasePlanned(u64, Result<git::rebase::RebasePlan, GitError>),
-    /// A rebase run (repo generation, with auto-stash or not).
-    RebaseDone(u64, bool, Result<git::rebase::RebaseRun, GitError>),
+    /// A rebase, or commits cherry-picked together, run (repo generation, the op a conflict would run again).
+    RebaseDone(u64, ConflictOp, Result<git::rebase::RebaseRun, GitError>),
     /// A stopped rebase went on after its conflicts (repo generation).
     RebaseResumed(u64, Result<git::rebase::RebaseRun, GitError>),
     /// The merge of this rev (repo generation, the rev).

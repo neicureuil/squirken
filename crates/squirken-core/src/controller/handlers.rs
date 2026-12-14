@@ -332,6 +332,7 @@ impl Core {
 
             // --- history rewriting ----------------------------------------
             Command::CherryPick(oid) => self.conflict_op(ConflictOp::CherryPick(oid), false),
+            Command::CherryPickCommits(oids) => self.conflict_op(ConflictOp::CherryPickCommits(oids), false),
             Command::RevertCommit(oid) => self.conflict_op(ConflictOp::Revert(oid), false),
             Command::ResetTo { oid, mode } => {
                 let done = Some(format!("Reset ({}) to {}", mode.label(), git::short_hex(&oid)));
@@ -354,6 +355,14 @@ impl Core {
                         Ok(Some(to)) => Finished::GitOpDone(Some(format!("Fast-forwarded to {to}")), AfterOp::Reload, Ok(())),
                         Err(e) => Finished::RebasePlanned(generation, Err(e)),
                     }
+                });
+            }
+            Command::PlanSquash(oids) => {
+                let Some(path) = self.open_path() else { return };
+                let generation = self.internal.repo_gen;
+                self.blocking(move || {
+                    let plan = git::repo::open(&path).and_then(|repo| git::rebase::squash_plan(&repo, &oids));
+                    Finished::RebasePlanned(generation, plan)
                 });
             }
             Command::RebaseSetAction(i, action) => {
@@ -435,7 +444,7 @@ impl Core {
             Command::Abort => {
                 let done = match self.state.ongoing.as_ref().map(|o| &o.op) {
                     Some(Operation::Merge) => "Merge aborted",
-                    Some(Operation::CherryPick) => "Cherry-pick aborted",
+                    Some(Operation::CherryPick | Operation::Rebase { picks: true, .. }) => "Cherry-pick aborted",
                     Some(Operation::Revert) => "Revert aborted",
                     Some(Operation::Rebase { .. }) => "Rebase aborted",
                     Some(Operation::Conflicts) | None => return,
@@ -654,12 +663,13 @@ impl Core {
                 }
                 let ongoing = self.state.ongoing.as_ref().map(|o| o.op.clone());
                 // Our stopped rebase commits its step, then goes on (git's goes on with git).
-                if let Some(Operation::Rebase { ours: true, .. }) = ongoing {
+                if let Some(Operation::Rebase { ours: true, picks, .. }) = ongoing {
                     if self.state.rebase_running {
                         return;
                     }
                     self.state.rebase_running = true;
-                    self.state.busy = Some("Continuing the rebase…".into());
+                    let busy = if picks { "Continuing the cherry-pick…" } else { "Continuing the rebase…" };
+                    self.state.busy = Some(busy.into());
                     let generation = self.internal.repo_gen;
                     self.blocking(move || {
                         Finished::RebaseResumed(generation, git::rebase::resume(&path, &message, &identity))
@@ -1057,9 +1067,7 @@ impl Core {
                 self.prompt(generation, Prompt::RebaseEditor);
             }
             Finished::RebasePlanned(_, Err(e)) => self.notify_error(e.to_string()),
-            Finished::RebaseDone(generation, autostash, result) => {
-                self.rebase_done(generation, Some(ConflictOp::Rebase { autostash }), result)
-            }
+            Finished::RebaseDone(generation, op, result) => self.rebase_done(generation, Some(op), result),
             Finished::RebaseResumed(generation, result) => {
                 // Going on committed the composer's message.
                 if self.is_open_gen(generation) && matches!(result, Ok(RebaseRun::Finished(_) | RebaseRun::Stopped(_))) {

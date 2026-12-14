@@ -888,6 +888,8 @@ class OngoingBanner extends StatelessWidget {
       FfiOperation_Merge() => tr('Merge in progress'),
       FfiOperation_CherryPick() => tr('Cherry-pick in progress'),
       FfiOperation_Revert() => tr('Revert in progress'),
+      FfiOperation_Rebase(picks: true, :final branch, :final step, :final total) =>
+        tr('Cherry-picking onto “%@”, stopped at commit %lld of %lld', [branch, step, total]),
       FfiOperation_Rebase(:final branch, :final step, :final total) =>
         tr('Rebasing “%@”, stopped at commit %lld of %lld', [branch, step, total]),
       FfiOperation_Conflicts() => null,
