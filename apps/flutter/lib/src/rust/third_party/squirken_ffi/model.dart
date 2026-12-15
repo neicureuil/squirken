@@ -2021,7 +2021,7 @@ class FfiSnapshot {
           update == other.update;
 }
 
-/// A highlighted run: byte range `start..end` of the line.
+/// A highlighted run: byte range `start..end` of the line (UTF-16 range of the buffer from `edit_spans`).
 class FfiSpan {
   final int start;
   final int end;

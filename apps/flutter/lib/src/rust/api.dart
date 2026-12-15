@@ -27,6 +27,9 @@ abstract class CoreHandle implements RustOpaqueInterface {
   /// The diff on screen in `layout`, if one is loaded.
   Future<FfiDiff?> diff({required FfiDiffLayout layout});
 
+  /// The syntax spans of the editor's `text` (UTF-16 offsets), computed off the UI isolate.
+  Future<List<FfiSpan>> editSpans({required String text});
+
   /// The edited file's starting text.
   String? editText();
 

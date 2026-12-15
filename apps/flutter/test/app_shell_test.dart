@@ -11,6 +11,8 @@ import 'package:squirken/main.dart';
 import 'package:squirken/model/app_model.dart';
 import 'package:squirken/model/prefs.dart';
 import 'package:squirken/model/scope.dart';
+import 'package:squirken/ui/diff_pane.dart';
+import 'package:squirken/ui/syntax_controller.dart';
 import 'package:squirken/ui/workspace_rail.dart';
 
 FfiSnapshot snapshot({
@@ -135,8 +137,12 @@ class FakeCore implements CoreHandle {
       );
   @override
   Future<FfiDiff?> diff({required FfiDiffLayout layout}) async => null;
+  String? edited;
   @override
-  String? editText() => null;
+  String? editText() => edited;
+  @override
+  Future<List<FfiSpan>> editSpans({required String text}) async =>
+      [for (final m in RegExp('final').allMatches(text)) FfiSpan(start: m.start, end: m.end, token: FfiToken.keyword)];
   @override
   Future<FfiChangesUpdate> workspaceChangesSince({required BigInt knownRev}) async =>
       FfiChangesUpdate(rev: knownRev, full: true, repos: const []);
@@ -470,6 +476,38 @@ void main() {
     model.discardEditsAndContinue();
     expect(model.diffFocus, isFalse);
     expect(core.sent.whereType<FfiCommand_CancelEdit>(), isNotEmpty);
+    model.dispose();
+  });
+
+  testWidgets('the editor colors its text, and again as it is typed', (tester) async {
+    final core = FakeCore(snapshot(
+      repo: const FfiRepoInfo(name: 'demo', path: '/r/demo', headBranch: 'main', detached: false),
+      diffRequest: const FfiDiffRequest.unstaged(path: 'a.dart'),
+      edit: const FfiEditSession(path: 'a.dart', dirty: false, saving: false),
+    ))
+      ..edited = 'final a;';
+    final model = AppModel(core, UiPrefs.memory());
+    await tester.pumpWidget(MaterialApp(home: AppScope(model: model, child: const Scaffold(body: EditorView()))));
+    await tester.pumpAndSettle();
+
+    List<String> colored() {
+      final root = tester.state<EditableTextState>(find.byType(EditableText)).renderEditable.text! as TextSpan;
+      final out = <String>[];
+      root.visitChildren((s) {
+        if (s is TextSpan && s.text != null && s.style?.color != null && s != root) out.add(s.text!);
+        return true;
+      });
+      return out;
+    }
+
+    expect(colored(), ['final']);
+    await tester.enterText(find.byType(TextField), 'final b; final a;');
+    await tester.pump();
+    expect(colored(), ['final']);
+    await tester.pump(SyntaxController.delay);
+    await tester.pump();
+    expect(colored(), ['final', 'final']);
+    await tester.pumpWidget(const SizedBox.shrink());
     model.dispose();
   });
 

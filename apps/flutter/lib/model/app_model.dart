@@ -17,6 +17,7 @@ import '../bridge.dart';
 import '../core_text.dart';
 import '../l10n/l10n.dart';
 import '../ui/graph/graph_layout.dart';
+import '../ui/syntax_controller.dart';
 import 'diff_rows.dart';
 import 'file_tree.dart';
 import 'loads.dart';
@@ -166,7 +167,7 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
   final commitMessage = TextEditingController();
 
   /// The editor buffer while `snap.edit` is set.
-  final editorText = TextEditingController();
+  late final editorText = SyntaxController((text) => core.editSpans(text: text));
 
   /// The diff layout (a pref, read from there): changing it — here or in
   /// the prefs — re-reads the diff in that layout (`_prefsChanged`).
@@ -842,7 +843,7 @@ class AppModel extends _ModelBase with _Toasts, _FileBrowser, _Forge, _Find, _Ke
       _editPath = snap.edit?.path;
       final base = snap.edit == null ? '' : core.editText() ?? '';
       _editBaseNormalized = _normalized(base);
-      editorText.text = base;
+      editorText.open(base);
     }
     // Picked files that left their list (staged, committed…) are dropped.
     if (fileSelection.isNotEmpty) {

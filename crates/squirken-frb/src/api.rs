@@ -158,6 +158,11 @@ impl CoreHandle {
         self.core.edit_text()
     }
 
+    /// The syntax spans of the editor's `text` (UTF-16 offsets), computed off the UI isolate.
+    pub fn edit_spans(&self, text: String) -> Vec<squirken_ffi::FfiSpan> {
+        self.core.edit_spans(&text)
+    }
+
     /// Graph lane colors as 0xRRGGBB, indexed by `FfiParentLink.color % len`.
     #[frb(sync)]
     pub fn lane_colors(&self) -> Vec<u32> {

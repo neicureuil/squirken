@@ -1,4 +1,4 @@
-//! Diff syntax highlighting: whole files parsed into token classes; colors come from the palette.
+//! Syntax highlighting: whole files parsed into token classes; colors come from the palette.
 
 use std::sync::OnceLock;
 
@@ -144,6 +144,33 @@ pub fn highlight_file(path: &str, bytes: &[u8]) -> Option<FileSpans> {
     Some(out)
 }
 
+/// The spans of a whole `text`, as UTF-16 offsets into it (what text fields count in); empty when not highlightable.
+pub fn utf16_spans(path: &str, text: &str) -> Vec<Span> {
+    let lines = highlight_file(path, text.as_bytes()).unwrap_or_default();
+    let mut out: Vec<Span> = Vec::new();
+    let mut unit = 0u32;
+    for (line, spans) in text.split_inclusive('\n').zip(&lines) {
+        let mut byte = 0usize;
+        let mut advance = |to: usize| {
+            let to = to.min(line.len());
+            unit += line[byte..to].encode_utf16().count() as u32;
+            byte = to;
+            unit
+        };
+        for &(start, end, token) in spans {
+            let (start, end) = (advance(start as usize), advance(end as usize));
+            match out.last_mut() {
+                // A block comment or string is one span, not one per line.
+                Some(last) if last.1 == start && last.2 == token => last.1 = end,
+                _ if start < end => out.push((start, end, token)),
+                _ => {}
+            }
+        }
+        advance(line.len());
+    }
+    out
+}
+
 /// Spans of 1-based `line`, clipped to the `len` bytes displayed (line ending trimmed).
 pub fn line_spans(
     side: &FileSpans,
@@ -225,6 +252,27 @@ mod tests {
             });
             assert!(hit, "{path}: {word:?} not highlighted in {spans:?}");
         }
+    }
+
+    #[test]
+    fn powershell_here_string() {
+        let src = "$code = @'\nusing System;\n'@\n";
+        let spans = highlight_file("a.ps1", src.as_bytes()).expect("powershell grammar");
+        assert_eq!(classes(&spans[1], "using System;\n"), vec![("using System;\n".into(), Token::String)]);
+    }
+
+    #[test]
+    fn utf16_spans_cover_the_whole_text() {
+        let src = "let a = \"é😀\"; // ça\r\n/* one\ntwo */\nlet b = 42;";
+        let units: Vec<u16> = src.encode_utf16().collect();
+        let got: Vec<_> = utf16_spans("a.rs", src)
+            .into_iter()
+            .map(|(s, e, t)| (String::from_utf16(&units[s as usize..e as usize]).unwrap(), t))
+            .collect();
+        assert!(got.contains(&("\"é😀\"".into(), Token::String)), "{got:?}");
+        assert!(got.iter().any(|(s, t)| s.contains("/* one\ntwo */") && *t == Token::Comment), "{got:?}");
+        assert!(got.contains(&("42".into(), Token::Number)), "{got:?}");
+        assert!(utf16_spans("notes.unknownext", "hello").is_empty());
     }
 
     #[test]
