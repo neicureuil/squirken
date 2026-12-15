@@ -228,6 +228,13 @@ mod tests {
     }
 
     #[test]
+    fn powershell_here_string() {
+        let src = "$code = @'\nusing System;\n'@\n";
+        let spans = highlight_file("a.ps1", src.as_bytes()).expect("powershell grammar");
+        assert_eq!(classes(&spans[1], "using System;\n"), vec![("using System;\n".into(), Token::String)]);
+    }
+
+    #[test]
     fn unknown_or_binary_is_skipped() {
         assert!(highlight_file("notes.unknownext", b"hello").is_none());
         assert!(highlight_file("a.rs", &[0xff, 0xfe, 0x00]).is_none());
