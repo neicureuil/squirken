@@ -16,6 +16,9 @@ class SyntaxController extends TextEditingController {
   /// How long typing must pause before the text is highlighted again.
   static const delay = Duration(milliseconds: 120);
 
+  /// Longer texts stay plain: every keystroke lays the whole text out again, run by run.
+  static const maxLength = 64 * 1024;
+
   final Future<List<FfiSpan>> Function(String text) _read;
   final _load = Latest();
   Timer? _timer;
@@ -48,8 +51,12 @@ class SyntaxController extends TextEditingController {
 
   void _highlight() {
     _timer?.cancel();
-    _load.cancel();
     if (text.isEmpty) return;
+    if (text.length > maxLength) {
+      _spans = const [];
+      notifyListeners();
+      return;
+    }
     _load.run(() => _read(text), (spans) {
       _spans = spans;
       notifyListeners();
@@ -62,7 +69,7 @@ class SyntaxController extends TextEditingController {
       return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
     }
     final from = (text, _spans, style, Theme.of(context));
-    if (_built == null || _builtFrom != from) {
+    if (_builtFrom != from) {
       _built = coloredRuns(context, text, _spans, style);
       _builtFrom = from;
     }

@@ -1,4 +1,4 @@
-//! Diff syntax highlighting: whole files parsed into token classes; colors come from the palette.
+//! Syntax highlighting: whole files parsed into token classes; colors come from the palette.
 
 use std::sync::OnceLock;
 
@@ -263,7 +263,7 @@ mod tests {
 
     #[test]
     fn utf16_spans_cover_the_whole_text() {
-        let src = "let a = \"é😀\"; // ça\n/* one\ntwo */\nlet b = 42;";
+        let src = "let a = \"é😀\"; // ça\r\n/* one\ntwo */\nlet b = 42;";
         let units: Vec<u16> = src.encode_utf16().collect();
         let got: Vec<_> = utf16_spans("a.rs", src)
             .into_iter()
