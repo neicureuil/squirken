@@ -489,18 +489,27 @@ TextSpan highlighted(BuildContext context, String line, List<FfiSpan> spans, {Co
   }
   units.add(u16);
   int at(int byte) => units[byte.clamp(0, units.length - 1)];
+  return coloredRuns(
+    context,
+    line,
+    [for (final s in spans) FfiSpan(start: at(s.start), end: at(s.end), token: s.token)],
+    baseStyle,
+  );
+}
+
+/// `text` with `runs` (UTF-16 ranges, in order) in their token's color.
+TextSpan coloredRuns(BuildContext context, String text, List<FfiSpan> runs, TextStyle? style) {
   final children = <TextSpan>[];
   var cursor = 0;
-  for (final span in spans) {
-    final start = at(span.start), end = at(span.end);
-    if (start < cursor || start >= end) continue;
-    if (start > cursor) children.add(TextSpan(text: line.substring(cursor, start)));
+  for (final run in runs) {
+    if (run.start < cursor || run.start >= run.end || run.end > text.length) continue;
+    if (run.start > cursor) children.add(TextSpan(text: text.substring(cursor, run.start)));
     children.add(TextSpan(
-      text: line.substring(start, end),
-      style: TextStyle(color: Palette.token(span.token, context)),
+      text: text.substring(run.start, run.end),
+      style: TextStyle(color: Palette.token(run.token, context)),
     ));
-    cursor = end;
+    cursor = run.end;
   }
-  if (cursor < line.length) children.add(TextSpan(text: line.substring(cursor)));
-  return TextSpan(style: baseStyle, children: children);
+  if (cursor < text.length) children.add(TextSpan(text: text.substring(cursor)));
+  return TextSpan(style: style, children: children);
 }

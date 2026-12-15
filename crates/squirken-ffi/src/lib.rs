@@ -29,6 +29,7 @@ use std::sync::{Arc, Mutex, Weak};
 use futures::StreamExt;
 use squirken_core::controller::{Command, Core, CoreMsg, Event, OpenFile, Prompt, PromptKind, Update};
 use squirken_core::git::remote::CredentialRequest;
+use squirken_core::syntax;
 
 pub use command::*;
 pub use model::*;
@@ -368,6 +369,12 @@ impl SquirkenCore {
         self.inner.read(|c| c.edit.as_ref().map(|e| e.file.on_disk.clone()))
     }
 
+    /// The syntax spans of `text`, the edited file's buffer, as UTF-16 offsets into it.
+    pub fn edit_spans(&self, text: &str) -> Vec<FfiSpan> {
+        let path = self.inner.read(|c| c.edit.as_ref().map(|e| e.file.path.clone()));
+        path.map(|p| model::ffi_spans(&syntax::utf16_spans(&p, text))).unwrap_or_default()
+    }
+
     /// The diff on screen, if one is loaded (a conflict shows in `conflict()`).
     pub fn diff(&self, layout: FfiDiffLayout) -> Option<FfiDiff> {
         // Shared handles under the lock; the records outside it.
@@ -492,6 +499,25 @@ mod tests {
         core.send(FfiCommand::Commit { message: "c3".into() });
         wait_for(&rx, || core.graph_since(0).nodes.first().is_some_and(|n| n.summary == "c3"));
         assert_eq!(local_name_for_remote("origin/x/y".into()), "x/y");
+    }
+
+    #[test]
+    fn the_edited_buffer_is_highlighted() {
+        let t = TestRepo::new();
+        t.commit_file("a.rs", "fn a() {}\n", "c1");
+        std::fs::write(t.path().join("a.rs"), "fn b() {}\n").unwrap();
+        let (core, rx) = core_with(Workspace::new("W"));
+        assert!(core.edit_spans("fn c() {}\n").is_empty());
+
+        core.send(FfiCommand::OpenRepo { path: t.workdir().display().to_string() });
+        wait_for(&rx, || core.status().unstaged.len() == 1);
+        core.send(FfiCommand::ShowDiff { request: FfiDiffRequest::Unstaged { path: "a.rs".into() } });
+        wait_for(&rx, || core.diff(FfiDiffLayout::Unified).is_some());
+        core.send(FfiCommand::StartEdit);
+        wait_for(&rx, || core.edit_text().is_some());
+        let spans = core.edit_spans("// hi\nfn c() {}\n");
+        assert_eq!((spans[0].start, spans[0].token), (0, FfiToken::Comment));
+        assert!(spans.iter().any(|s| (s.start, s.end, s.token) == (6, 8, FfiToken::Keyword)));
     }
 
     #[test]

@@ -1717,7 +1717,7 @@ pub enum FfiToken {
     Attribute,
 }
 
-/// A highlighted run: byte range `start..end` of the line.
+/// A highlighted run: byte range `start..end` of the line (UTF-16 range of the buffer from `edit_spans`).
 #[derive(Debug, Clone)]
 pub struct FfiSpan {
     pub start: u32,
@@ -1818,7 +1818,7 @@ fn spans(side: Option<&FileSpans>, lineno: Option<u32>) -> Vec<FfiSpan> {
     side.get((n as usize).wrapping_sub(1)).map(|line| ffi_spans(line)).unwrap_or_default()
 }
 
-fn ffi_spans(line: &[Span]) -> Vec<FfiSpan> {
+pub(crate) fn ffi_spans(line: &[Span]) -> Vec<FfiSpan> {
     line.iter()
         .map(|(start, end, token)| FfiSpan {
             start: *start,
