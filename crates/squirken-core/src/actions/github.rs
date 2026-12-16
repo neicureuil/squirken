@@ -1,4 +1,4 @@
-//! GitHub Actions over its REST API; Gitea's Actions answer the same routes, so these calls serve both.
+//! GitHub Actions over its REST API; Gitea answers the same routes, Forgejo (connected as a Gitea) with its own fields and fewer routes.
 
 use futures::StreamExt;
 use serde::Deserialize;
@@ -6,8 +6,8 @@ use serde_json::json;
 
 use super::inputs::parse_inputs;
 use super::{RunDetail, RunJob, RunStep, Workflow, WorkflowRun, file_name};
-use crate::forge::{ForgeKind, Target, json, parse_time, send, text};
-use crate::pulls::run_state;
+use crate::forge::{ForgeKind, Target, json, json_if_found, parse_time, send, text};
+use crate::pulls::{CheckState, run_state};
 
 /// A client for the repository's API on GitHub or a Gitea.
 struct Api {
@@ -91,10 +91,88 @@ impl WorkflowEntry {
     }
 }
 
+/// An entry of a directory listing (`contents/{path}`).
+#[derive(Deserialize)]
+struct DirEntry {
+    name: String,
+    path: String,
+}
+
+impl DirEntry {
+    /// The workflow this file defines, if it is one.
+    fn entry(self) -> Option<WorkflowEntry> {
+        let yaml = self.name.ends_with(".yml") || self.name.ends_with(".yaml");
+        yaml.then(|| WorkflowEntry {
+            id: self.name.clone().into(),
+            name: self.name,
+            path: self.path,
+            state: "active".into(),
+        })
+    }
+}
+
 #[derive(Deserialize)]
 struct Runs {
     #[serde(default)]
-    workflow_runs: Vec<Run>,
+    workflow_runs: Vec<AnyRun>,
+}
+
+/// A run as its server describes it; Forgejo's is told apart by its `index_in_repo`.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum AnyRun {
+    Forgejo(ForgejoRun),
+    GitHub(Run),
+}
+
+impl AnyRun {
+    fn run(self) -> WorkflowRun {
+        match self {
+            AnyRun::Forgejo(run) => run.run(),
+            AnyRun::GitHub(run) => run.run(),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct ForgejoRun {
+    id: u64,
+    index_in_repo: u64,
+    #[serde(default)]
+    title: String,
+    /// The workflow's file name.
+    #[serde(default)]
+    workflow_id: String,
+    /// The branch or tag, `#12` for a pull request.
+    #[serde(default)]
+    prettyref: String,
+    #[serde(default)]
+    trigger_event: String,
+    trigger_user: Option<Actor>,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    updated: String,
+    #[serde(default)]
+    html_url: String,
+}
+
+impl ForgejoRun {
+    fn run(self) -> WorkflowRun {
+        WorkflowRun {
+            id: self.id,
+            workflow: self.workflow_id.clone(),
+            key: self.workflow_id,
+            title: self.title,
+            number: self.index_in_repo.to_string(),
+            branch: self.prettyref,
+            event: self.trigger_event,
+            actor: self.trigger_user.map(|u| u.login).unwrap_or_default(),
+            state: run_state(&self.status, None),
+            updated: parse_time(&self.updated),
+            url: self.html_url,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -147,14 +225,21 @@ impl Run {
     }
 }
 
+/// A run's jobs: wrapped on GitHub and Gitea, a bare list without their steps on Forgejo.
 #[derive(Deserialize)]
-struct Jobs {
-    #[serde(default)]
-    jobs: Vec<Job>,
+#[serde(untagged)]
+enum Jobs {
+    Forgejo(Vec<Job>),
+    GitHub {
+        #[serde(default)]
+        jobs: Vec<Job>,
+    },
 }
 
 #[derive(Deserialize)]
 struct Job {
+    #[serde(default)]
+    id: u64,
     #[serde(default)]
     name: String,
     #[serde(default)]
@@ -175,15 +260,27 @@ struct Step {
 }
 
 impl Job {
+    fn state(&self) -> CheckState {
+        run_state(&self.status, self.conclusion.as_deref())
+    }
+
+    fn failed(&self) -> bool {
+        self.state() == CheckState::Failure
+    }
+
     fn job(self) -> RunJob {
         RunJob {
-            state: run_state(&self.status, self.conclusion.as_deref()),
+            state: self.state(),
             name: self.name,
             url: self.html_url.filter(|u| !u.is_empty()),
             steps: self
                 .steps
                 .into_iter()
-                .map(|s| RunStep { state: run_state(&s.status, s.conclusion.as_deref()), name: s.name })
+                .map(|s| RunStep {
+                    state: run_state(&s.status, s.conclusion.as_deref()),
+                    // Forgejo names an unnamed step after its whole script.
+                    name: s.name.lines().next().unwrap_or_default().to_string(),
+                })
                 .collect(),
         }
     }
@@ -191,34 +288,86 @@ impl Job {
 
 // --- calls ------------------------------------------------------------------
 
-/// Workflow files read at once.
-const WORKFLOW_FILE_READS: usize = 4;
+/// Workflow files or jobs read at once.
+const PARALLEL_READS: usize = 4;
+
+/// Where Forgejo looks for workflows: the first of these directories that exists.
+const FORGEJO_WORKFLOW_DIRS: [&str; 3] = [".forgejo/workflows", ".gitea/workflows", ".github/workflows"];
+
+/// The workflows of a Forgejo, which has no route to list them: the files of their directory.
+async fn forgejo_workflows(api: &Api) -> Result<Vec<WorkflowEntry>, String> {
+    for dir in FORGEJO_WORKFLOW_DIRS {
+        if let Some(files) = json_if_found::<Vec<DirEntry>>(api.get(&format!("contents/{dir}"))).await? {
+            return Ok(files.into_iter().filter_map(DirEntry::entry).collect());
+        }
+    }
+    Ok(Vec::new())
+}
+
+async fn run_jobs(api: &Api, run: u64) -> Result<Jobs, String> {
+    json(api.list(&format!("actions/runs/{run}/jobs"), 100)).await
+}
+
+/// Job `id` alone, with its steps.
+async fn read_job(api: &Api, id: u64) -> Result<Job, String> {
+    json(api.get(&format!("actions/jobs/{id}"))).await
+}
+
+/// Re-run the failed ones of a Forgejo run's `jobs`, one by one: it has no route for them all.
+async fn forgejo_rerun_failed(api: &Api, jobs: Vec<Job>) -> Result<(), String> {
+    for failed in jobs.into_iter().filter(Job::failed) {
+        // Re-running a job restarts the ones that need it: this one may be running again already.
+        if read_job(api, failed.id).await?.failed() {
+            send(api.post(&format!("actions/jobs/{}/rerun", failed.id))).await?;
+        }
+    }
+    Ok(())
+}
 
 pub(super) async fn workflows(target: &Target) -> Result<Vec<Workflow>, String> {
     let api = api(target)?;
-    let list: Workflows = json(api.list("actions/workflows", 100)).await?;
-    let active: Vec<WorkflowEntry> = list.workflows.into_iter().filter(|w| w.state == "active").collect();
+    let request = api.list("actions/workflows", 100);
+    let listed = if api.gitea {
+        match json_if_found::<Workflows>(request).await? {
+            Some(list) => list.workflows,
+            None => forgejo_workflows(&api).await?,
+        }
+    } else {
+        json::<Workflows>(request).await?.workflows
+    };
+    let active: Vec<WorkflowEntry> = listed.into_iter().filter(|w| w.state == "active").collect();
     // A request per file: a few at a time, in order.
     let paths: Vec<String> = active.iter().map(|w| w.path.clone()).collect();
     let api = &api;
     let reads = futures::stream::iter(paths).map(|path| async move { api.file(&path).await });
-    let files: Vec<_> = reads.buffered(WORKFLOW_FILE_READS).collect().await;
+    let files: Vec<_> = reads.buffered(PARALLEL_READS).collect().await;
     Ok(active.into_iter().zip(files).map(|(w, file)| w.workflow(file.ok().as_deref())).collect())
 }
 
 pub(super) async fn runs(target: &Target) -> Result<Vec<WorkflowRun>, String> {
     let api = api(target)?;
     let runs: Runs = json(api.list("actions/runs", 30)).await?;
-    Ok(runs.workflow_runs.into_iter().map(Run::run).collect())
+    Ok(runs.workflow_runs.into_iter().map(AnyRun::run).collect())
 }
 
 pub(super) async fn run_detail(target: &Target, id: u64) -> Result<RunDetail, String> {
     let api = api(target)?;
     let (run, jobs) = futures::join!(
-        json::<Run>(api.get(&format!("actions/runs/{id}"))),
-        json::<Jobs>(api.list(&format!("actions/runs/{id}/jobs"), 100)),
+        json::<AnyRun>(api.get(&format!("actions/runs/{id}"))),
+        run_jobs(&api, id),
     );
-    Ok(RunDetail { run: run?.run(), jobs: jobs?.jobs.into_iter().map(Job::job).collect() })
+    let jobs = match jobs? {
+        Jobs::GitHub { jobs } => jobs,
+        Jobs::Forgejo(jobs) => {
+            let api = &api;
+            let reads = futures::stream::iter(jobs).map(|listed| async move {
+                // Forgejo only gives the steps one job at a time; without them the job still shows.
+                read_job(api, listed.id).await.unwrap_or(listed)
+            });
+            reads.buffered(PARALLEL_READS).collect().await
+        }
+    };
+    Ok(RunDetail { run: run?.run(), jobs: jobs.into_iter().map(Job::job).collect() })
 }
 
 pub(super) async fn dispatch(
@@ -239,6 +388,12 @@ pub(super) async fn dispatch(
 
 pub(super) async fn rerun(target: &Target, id: u64, failed_only: bool) -> Result<(), String> {
     let api = api(target)?;
+    if failed_only
+        && api.gitea
+        && let Jobs::Forgejo(jobs) = run_jobs(&api, id).await?
+    {
+        return forgejo_rerun_failed(&api, jobs).await;
+    }
     let route = if failed_only { "rerun-failed-jobs" } else { "rerun" };
     send(api.post(&format!("actions/runs/{id}/{route}"))).await.map(drop)
 }
@@ -285,7 +440,7 @@ mod tests {
             ]}"#,
         )
         .unwrap();
-        let runs: Vec<WorkflowRun> = runs.workflow_runs.into_iter().map(Run::run).collect();
+        let runs: Vec<WorkflowRun> = runs.workflow_runs.into_iter().map(AnyRun::run).collect();
         assert_eq!(runs.iter().map(|r| r.state).collect::<Vec<_>>(), [Failure, Pending, Skipped]);
         let first = &runs[0];
         assert_eq!((first.workflow.as_str(), first.key.as_str(), first.number.as_str()), ("Build", "build.yml", "562"));
@@ -301,8 +456,100 @@ mod tests {
                 {"name":"Run tests","status":"in_progress","conclusion":null}]}]}"#,
         )
         .unwrap();
-        let job = jobs.jobs.into_iter().next().unwrap().job();
+        let Jobs::GitHub { jobs } = jobs else { panic!("read as Forgejo's") };
+        let job = jobs.into_iter().next().unwrap().job();
         assert_eq!((job.name.as_str(), job.state, job.url.as_deref()), ("test", Pending, Some("https://x/job/1")));
         assert_eq!(job.steps.iter().map(|s| s.state).collect::<Vec<_>>(), [Success, Pending]);
+    }
+
+    #[test]
+    fn forgejo_runs_and_jobs_decode() {
+        let runs: Runs = serde_json::from_str(
+            r##"{"workflow_runs":[{"id":205230,"title":"Update alpine","workflow_id":"ci.yml","index_in_repo":6729,
+                "prettyref":"#1171","event":"pull_request","trigger_event":"pull_request_target","status":"failure",
+                "started":null,"updated":"1970-01-01T00:01:00Z","trigger_user":{"login":"dana"},
+                "html_url":"https://code.example.org/acme/app/actions/runs/6729"}]}"##,
+        )
+        .unwrap();
+        let run = runs.workflow_runs.into_iter().next().unwrap().run();
+        assert_eq!((run.id, run.title.as_str(), run.number.as_str()), (205230, "Update alpine", "6729"));
+        assert_eq!((run.workflow.as_str(), run.key.as_str(), run.branch.as_str()), ("ci.yml", "ci.yml", "#1171"));
+        assert_eq!((run.actor.as_str(), run.state, run.updated), ("dana", Failure, 60));
+        assert_eq!(run.event, "pull_request_target");
+
+        let jobs: Jobs = serde_json::from_str(
+            r#"[{"id":441215,"name":"test","needs":null,"status":"running","html_url":"https://x/jobs/0","steps":[
+                {"number":0,"name":"Set up job","status":"success"},
+                {"number":1,"name":"make\nmake test","status":"running"}]}]"#,
+        )
+        .unwrap();
+        let Jobs::Forgejo(jobs) = jobs else { panic!("read as GitHub's") };
+        let job = jobs.into_iter().next().unwrap().job();
+        assert_eq!((job.name.as_str(), job.state), ("test", Pending));
+        let steps: Vec<_> = job.steps.iter().map(|s| (s.name.as_str(), s.state)).collect();
+        assert_eq!(steps, [("Set up job", Success), ("make", Pending)]);
+    }
+
+    /// A Forgejo whose run 1 has jobs 1 (passed), 2 (failed), 3 (failed, needs 2) and 4 (failed), and the jobs re-run.
+    fn fake_forgejo() -> (Target, std::sync::Arc<std::sync::Mutex<Vec<usize>>>) {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let reruns = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = reruns.clone();
+        std::thread::spawn(move || {
+            let mut status = ["success", "failure", "failure", "failure"];
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let lines = BufReader::new(&stream).lines().map(Result::unwrap);
+                let head: Vec<String> = lines.take_while(|l| !l.is_empty()).collect();
+                let path = head[0].split([' ', '?']).nth(1).unwrap().strip_prefix("/api/v1/repos/acme/app/").unwrap();
+                let job = |i: usize| format!(r#"{{"id":{},"status":"{}"}}"#, i + 1, status[i]);
+                let (code, body) = match path.split('/').collect::<Vec<_>>()[..] {
+                    ["actions", "runs", "1", "jobs"] => (200, format!("[{}]", (0..4).map(job).collect::<Vec<_>>().join(","))),
+                    ["actions", "jobs", id] => (200, job(id.parse::<usize>().unwrap() - 1)),
+                    ["actions", "jobs", id, "rerun"] => {
+                        let id: usize = id.parse().unwrap();
+                        let done = status[id - 1] == "failure";
+                        log.lock().unwrap().push(id);
+                        status[id - 1] = "waiting";
+                        if id == 2 {
+                            status[2] = "blocked";
+                        }
+                        (if done { 204 } else { 400 }, String::new())
+                    }
+                    ["contents", ".gitea", "workflows"] => {
+                        let file = |name: &str| json!({ "name": name, "path": format!(".gitea/workflows/{name}") });
+                        (200, json!([file("ci.yml"), file("README.md")]).to_string())
+                    }
+                    ["raw", ".gitea", "workflows", "ci.yml"] => (200, "on: workflow_dispatch".into()),
+                    _ => (404, String::new()),
+                };
+                let length = if code == 204 { String::new() } else { format!("Content-Length: {}\r\n", body.len()) };
+                write!(stream, "HTTP/1.1 {code} X\r\n{length}Connection: close\r\n\r\n{body}").unwrap();
+            }
+        });
+        let target = Target {
+            account: crate::forge::ForgeAccount { kind: ForgeKind::Gitea, url: Some(url), login: "dana".into() },
+            token: "token".into(),
+            slug: crate::forge::RepoSlug { owner: "acme".into(), name: "app".into() },
+        };
+        (target, reruns)
+    }
+
+    #[tokio::test]
+    async fn forgejo_workflows_are_the_yaml_files_of_their_directory() {
+        let (target, _) = fake_forgejo();
+        let workflows = workflows(&target).await.unwrap();
+        let found: Vec<_> = workflows.iter().map(|w| (w.id.as_str(), w.key.as_str(), w.dispatchable)).collect();
+        assert_eq!(found, [("ci.yml", "ci.yml", true)]);
+    }
+
+    #[tokio::test]
+    async fn forgejo_reruns_each_failed_job_once() {
+        let (target, reruns) = fake_forgejo();
+        assert_eq!(rerun(&target, 1, true).await, Ok(()));
+        // Job 3 restarted with job 2, which it needs.
+        assert_eq!(*reruns.lock().unwrap(), [2, 4]);
     }
 }

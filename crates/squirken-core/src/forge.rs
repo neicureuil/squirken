@@ -146,7 +146,11 @@ struct ErrorDetail {
 
 /// Send `request`; an error status becomes the server's message.
 pub(crate) async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Response, String> {
-    let resp = request.send().await.map_err(|e| e.to_string())?;
+    checked(request.send().await.map_err(|e| e.to_string())?).await
+}
+
+/// `resp`, or the server's message when its status is an error.
+async fn checked(resp: reqwest::Response) -> Result<reqwest::Response, String> {
     let status = resp.status();
     if token_rejected(status) {
         return Err(TOKEN_REJECTED.into());
@@ -167,7 +171,22 @@ pub(crate) async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Re
 
 /// Send `request` and decode its JSON answer.
 pub(crate) async fn json<T: serde::de::DeserializeOwned>(request: reqwest::RequestBuilder) -> Result<T, String> {
-    send(request).await?.json().await.map_err(|e| format!("unexpected answer from the server: {e}"))
+    decoded(send(request).await?).await
+}
+
+/// Like [`json`], `None` when the server has no such thing (404).
+pub(crate) async fn json_if_found<T: serde::de::DeserializeOwned>(
+    request: reqwest::RequestBuilder,
+) -> Result<Option<T>, String> {
+    let resp = request.send().await.map_err(|e| e.to_string())?;
+    if resp.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    decoded(checked(resp).await?).await.map(Some)
+}
+
+async fn decoded<T: serde::de::DeserializeOwned>(resp: reqwest::Response) -> Result<T, String> {
+    resp.json().await.map_err(|e| format!("unexpected answer from the server: {e}"))
 }
 
 /// Send `request` and read its answer as text.
