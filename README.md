@@ -54,8 +54,9 @@ Not yet: OAuth device flow, GitLab / Bitbucket, issues, commit signing.
 ## Install
 
 Prebuilt binaries are published on the
-[releases page](https://github.com/neicureuil/squirken/releases) for **macOS (Apple Silicon)** and
-**Windows (Arm64)**. On Linux, or on an Intel Mac or x64 Windows machine, [build it from source](#build-from-source).
+[releases page](https://github.com/neicureuil/squirken/releases) for **macOS (Apple Silicon)**,
+**Windows (x64 and Arm64)** and **Linux (x64)**. On an Intel Mac or Arm64 Linux machine,
+[build it from source](#build-from-source).
 
 **macOS, with Homebrew** (the cask lives in this repository):
 
@@ -74,8 +75,12 @@ the quarantine flag so macOS lets it open. If you install the zip by hand instea
 xattr -dr com.apple.quarantine /Applications/Squirken.app
 ```
 
-**Windows**: unzip `Squirken-<version>-windows-arm64.zip` anywhere and run `squirken.exe` (keep the files next
-to it). The executable isn't signed, so SmartScreen may ask you to confirm the first launch.
+**Windows**: unzip `Squirken-<version>-windows-x64.zip` (`windows-arm64` on an Arm machine) anywhere and run
+`squirken.exe` (keep the files next to it). The executable isn't signed, so SmartScreen may ask you to confirm the
+first launch.
+
+**Linux**: unzip `Squirken-<version>-linux-x64.zip` anywhere and run `squirken/squirken` (keep the files next to it).
+It needs GTK 3 and glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40…).
 
 ### Where your data lives
 
@@ -145,8 +150,8 @@ PERF_REPO=/path/to/big/repo flutter test integration_test/perf_test.dart -d maco
 
 ### Releasing
 
-Run the **Release** workflow with a version: it tags, builds the macOS and Windows zips and leaves a draft
-release. Publishing that draft runs the **Homebrew cask** workflow, which points `Casks/squirken.rb` at the new
+Run the **Release** workflow with a version: it tags, builds the macOS, Windows and Linux zips and leaves a
+draft release. Publishing that draft runs the **Homebrew cask** workflow, which points `Casks/squirken.rb` at the new
 zip (version and SHA-256) through a merged pull request.
 
 ## Contributing

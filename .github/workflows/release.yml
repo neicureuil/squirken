@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the macOS and Windows zips for a version, tags it and leaves a draft release (see cask.yml for Homebrew).
+# Builds the macOS, Windows and Linux zips for a version, tags it and leaves a draft release (see cask.yml for Homebrew).
 
 on:
   workflow_dispatch:
@@ -120,10 +120,19 @@ jobs:
           path: Squirken-*-macos-arm64.zip
           if-no-files-found: error
 
-  # Windows on Arm: Flutter only builds for the host's architecture, hence the arm64 runner.
+  # Flutter only builds for the host's architecture, hence a runner for each.
   windows:
     needs: prepare
-    runs-on: windows-11-arm
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: windows-11-arm
+            rust-target: aarch64-pc-windows-msvc
+          - arch: x64
+            runner: windows-2022
+            rust-target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: bash
@@ -134,7 +143,7 @@ jobs:
 
       - uses: ./.github/actions/setup-build
         with:
-          rust-target: aarch64-pc-windows-msvc
+          rust-target: ${{ matrix.rust-target }}
 
       - name: Build squirken.exe
         working-directory: apps/flutter
@@ -145,20 +154,58 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
+          ARCH: ${{ matrix.arch }}
         run: |
-          $dir = "apps/flutter/build/windows/arm64/runner/Release"
-          if (-not (Test-Path "$dir/squirken.exe")) { throw "No arm64 build in $dir" }
-          Compress-Archive -Path "$dir/*" -DestinationPath "Squirken-$env:VERSION-windows-arm64.zip"
+          $dir = "apps/flutter/build/windows/$env:ARCH/runner/Release"
+          if (-not (Test-Path "$dir/squirken.exe")) { throw "No $env:ARCH build in $dir" }
+          Compress-Archive -Path "$dir/*" -DestinationPath "Squirken-$env:VERSION-windows-$env:ARCH.zip"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-arm64
-          path: Squirken-*-windows-arm64.zip
+          name: windows-${{ matrix.arch }}
+          path: Squirken-*-windows-${{ matrix.arch }}.zip
           if-no-files-found: error
 
-  # A draft release with both zips, then the version bump merged back.
+  # The oldest Ubuntu runner not being retired: the build needs at least its glibc (2.39).
+  linux:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+
+      - name: Install the Flutter desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+
+      - uses: ./.github/actions/setup-build
+        with:
+          rust-target: x86_64-unknown-linux-gnu
+
+      - name: Build squirken
+        working-directory: apps/flutter
+        run: flutter build linux --release
+
+      # The whole bundle (the executable, lib and data), in a squirken folder.
+      - name: Package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          test -x apps/flutter/build/linux/x64/release/bundle/squirken
+          mv apps/flutter/build/linux/x64/release/bundle squirken
+          zip -qry "Squirken-$VERSION-linux-x64.zip" squirken
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: Squirken-*-linux-x64.zip
+          if-no-files-found: error
+
+  # A draft release with every zip, then the version bump merged back.
   publish:
-    needs: [prepare, macos, windows]
+    needs: [prepare, macos, windows, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
