@@ -1,4 +1,4 @@
-/// GitHub-flavored Markdown as selectable text: pull request descriptions and comments.
+/// GitHub-flavored Markdown as text: pull request descriptions and comments, release notes.
 library;
 
 import 'package:flutter/gestures.dart';

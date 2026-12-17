@@ -14,8 +14,10 @@ import '../l10n/l10n.dart';
 import '../model/app_model.dart';
 import '../model/scope.dart';
 import '../theme.dart';
+import 'forge_kit.dart';
 import 'form_kit.dart';
 import 'graph/graph_layout.dart';
+import 'markdown_view.dart';
 import 'picker.dart';
 import 'rebase_sheet.dart';
 import 'settings.dart';
@@ -444,7 +446,7 @@ class UpdateForm extends StatelessWidget {
           update.canInstall ? const FfiCommand.installUpdate() : const FfiCommand.openReleasePage()),
       children: [
         if (release.notes.trim().isNotEmpty)
-          SelectableText(release.notes.trim(), style: const TextStyle(fontSize: 12.5, height: 1.45)),
+          SelectionArea(child: MarkdownView(release.notes, onLink: (url) => openLink(context, url))),
         UpdateProgress(update.state),
       ],
     );
