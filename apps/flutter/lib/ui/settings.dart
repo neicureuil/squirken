@@ -196,6 +196,7 @@ class _GeneralTab extends StatelessWidget {
           trailing: Switch(value: prefs.deepScan, onChanged: (v) => prefs.deepScan = v),
         ),
       ]),
+      const SizedBox(height: 24),
       SectionTitle(tr('Remotes')),
       SettingsCard(children: [
         SettingsRow(
@@ -207,6 +208,7 @@ class _GeneralTab extends StatelessWidget {
           ),
         ),
       ]),
+      const SizedBox(height: 24),
       SectionTitle(tr('Updates')),
       const _UpdateCard(),
     ]);

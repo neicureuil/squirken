@@ -29,6 +29,8 @@ FfiSnapshot snapshot({
   int pullRev = 1,
   FfiActions? actions,
   int runRev = 1,
+  FfiUpdate update =
+      const FfiUpdate(state: FfiUpdateState.idle(), currentVersion: '0.0.3', canInstall: false),
   List<FfiWorkspace> workspaces = const [FfiWorkspace(name: 'Work', repos: ['/r/demo'])],
 }) =>
     FfiSnapshot(
@@ -65,7 +67,7 @@ FfiSnapshot snapshot({
       forgeConnecting: false,
       windowFocused: true,
       watcherOk: true,
-      update: const FfiUpdate(state: FfiUpdateState.idle(), currentVersion: '0.0.3', canInstall: false),
+      update: update,
     );
 
 class FakeCore implements CoreHandle {
@@ -445,6 +447,31 @@ void main() {
     await settle(tester);
     expect(model.sheet, isA<ReviewPullSheet>());
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+  });
+
+  testWidgets('the update sheet formats the release notes and opens their links', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const notes = '## News\n\n* **Faster** graph, see https://example.com/pull/1';
+    final core = FakeCore(snapshot(
+      update: const FfiUpdate(
+        state: FfiUpdateState.idle(),
+        currentVersion: '0.0.3',
+        release: FfiRelease(version: '0.0.4', notes: notes),
+        canInstall: true,
+      ),
+    ));
+    final model = AppModel(core, UiPrefs.memory());
+    await tester.pumpWidget(SquirkenApp(model: model));
+    core.event(const FfiEvent.updateAvailable());
+    await settle(tester);
+    expect(find.text('News', findRichText: true), findsOneWidget);
+    expect(find.textContaining('**', findRichText: true), findsNothing);
+    await tester.tapOnText(find.textRange.ofSubstring('https://example.com/pull/1'));
+    expect(core.sent.last, const FfiCommand.openLink(url: 'https://example.com/pull/1'));
     await tester.pumpWidget(const SizedBox.shrink());
     model.dispose();
   });
