@@ -27,6 +27,7 @@ pub struct CommitDetails {
     pub author_time: i64,
     pub committer_name: String,
     pub committer_time: i64,
+    /// Full ids: the front end shortens them for display and selects by them.
     pub parents: Vec<String>,
     pub files: Vec<FileChange>,
 }
@@ -41,7 +42,7 @@ pub fn details(repo: &Repository, oid: &str) -> Result<CommitDetails> {
     let summary = commit.summary().ok().flatten().unwrap_or("").to_string();
     let body = commit.body().ok().flatten().unwrap_or("").trim_end().to_string();
 
-    let parents: Vec<String> = commit.parent_ids().map(|p| short_oid(&p)).collect();
+    let parents: Vec<String> = commit.parent_ids().map(|p| p.to_string()).collect();
 
     let files = super::diff::commit_stats(repo, &oid.to_string())?
         .into_iter()
@@ -174,7 +175,8 @@ mod tests {
         assert_eq!(d.summary, "add a line");
         assert_eq!(d.body, "with a body");
         assert_eq!(d.author_name, "Dana");
-        assert_eq!(d.parents.len(), 1);
+        let parent = t.repo.find_commit(oid).unwrap().parent_id(0).unwrap();
+        assert_eq!(d.parents, vec![parent.to_string()]);
         assert!(d.files.iter().any(|f| f.path == "a.txt" && f.additions >= 1));
     }
 
